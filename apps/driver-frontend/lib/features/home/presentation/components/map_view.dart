@@ -33,7 +33,9 @@ class _HomeMapViewState extends State<HomeMapView> {
       builder: (context, settingsState) {
         return BlocConsumer<HomeBloc, HomeState>(
           listener: (context, state) {
-            _maybeAutoNavigate(state);
+            // Auto-opening Google Maps disabled: keep the driver on the in-app map.
+            // The "Navigate" button still opens Google Maps on demand.
+            // _maybeAutoNavigate(state);
             if (state.markers.length > 1) {
               if (_follow) {
                 final d = _driverPos(state); if (d != null) controller?.moveCamera(d, 17);

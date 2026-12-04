@@ -461,12 +461,31 @@ Logger.log(
                 cost: costResultDTO.cost, // Deprecated - for backward compatibility, base cost only (provider share handled separately)
                 costResult: costResultDTO,
               };
+            } else if (
+              !this.commonCouponService.isCouponApplicable(
+                input.coupon,
+                costResultDTO.cost +
+                  (costResultDTO.cost * (service.gstPercent ?? 0)) / 100 +
+                  (service.platformFee ?? 0),
+              )
+            ) {
+              // Ride amount is not above the coupon discount: no discount for this service
+              return {
+                ...service,
+                cost: costResultDTO.cost,
+                costResult: costResultDTO,
+              };
             } else {
               // Apply coupon to base cost (provider share is handled separately in backend)
+              // GST + platform fee for a given base fare (same formula as createOrder)
+              const feesFor = (base: number) =>
+                (base * (service.gstPercent ?? 0)) / 100 +
+                (service.platformFee ?? 0);
               const costAfterCoupon =
-                this.commonCouponService.applyCouponOnPrice(
+                this.commonCouponService.applyCouponOnTotal(
                   input.coupon,
                   costResultDTO.cost,
+                  feesFor(costResultDTO.cost),
                 );
 
               // Calculate discounted cost result for both FIXED and RANGE pricing
@@ -475,17 +494,20 @@ Logger.log(
               if (costResult?.min != null && costResult?.max != null) {
                 // RANGE pricing: apply discount to all values (min, cost, max)
                 discountedCostResult = {
-                  cost: this.commonCouponService.applyCouponOnPrice(
+                  cost: this.commonCouponService.applyCouponOnTotal(
                     input.coupon,
                     costResultDTO.cost,
+                    feesFor(costResultDTO.cost),
                   ),
-                  min: this.commonCouponService.applyCouponOnPrice(
+                  min: this.commonCouponService.applyCouponOnTotal(
                     input.coupon,
                     (costResultDTO as RangeCostDTO).min,
+                    feesFor((costResultDTO as RangeCostDTO).min),
                   ),
-                  max: this.commonCouponService.applyCouponOnPrice(
+                  max: this.commonCouponService.applyCouponOnTotal(
                     input.coupon,
                     (costResultDTO as RangeCostDTO).max,
+                    feesFor((costResultDTO as RangeCostDTO).max),
                   ),
                   mode: PricingMode.RANGE,
                   rangePolicy: service.rangePolicy,
@@ -519,6 +541,16 @@ Logger.log(
       .filter((x) => x.services.length > 0);
     if (_cats.length == 0) {
       throw new ForbiddenError(CalculateFareError.NoServiceInRegion);
+    }
+    if (
+      input.coupon != null &&
+      _cats.every((c) =>
+        c.services.every((s) => !('costAfterCoupon' in s)),
+      )
+    ) {
+      throw new ForbiddenError(
+        `Coupon applicable above ₹${this.commonCouponService.couponMinimumRideAmount(input.coupon)}`,
+      );
     }
 
     return {
@@ -561,8 +593,17 @@ Logger.log(
     paymentMethodId?: number;
     waitMinutes: number;
     driverId?: number;
+    passengerName?: string;
+    passengerMobileNumber?: string;
+    sendOtpToPassenger?: boolean;
   }): Promise<TaxiOrderEntity> {
     Logger.log(input, 'SharedOrderService.createOrder.input');
+    const passengerDigits = (input.passengerMobileNumber ?? '')
+      .replace(/\D/g, '')
+      .slice(-10);
+    const bookedForSomeone =
+      /^[6-9]\d{9}$/.test(passengerDigits) &&
+      !!input.passengerName?.trim();
     let zonePricings: ZonePriceEntity[] = [];
     if (input.waypoints.length == 2) {
       zonePricings = await this.getZonePricingsForPoints(
@@ -778,6 +819,9 @@ Logger.log(
       fleetId: input.fleetId,
       regionId: regions[0]?.id,
       city: detectCityFromAddress(input.waypoints[0]?.address) ?? detectCity(input.waypoints[0]?.point),
+      passengerName: bookedForSomeone ? input.passengerName!.trim().slice(0, 100) : undefined,
+      passengerMobileNumber: bookedForSomeone ? `+91${passengerDigits}` : undefined,
+      sendOtpToPassenger: bookedForSomeone && input.sendOtpToPassenger === true,
       providerShare:
         service.providerShareFlat +
         (service.providerSharePercent * baseCostBeforeSurge) / 100 +

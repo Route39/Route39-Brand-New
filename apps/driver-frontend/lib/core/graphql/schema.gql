@@ -675,6 +675,14 @@ type OrderCancelReason {
   title: String!
 }
 
+type PickupRouteDTO {
+  """Driving distance in metres"""
+  distance: Float!
+
+  """Driving time in seconds"""
+  duration: Float!
+}
+
 type Login {
   jwtToken: String!
 }
@@ -1148,6 +1156,9 @@ type Query {
 
   """DEV ONLY - fetch pickup OTP for testing. Remove before production."""
   devGetPickupOtp(orderId: ID!): String
+
+  """Real driving distance and time between two points"""
+  pickupRoute(input: PickupRouteInput!): PickupRouteDTO!
   activeOrders: [ActiveOrder!]!
 
   """Get all ride offers for the driver"""
@@ -1205,6 +1216,13 @@ type Query {
 
 input GetPayoutLinkUrlInput {
   gatewayId: ID!
+}
+
+input PickupRouteInput {
+  fromLat: Float!
+  fromLng: Float!
+  toLat: Float!
+  toLng: Float!
 }
 
 enum TimeQuery {

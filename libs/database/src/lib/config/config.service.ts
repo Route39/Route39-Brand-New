@@ -35,7 +35,7 @@ export class BetterConfigService {
       return {
         strategy: DispatchStrategy.Broadcast,
         requestTimeoutSeconds: 3000,
-        maxSearchRadiusMeters: 20000,
+        maxSearchRadiusMeters: 4000,
         preDispatchBufferMinutes: 0,
         scoring: {
           distanceWeight: 1,

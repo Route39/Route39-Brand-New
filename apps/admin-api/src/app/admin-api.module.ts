@@ -20,6 +20,7 @@ import { AddressModule } from './address/address.module';
 import { AdminApiSetupNotFoundController } from './admin-api-setup-not-found.controller';
 import { AppController } from './admin-api.controller';
 import { AnnouncementModule } from './announcement/announcement.module';
+import { ScheduledNotificationModule } from './scheduled-notification/scheduled-notification.module';
 import { AuthModule } from './auth/auth.module';
 import { validateToken } from './auth/jwt.strategy';
 import { CarModule } from './car/car.module';
@@ -144,6 +145,7 @@ export class AdminAPIModule implements OnModuleInit {
           FleetModule,
           OrderModule,
           AnnouncementModule,
+          ScheduledNotificationModule,
           CouponModule,
           GiftCardModule,
           AccountingModule,

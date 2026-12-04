@@ -12,6 +12,7 @@ import {
   ActiveOrderCommonRedisService,
 } from "@ridy/database";
 import { calculateHaversineDistance } from "../driver-profile.service";
+import { SharedOrderService } from "@ridy/database";
 
 @Injectable()
 export class DispatchPubSubService {
@@ -21,7 +22,34 @@ export class DispatchPubSubService {
     private readonly driverNotificationService: DriverNotificationService,
     private readonly driverRedisService: DriverRedisService,
     private readonly activeOrderRedisService: ActiveOrderCommonRedisService,
+    private readonly sharedOrderService: SharedOrderService,
   ) {}
+
+  /**
+   * Real driving distance (metres) and time (seconds) from the driver to the
+   * pickup, so the push shows the road distance and not a straight line.
+   * Returns {} when unknown or slow (over 1.5 s), so the push goes out as before.
+   */
+  private async roadPickupFields(
+    from: { lat: number; lng: number } | undefined | null,
+    order: RideOfferDTO,
+  ): Promise<Record<string, string>> {
+    const pickup = order.waypoints?.[0]?.location;
+    if (!from || !pickup) return {};
+    try {
+      const route = await Promise.race([
+        this.sharedOrderService.getRouteDistance([from, pickup]),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
+      if (!route || !(route.distance > 0)) return {};
+      return {
+        pickupDistance: Math.round(route.distance).toString(),
+        pickupDuration: Math.round(route.duration).toString(),
+      };
+    } catch {
+      return {};
+    }
+  }
 
   private async isAvailable(driver: any, orderId: number): Promise<boolean> {
     const active: string[] = driver?.activeOrderIds ?? [];
@@ -74,14 +102,24 @@ export class DispatchPubSubService {
     const order = await this.buildOrderPayload(orderId);
     const pushData = this.buildPushNotificationData(order);
 
-    for (const driverId of availableDriverIds) {
+    // Road distance for every driver, fetched in parallel so one slow call
+    // does not hold up the others.
+    const roadByDriver = await Promise.all(
+      availableDriverIds.map(async (id) => {
+        const d = await this.driverRedisService.getOnlineDriverMetaData(id.toString());
+        return this.roadPickupFields(d?.location, order);
+      }),
+    );
+
+    for (let index = 0; index < availableDriverIds.length; index++) {
+      const driverId = availableDriverIds[index];
       const driver = await this.driverRedisService.getOnlineDriverMetaData(
         driverId.toString(),
       );
       this.driverNotificationService.requests(
         driver?.fcmTokens || [],
         orderId,
-        pushData,
+        { ...pushData, ...this.buildPickupLegData(order, driver?.location), ...roadByDriver[index] },
       );
         await this.driverRedisService.createEphemeralMessage(
           driverId.toString(),
@@ -190,7 +228,11 @@ export class DispatchPubSubService {
     this.driverNotificationService.requests(
       driver?.fcmTokens || [],
       orderId,
-      this.buildPushNotificationData(order),
+      {
+        ...this.buildPushNotificationData(order),
+        ...this.buildPickupLegData(order, driver?.location),
+        ...(await this.roadPickupFields(driver?.location, order)),
+      },
     );
 
     await this.pubsubService.publish(
@@ -206,6 +248,31 @@ export class DispatchPubSubService {
       },
     );
     return true;
+  }
+
+  /**
+   * Driver -> pickup leg for the incoming-ride overlay: straight-line distance
+   * from the driver's last known location to the pickup, padded by a road
+   * factor, plus an ETA at an average city speed. Values are strings in
+   * metres / seconds (FCM data must be flat string maps); empty if unknown.
+   */
+  private buildPickupLegData(
+    order: RideOfferDTO,
+    driverLocation?: { lat: number; lng: number } | null,
+  ): Record<string, string> {
+    const pickup = order.waypoints?.[0]?.location;
+    if (!driverLocation || !pickup) {
+      return { pickupDistance: '', pickupDuration: '' };
+    }
+    const roadFactor = Number(process.env.PICKUP_ROAD_FACTOR ?? 1.3);
+    const speedKmh = Number(process.env.PICKUP_AVG_SPEED_KMH ?? 25);
+    const meters =
+      calculateHaversineDistance(driverLocation, pickup) * roadFactor;
+    const seconds = meters / ((speedKmh * 1000) / 3600);
+    return {
+      pickupDistance: Math.round(meters).toString(),
+      pickupDuration: Math.round(seconds).toString(),
+    };
   }
 
   /**

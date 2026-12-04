@@ -52,30 +52,30 @@ const _announcementmodule = __webpack_require__(25);
 const _authmodule = __webpack_require__(30);
 const _jwtstrategy = __webpack_require__(51);
 const _chatmodule = __webpack_require__(54);
-const _complaintmodule = __webpack_require__(106);
-const _couponmodule = __webpack_require__(93);
-const _driver_tendencymodule = __webpack_require__(111);
+const _complaintmodule = __webpack_require__(107);
+const _couponmodule = __webpack_require__(94);
+const _driver_tendencymodule = __webpack_require__(112);
 const _ordermodule = __webpack_require__(55);
-const _riderapisetupnotfoundcontroller = __webpack_require__(114);
-const _riderapicontroller = __webpack_require__(115);
+const _riderapisetupnotfoundcontroller = __webpack_require__(115);
+const _riderapicontroller = __webpack_require__(116);
 const _ridermodule = __webpack_require__(33);
 const _servicemodule = __webpack_require__(56);
-const _sosmodule = __webpack_require__(119);
+const _sosmodule = __webpack_require__(120);
 const _uploadmodule = __webpack_require__(57);
-const _walletmodule = __webpack_require__(98);
-const _setup = __webpack_require__(123);
+const _walletmodule = __webpack_require__(99);
+const _setup = __webpack_require__(124);
 const _core = __webpack_require__(3);
-const _nestjsprometheus = __webpack_require__(124);
+const _nestjsprometheus = __webpack_require__(125);
 const _bullmq = __webpack_require__(20);
 const _licenseverify = __webpack_require__(15);
-const _express = __webpack_require__(125);
+const _express = __webpack_require__(126);
 const _nestjs = __webpack_require__(82);
-const _notificationmodule = __webpack_require__(126);
+const _notificationmodule = __webpack_require__(127);
 const _dispatcher = __webpack_require__(72);
-const _ephemeralmessagesmodule = __webpack_require__(129);
-const _feedbackmodule = __webpack_require__(133);
-const _favoritelocationmodule = __webpack_require__(137);
-const _supportmodule = __webpack_require__(142);
+const _ephemeralmessagesmodule = __webpack_require__(130);
+const _feedbackmodule = __webpack_require__(134);
+const _favoritelocationmodule = __webpack_require__(138);
+const _supportmodule = __webpack_require__(143);
 let RiderAPIModule = class RiderAPIModule {
     constructor(licenseService){
         this.licenseService = licenseService;
@@ -530,6 +530,9 @@ __webpack_require__.d(__webpack_exports__, {
   SavedAccount: () => (/* reexport */ SavedAccount),
   SavedPaymentMethodEntity: () => (/* reexport */ SavedPaymentMethodEntity),
   SavedPaymentMethodType: () => (/* reexport */ SavedPaymentMethodType),
+  ScheduledNotificationAudience: () => (/* reexport */ ScheduledNotificationAudience),
+  ScheduledNotificationEntity: () => (/* reexport */ ScheduledNotificationEntity),
+  ScheduledNotificationFrequency: () => (/* reexport */ ScheduledNotificationFrequency),
   SendGridService: () => (/* reexport */ SendGridService),
   SequentialConfig: () => (/* reexport */ SequentialConfig),
   ServiceCategoryEntity: () => (/* reexport */ ServiceCategoryEntity),
@@ -5693,6 +5696,12 @@ service_entity_ts_decorate([
     }),
     service_entity_ts_metadata("design:type", Number)
 ], ServiceEntity.prototype, "personCapacity", void 0);
+service_entity_ts_decorate([
+    (0,external_typeorm_.Column)('int', {
+        nullable: true
+    }),
+    service_entity_ts_metadata("design:type", Number)
+], ServiceEntity.prototype, "notificationRadius", void 0);
 service_entity_ts_decorate([
     (0,external_typeorm_.Column)('float', {
         default: '0.00',
@@ -13439,6 +13448,96 @@ AdminNotificationEntity = admin_notification_entity_ts_decorate([
     (0,external_typeorm_.Entity)('admin_notification')
 ], AdminNotificationEntity);
 
+;// ../../libs/database/src/lib/entities/scheduled-notification.entity.ts
+function scheduled_notification_entity_ts_decorate(decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for(var i = decorators.length - 1; i >= 0; i--)if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+function scheduled_notification_entity_ts_metadata(k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+}
+
+var ScheduledNotificationFrequency = /*#__PURE__*/ function(ScheduledNotificationFrequency) {
+    ScheduledNotificationFrequency["Once"] = "Once";
+    ScheduledNotificationFrequency["Daily"] = "Daily";
+    return ScheduledNotificationFrequency;
+}({});
+var ScheduledNotificationAudience = /*#__PURE__*/ function(ScheduledNotificationAudience) {
+    ScheduledNotificationAudience["Riders"] = "Riders";
+    ScheduledNotificationAudience["Drivers"] = "Drivers";
+    ScheduledNotificationAudience["Both"] = "Both";
+    return ScheduledNotificationAudience;
+}({});
+var ScheduledNotificationEntity = function ScheduledNotificationEntity() {
+    "use strict";
+};
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.PrimaryGeneratedColumn)(),
+    scheduled_notification_entity_ts_metadata("design:type", Number)
+], ScheduledNotificationEntity.prototype, "id", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)(),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "title", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'text'
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "body", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)('enum', {
+        enum: ScheduledNotificationFrequency,
+        default: "Once"
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "frequency", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)('enum', {
+        enum: ScheduledNotificationAudience,
+        default: "Riders"
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "audience", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 5
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "sendTime", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 10,
+        nullable: true
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", Object)
+], ScheduledNotificationEntity.prototype, "sendDate", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        default: true
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", Boolean)
+], ScheduledNotificationEntity.prototype, "enabled", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 10,
+        nullable: true
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", Object)
+], ScheduledNotificationEntity.prototype, "lastSentDate", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.CreateDateColumn)(),
+    scheduled_notification_entity_ts_metadata("design:type", typeof Date === "undefined" ? Object : Date)
+], ScheduledNotificationEntity.prototype, "createdAt", void 0);
+ScheduledNotificationEntity = scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Entity)('scheduled_notification')
+], ScheduledNotificationEntity);
+
 ;// ../../libs/database/src/lib/entities/enums/chart-interval.enum.ts
 
 var ChartInterval = /*#__PURE__*/ function(ChartInterval) {
@@ -16236,6 +16335,7 @@ AuthVerificationConfigEntity = auth_verification_config_entity_ts_decorate([
 
 
 
+
 ;// ../../libs/database/src/lib/interfaces/ride-offer.dto.ts
 function ride_offer_dto_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -17490,6 +17590,29 @@ taxi_order_entity_ts_decorate([
     }),
     taxi_order_entity_ts_metadata("design:type", Boolean)
 ], TaxiOrderEntity.prototype, "pickupOtpRequired", void 0);
+taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 100,
+        nullable: true
+    }),
+    taxi_order_entity_ts_metadata("design:type", String)
+], TaxiOrderEntity.prototype, "passengerName", void 0);
+taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 20,
+        nullable: true
+    }),
+    taxi_order_entity_ts_metadata("design:type", String)
+], TaxiOrderEntity.prototype, "passengerMobileNumber", void 0);
+taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'boolean',
+        default: false
+    }),
+    taxi_order_entity_ts_metadata("design:type", Boolean)
+], TaxiOrderEntity.prototype, "sendOtpToPassenger", void 0);
 taxi_order_entity_ts_decorate([
     (0,external_typeorm_.Column)({
         nullable: true
@@ -19458,6 +19581,7 @@ function database_module_ts_metadata(k, v) {
 
 
 
+
 var DatabaseModule = /*#__PURE__*/ function() {
     "use strict";
     function DatabaseModule(dataSource) {
@@ -19694,6 +19818,7 @@ var entities = [
     SOSEntity,
     SOSActivityEntity,
     AnnouncementEntity,
+    ScheduledNotificationEntity,
     ZonePriceEntity,
     SurgeZoneEntity,
     SurgeSettingEntity,
@@ -20144,6 +20269,11 @@ SharedCustomerModule = shared_customer_module_ts_decorate([
 // EXTERNAL MODULE: external "@nestjs/apollo"
 var apollo_ = __webpack_require__(8);
 ;// ../../libs/database/src/lib/coupon/common-coupon.service.ts
+function _array_like_to_array(arr, len) {
+    if (len == null || len > arr.length) len = arr.length;
+    for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+    return arr2;
+}
 function common_coupon_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
         var info = gen[key](arg);
@@ -20186,6 +20316,34 @@ function _extends() {
         return target;
     };
     return _extends.apply(this, arguments);
+}
+function _unsupported_iterable_to_array(o, minLen) {
+    if (!o) return;
+    if (typeof o === "string") return _array_like_to_array(o, minLen);
+    var n = Object.prototype.toString.call(o).slice(8, -1);
+    if (n === "Object" && o.constructor) n = o.constructor.name;
+    if (n === "Map" || n === "Set") return Array.from(n);
+    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array(o, minLen);
+}
+function _create_for_of_iterator_helper_loose(o, allowArrayLike) {
+    var it = typeof Symbol !== "undefined" && o[Symbol.iterator] || o["@@iterator"];
+    if (it) return (it = it.call(o)).next.bind(it);
+    if (Array.isArray(o) || (it = _unsupported_iterable_to_array(o)) || allowArrayLike && o && typeof o.length === "number") {
+        if (it) o = it;
+        var i = 0;
+        return function() {
+            if (i >= o.length) {
+                return {
+                    done: true
+                };
+            }
+            return {
+                done: false,
+                value: o[i++]
+            };
+        };
+    }
+    throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
 function common_coupon_service_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -20312,7 +20470,34 @@ var CommonCouponService = /*#__PURE__*/ function() {
         if (coupon == null) return price;
         price *= (100.0 - coupon.discountPercent) / 100.0;
         price -= coupon.discountFlat;
-        return price;
+        return Math.max(0, price);
+    };
+    /**
+   * Coupon discount is calculated on the rider's TOTAL (base fare + GST +
+   * platform fee) and capped at that total. It is still taken off the
+   * base-fare component, so every "costAfterCoupon + fees" total keeps
+   * working: total after coupon = base + fees - discount (never below 0).
+   */ _proto.applyCouponOnTotal = function applyCouponOnTotal(coupon, baseCost, feesAmount) {
+        if (coupon == null) return baseCost;
+        var total = baseCost + feesAmount;
+        var discount = Math.min(total, total * coupon.discountPercent / 100.0 + coupon.discountFlat);
+        return baseCost - Math.max(0, discount);
+    };
+    /**
+   * A coupon applies only when the ride amount (base fare + GST + platform fee)
+   * is MORE than the discount it would give.
+   */ _proto.isCouponApplicable = function isCouponApplicable(coupon, rideAmount) {
+        var _coupon_discountPercent, _coupon_discountFlat;
+        var discount = rideAmount * ((_coupon_discountPercent = coupon.discountPercent) != null ? _coupon_discountPercent : 0) / 100 + ((_coupon_discountFlat = coupon.discountFlat) != null ? _coupon_discountFlat : 0);
+        return rideAmount > discount;
+    };
+    /** Ride amount above which the coupon applies (shown in the error message). */ _proto.couponMinimumRideAmount = function couponMinimumRideAmount(coupon) {
+        var _coupon_discountPercent;
+        var percent = (_coupon_discountPercent = coupon.discountPercent) != null ? _coupon_discountPercent : 0;
+        if (percent >= 100) return 0;
+        var _coupon_discountFlat;
+        var min = ((_coupon_discountFlat = coupon.discountFlat) != null ? _coupon_discountFlat : 0) / (1 - percent / 100);
+        return Math.round(min * 100) / 100;
     };
     _proto.getCouponInfo = function getCouponInfo(input) {
         return common_coupon_service_async_to_generator(function() {
@@ -20425,6 +20610,9 @@ var CommonCouponService = /*#__PURE__*/ function() {
                         if (coupon.expireAt == null || coupon.expireAt < new Date()) {
                             throw new apollo_.ForbiddenError('Coupon expired');
                         }
+                        if (coupon.startAt != null && coupon.startAt > new Date()) {
+                            throw new apollo_.ForbiddenError('Coupon is not active yet.');
+                        }
                         if (!(riderId != null)) return [
                             3,
                             4
@@ -20487,6 +20675,161 @@ var CommonCouponService = /*#__PURE__*/ function() {
             });
         }).call(this);
     };
+    /**
+   * True when this rider still has at least one usable coupon: enabled, inside
+   * its start/expiry window, under its overall limit, not used up by this
+   * rider, and (for first-ride-only coupons) the rider has no finished ride.
+   * The rider app uses this to decide whether to show the coupon field.
+   */ _proto.hasAvailableCoupon = function hasAvailableCoupon(riderId) {
+        return common_coupon_service_async_to_generator(function() {
+            return common_coupon_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        return [
+                            4,
+                            this.getAvailableCoupons(riderId)
+                        ];
+                    case 1:
+                        return [
+                            2,
+                            _state.sent().length > 0
+                        ];
+                }
+            });
+        }).call(this);
+    };
+    /** All coupons this rider can use right now (same rules as above). */ _proto.getAvailableCoupons = function getAvailableCoupons(riderId) {
+        return common_coupon_service_async_to_generator(function() {
+            var now, available, coupons, finishedRides, _iterator, _step, coupon, usedByRider, usedByAll;
+            return common_coupon_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        now = new Date();
+                        available = [];
+                        return [
+                            4,
+                            this.couponRepo.find({
+                                where: {
+                                    isEnabled: true,
+                                    startAt: (0,external_typeorm_.LessThanOrEqual)(now),
+                                    expireAt: (0,external_typeorm_.MoreThanOrEqual)(now)
+                                }
+                            })
+                        ];
+                    case 1:
+                        coupons = _state.sent();
+                        _iterator = _create_for_of_iterator_helper_loose(coupons);
+                        _state.label = 2;
+                    case 2:
+                        if (!!(_step = _iterator()).done) return [
+                            3,
+                            9
+                        ];
+                        coupon = _step.value;
+                        return [
+                            4,
+                            this.requestRepo.count({
+                                where: {
+                                    riderId: riderId,
+                                    couponId: coupon.id
+                                }
+                            })
+                        ];
+                    case 3:
+                        usedByRider = _state.sent();
+                        if (usedByRider >= coupon.manyTimesUserCanUse) return [
+                            3,
+                            8
+                        ];
+                        return [
+                            4,
+                            this.requestRepo.count({
+                                where: {
+                                    couponId: coupon.id
+                                }
+                            })
+                        ];
+                    case 4:
+                        usedByAll = _state.sent();
+                        if (usedByAll >= coupon.manyUsersCanUse) return [
+                            3,
+                            8
+                        ];
+                        if (!coupon.isFirstTravelOnly) return [
+                            3,
+                            7
+                        ];
+                        if (!(finishedRides === undefined)) return [
+                            3,
+                            6
+                        ];
+                        return [
+                            4,
+                            this.requestRepo.count({
+                                where: {
+                                    riderId: riderId,
+                                    status: OrderStatus.Finished
+                                }
+                            })
+                        ];
+                    case 5:
+                        finishedRides = _state.sent();
+                        _state.label = 6;
+                    case 6:
+                        if (finishedRides > 0) return [
+                            3,
+                            8
+                        ];
+                        _state.label = 7;
+                    case 7:
+                        available.push(coupon);
+                        _state.label = 8;
+                    case 8:
+                        return [
+                            3,
+                            2
+                        ];
+                    case 9:
+                        return [
+                            2,
+                            available
+                        ];
+                }
+            });
+        }).call(this);
+    };
+    /** The currently active "first ride" coupon (found by its name), newest first. */ _proto.getFirstRideCoupon = function getFirstRideCoupon() {
+        return common_coupon_service_async_to_generator(function() {
+            var now, coupons;
+            return common_coupon_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        now = new Date();
+                        return [
+                            4,
+                            this.couponRepo.find({
+                                where: {
+                                    isEnabled: true,
+                                    startAt: (0,external_typeorm_.LessThanOrEqual)(now),
+                                    expireAt: (0,external_typeorm_.MoreThanOrEqual)(now)
+                                },
+                                order: {
+                                    id: 'DESC'
+                                }
+                            })
+                        ];
+                    case 1:
+                        coupons = _state.sent();
+                        return [
+                            2,
+                            coupons.find(function(c) {
+                                return CommonCouponService.isFirstRideName(c.title);
+                            })
+                        ];
+                }
+            });
+        }).call(this);
+    };
     _proto.getNewCampaign = function getNewCampaign(code) {
         return common_coupon_service_async_to_generator(function() {
             var campaignCode;
@@ -20516,7 +20859,7 @@ var CommonCouponService = /*#__PURE__*/ function() {
     };
     _proto.applyCoupon = function applyCoupon(code, orderId, riderId) {
         return common_coupon_service_async_to_generator(function() {
-            var coupon, request, finalCost, newCampaign, request1, finalCost1;
+            var coupon, request, _request_gstAmount, _request_platformFeeAmount, rideAmount, _request_gstAmount1, _request_platformFeeAmount1, finalCost, newCampaign, request1, finalCost1;
             return common_coupon_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
@@ -20544,7 +20887,15 @@ var CommonCouponService = /*#__PURE__*/ function() {
                         ];
                     case 2:
                         request = _state.sent();
-                        finalCost = this.applyCouponOnPrice(coupon, request.costBest + request.waitMinutes * request.service.perMinuteWait);
+                        rideAmount = request.costBest + request.waitMinutes * request.service.perMinuteWait + ((_request_gstAmount = request.gstAmount) != null ? _request_gstAmount : 0) + ((_request_platformFeeAmount = request.platformFeeAmount) != null ? _request_platformFeeAmount : 0);
+                        if (!this.isCouponApplicable(coupon, rideAmount)) {
+                            common_.Logger.warn("Coupon " + code + " not applied to order " + orderId + ": ride amount " + rideAmount + " is not above the coupon discount");
+                            return [
+                                2,
+                                request
+                            ];
+                        }
+                        finalCost = this.applyCouponOnTotal(coupon, request.costBest + request.waitMinutes * request.service.perMinuteWait, ((_request_gstAmount1 = request.gstAmount) != null ? _request_gstAmount1 : 0) + ((_request_platformFeeAmount1 = request.platformFeeAmount) != null ? _request_platformFeeAmount1 : 0));
                         return [
                             4,
                             this.requestRepo.update(request.id, {
@@ -20652,6 +21003,12 @@ var CommonCouponService = /*#__PURE__*/ function() {
                 }
             });
         }).call(this);
+    };
+    /**
+   * True when a coupon's name marks it as the "first ride" offer:
+   * "first ride", "first-ride", "FIRST RIDE", "FirstRide"... (case-insensitive).
+   */ CommonCouponService.isFirstRideName = function isFirstRideName(title) {
+        return /^first[\s_-]*ride$/i.test((title != null ? title : '').trim());
     };
     return CommonCouponService;
 }();
@@ -21649,7 +22006,7 @@ driver_ephemeral_message_snapshot_ts_decorate([
 ], DriverEphemeralMessageSnapshot.prototype, "createdAt", void 0);
 
 ;// ../../libs/database/src/lib/redis/driver-redis.service.ts
-function _array_like_to_array(arr, len) {
+function driver_redis_service_array_like_to_array(arr, len) {
     if (len == null || len > arr.length) len = arr.length;
     for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
     return arr2;
@@ -21697,18 +22054,18 @@ function driver_redis_service_extends() {
     };
     return driver_redis_service_extends.apply(this, arguments);
 }
-function _unsupported_iterable_to_array(o, minLen) {
+function driver_redis_service_unsupported_iterable_to_array(o, minLen) {
     if (!o) return;
-    if (typeof o === "string") return _array_like_to_array(o, minLen);
+    if (typeof o === "string") return driver_redis_service_array_like_to_array(o, minLen);
     var n = Object.prototype.toString.call(o).slice(8, -1);
     if (n === "Object" && o.constructor) n = o.constructor.name;
     if (n === "Map" || n === "Set") return Array.from(n);
-    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array(o, minLen);
+    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return driver_redis_service_array_like_to_array(o, minLen);
 }
-function _create_for_of_iterator_helper_loose(o, allowArrayLike) {
+function driver_redis_service_create_for_of_iterator_helper_loose(o, allowArrayLike) {
     var it = typeof Symbol !== "undefined" && o[Symbol.iterator] || o["@@iterator"];
     if (it) return (it = it.call(o)).next.bind(it);
-    if (Array.isArray(o) || (it = _unsupported_iterable_to_array(o)) || allowArrayLike && o && typeof o.length === "number") {
+    if (Array.isArray(o) || (it = driver_redis_service_unsupported_iterable_to_array(o)) || allowArrayLike && o && typeof o.length === "number") {
         if (it) o = it;
         var i = 0;
         return function() {
@@ -21864,7 +22221,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                     case 0:
                         pipe = this.redisClient.multi();
                         member = String(driverId);
-                        _iterator = _create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
+                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
                         _state.label = 1;
                     case 1:
                         if (!!(_step = _iterator()).done) return [
@@ -22238,7 +22595,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                             ];
                         }
                         entries = [];
-                        for(_iterator = _create_for_of_iterator_helper_loose(result.documents); !(_step = _iterator()).done;){
+                        for(_iterator = driver_redis_service_create_for_of_iterator_helper_loose(result.documents); !(_step = _iterator()).done;){
                             document = _step.value;
                             entries.push((0,external_class_transformer_.plainToInstance)(DriverRedisSnapshot, document.value));
                         }
@@ -22333,7 +22690,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                         h3IndexesInView = (0,external_h3_js_namespaceObject.polygonToCells)(polygon, resolution);
                         clusters = [];
                         singles = [];
-                        _iterator = _create_for_of_iterator_helper_loose(h3IndexesInView);
+                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(h3IndexesInView);
                         _state.label = 1;
                     case 1:
                         if (!!(_step = _iterator()).done) return [
@@ -22501,7 +22858,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                 switch(_state.label){
                     case 0:
                         pipeline = this.redisClient.multi();
-                        _iterator = _create_for_of_iterator_helper_loose(userId);
+                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(userId);
                         _state.label = 1;
                     case 1:
                         if (!!(_step = _iterator()).done) return [
@@ -22511,7 +22868,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                         id = _step.value;
                         pipeline.del("driver:" + id);
                         pipeline.zRem('driver:lastSeen', id.toString());
-                        _iterator1 = _create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
+                        _iterator1 = driver_redis_service_create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
                         _state.label = 2;
                     case 2:
                         if (!!(_step1 = _iterator1()).done) return [
@@ -24740,7 +25097,7 @@ var RideOfferRedisService = /*#__PURE__*/ function() {
                                 expiresAt: orderMetadata.expireAt,
                                 distance: orderMetadata.estimatedDistance,
                                 duration: orderMetadata.estimatedDuration,
-                                fareEstimate: (_orderMetadata_costEstimateForRider = orderMetadata.costEstimateForRider) != null ? _orderMetadata_costEstimateForRider : orderMetadata.costBest,
+                                fareEstimate: Math.max(0, (_orderMetadata_costEstimateForRider = orderMetadata.costEstimateForRider) != null ? _orderMetadata_costEstimateForRider : orderMetadata.costBest),
                                 directions: [],
                                 options: (_orderMetadata_options = orderMetadata.options) != null ? _orderMetadata_options : [],
                                 passenger: {
@@ -32668,7 +33025,7 @@ var BetterConfigService = /*#__PURE__*/ function() {
                             {
                                 strategy: DispatchStrategy.Broadcast,
                                 requestTimeoutSeconds: 3000,
-                                maxSearchRadiusMeters: 20000,
+                                maxSearchRadiusMeters: 4000,
                                 preDispatchBufferMinutes: 0,
                                 scoring: {
                                     distanceWeight: 1,
@@ -33481,22 +33838,34 @@ var SharedOrderService = /*#__PURE__*/ function() {
                                         mode: PricingMode.FIXED
                                     };
                                 }
+                                var _service_gstPercent, _service_platformFee;
                                 if (input.coupon == null) {
+                                    return shared_order_service_extends({}, service, {
+                                        cost: costResultDTO.cost,
+                                        costResult: costResultDTO
+                                    });
+                                } else if (!_this.commonCouponService.isCouponApplicable(input.coupon, costResultDTO.cost + costResultDTO.cost * ((_service_gstPercent = service.gstPercent) != null ? _service_gstPercent : 0) / 100 + ((_service_platformFee = service.platformFee) != null ? _service_platformFee : 0))) {
+                                    // Ride amount is not above the coupon discount: no discount for this service
                                     return shared_order_service_extends({}, service, {
                                         cost: costResultDTO.cost,
                                         costResult: costResultDTO
                                     });
                                 } else {
                                     // Apply coupon to base cost (provider share is handled separately in backend)
-                                    var costAfterCoupon = _this.commonCouponService.applyCouponOnPrice(input.coupon, costResultDTO.cost);
+                                    // GST + platform fee for a given base fare (same formula as createOrder)
+                                    var feesFor = function(base) {
+                                        var _service_gstPercent, _service_platformFee;
+                                        return base * ((_service_gstPercent = service.gstPercent) != null ? _service_gstPercent : 0) / 100 + ((_service_platformFee = service.platformFee) != null ? _service_platformFee : 0);
+                                    };
+                                    var costAfterCoupon = _this.commonCouponService.applyCouponOnTotal(input.coupon, costResultDTO.cost, feesFor(costResultDTO.cost));
                                     // Calculate discounted cost result for both FIXED and RANGE pricing
                                     var discountedCostResult;
                                     if ((costResult == null ? void 0 : costResult.min) != null && (costResult == null ? void 0 : costResult.max) != null) {
                                         // RANGE pricing: apply discount to all values (min, cost, max)
                                         discountedCostResult = {
-                                            cost: _this.commonCouponService.applyCouponOnPrice(input.coupon, costResultDTO.cost),
-                                            min: _this.commonCouponService.applyCouponOnPrice(input.coupon, costResultDTO.min),
-                                            max: _this.commonCouponService.applyCouponOnPrice(input.coupon, costResultDTO.max),
+                                            cost: _this.commonCouponService.applyCouponOnTotal(input.coupon, costResultDTO.cost, feesFor(costResultDTO.cost)),
+                                            min: _this.commonCouponService.applyCouponOnTotal(input.coupon, costResultDTO.min, feesFor(costResultDTO.min)),
+                                            max: _this.commonCouponService.applyCouponOnTotal(input.coupon, costResultDTO.max, feesFor(costResultDTO.max)),
                                             mode: PricingMode.RANGE,
                                             rangePolicy: service.rangePolicy
                                         };
@@ -33528,6 +33897,13 @@ var SharedOrderService = /*#__PURE__*/ function() {
                         if (_cats.length == 0) {
                             throw new apollo_.ForbiddenError("NO_SERVICE_IN_REGION");
                         }
+                        if (input.coupon != null && _cats.every(function(c) {
+                            return c.services.every(function(s) {
+                                return !('costAfterCoupon' in s);
+                            });
+                        })) {
+                            throw new apollo_.ForbiddenError("Coupon applicable above ₹" + this.commonCouponService.couponMinimumRideAmount(input.coupon));
+                        }
                         return [
                             2,
                             shared_order_service_extends({}, metrics, {
@@ -33551,11 +33927,13 @@ var SharedOrderService = /*#__PURE__*/ function() {
     };
     _proto.createOrder = function createOrder(input) {
         return shared_order_service_async_to_generator(function() {
-            var _input_waypoints_, _this, _regions_, _regions_1, _input_waypoints_1, _input_waypoints_2, zonePricings, service, fleetIdsInPoint, optionFee, options, _input_twoWay, paidOptions, metrics, expectedTimestamp, rider, _feeMultiplier, feeMultiplier, _tmp, _input_waitMinutes, costCalculation, cost, _input_waitMinutes1, orderSurgeCtx, surgeAmount, baseCostBeforeSurge, _orderSurgeCtx_commissionPercent, surgeCommission, regions, _regions__currency, orderCurrency, effectiveMaxDistance, shouldPrePay, paidAmount, balance, amountNeedsToBePrePaid, isOnlinePayment, _service_gstPercent, gstAmount, _service_platformFee, platformFeeAmount, _service_paymentGatewayFee, paymentGatewayFeeAmount, _input_waitMinutes2, _input_waitMinutes3, _detectCityFromAddress, _orderSurgeCtx_zoneId, orderObject, order, couponResult, activityType;
+            var _input_passengerName, _input_waypoints_, _this, _regions_, _regions_1, _input_waypoints_1, _input_waypoints_2, _input_passengerMobileNumber, passengerDigits, bookedForSomeone, zonePricings, service, fleetIdsInPoint, optionFee, options, _input_twoWay, paidOptions, metrics, expectedTimestamp, rider, _feeMultiplier, feeMultiplier, _tmp, _input_waitMinutes, costCalculation, cost, _input_waitMinutes1, orderSurgeCtx, surgeAmount, baseCostBeforeSurge, _orderSurgeCtx_commissionPercent, surgeCommission, regions, _regions__currency, orderCurrency, effectiveMaxDistance, shouldPrePay, paidAmount, balance, amountNeedsToBePrePaid, isOnlinePayment, _service_gstPercent, gstAmount, _service_platformFee, platformFeeAmount, _service_paymentGatewayFee, paymentGatewayFeeAmount, _input_waitMinutes2, _input_waitMinutes3, _detectCityFromAddress, _orderSurgeCtx_zoneId, orderObject, order, couponResult, activityType;
             return shared_order_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
                         common_.Logger.log(input, 'SharedOrderService.createOrder.input');
+                        passengerDigits = ((_input_passengerMobileNumber = input.passengerMobileNumber) != null ? _input_passengerMobileNumber : '').replace(/\D/g, '').slice(-10);
+                        bookedForSomeone = /^[6-9]\d{9}$/.test(passengerDigits) && !!((_input_passengerName = input.passengerName) == null ? void 0 : _input_passengerName.trim());
                         zonePricings = [];
                         if (!(input.waypoints.length == 2)) return [
                             3,
@@ -33803,6 +34181,9 @@ var SharedOrderService = /*#__PURE__*/ function() {
                             fleetId: input.fleetId,
                             regionId: (_regions_1 = regions[0]) == null ? void 0 : _regions_1.id,
                             city: (_detectCityFromAddress = detectCityFromAddress((_input_waypoints_1 = input.waypoints[0]) == null ? void 0 : _input_waypoints_1.address)) != null ? _detectCityFromAddress : detectCity((_input_waypoints_2 = input.waypoints[0]) == null ? void 0 : _input_waypoints_2.point),
+                            passengerName: bookedForSomeone ? input.passengerName.trim().slice(0, 100) : undefined,
+                            passengerMobileNumber: bookedForSomeone ? "+91" + passengerDigits : undefined,
+                            sendOtpToPassenger: bookedForSomeone && input.sendOtpToPassenger === true,
                             providerShare: service.providerShareFlat + service.providerSharePercent * baseCostBeforeSurge / 100 + surgeCommission,
                             surgeAmount: surgeAmount,
                             surgeZoneId: (_orderSurgeCtx_zoneId = orderSurgeCtx == null ? void 0 : orderSurgeCtx.zoneId) != null ? _orderSurgeCtx_zoneId : null,
@@ -37543,6 +37924,73 @@ var SMSService = /*#__PURE__*/ function() {
                         return [
                             2,
                             random6Digit
+                        ];
+                }
+            });
+        })();
+    };
+    // Pickup OTP for rides. Sent the same way as the login OTP (direct BulkSMSPlans
+    // call with sender + DLT template). Set SMS_TEMPLATE_ID_PICKUP_OTP once the
+    // pickup template is approved; until then it falls back to the approved
+    // verification template so the SMS still goes out.
+    _proto.sendPickupOtpSms = function sendPickupOtpSms(phoneNumber, otp) {
+        return sms_service_async_to_generator(function() {
+            var cleanNumber, pickupTemplateId, templateId, message, https, postData, options;
+            return sms_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        cleanNumber = phoneNumber.replace(/\+/g, '');
+                        pickupTemplateId = process.env.SMS_TEMPLATE_ID_PICKUP_OTP;
+                        templateId = pickupTemplateId || process.env.SMS_TEMPLATE_ID_OTP || '189966';
+                        message = pickupTemplateId ? "Your Route39 ride pickup OTP is " + otp + ". Share this with your driver only." : "Your Route39 app verification OTP is " + otp + ". Keep it confidential for your security.";
+                        https = __webpack_require__(22);
+                        postData = JSON.stringify({
+                            api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
+                            api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+                            sms_type: 'OTP',
+                            sms_encoding: 1,
+                            sender: process.env.SMS_SENDER_ID || 'ROUTEX',
+                            number: cleanNumber,
+                            message: message,
+                            template_id: templateId
+                        });
+                        options = {
+                            hostname: 'www.bulksmsplans.com',
+                            path: '/api/send_sms',
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Content-Length': Buffer.byteLength(postData)
+                            }
+                        };
+                        return [
+                            4,
+                            new Promise(function(resolve, reject) {
+                                var req = https.request(options, function(res) {
+                                    var data = '';
+                                    res.on('data', function(chunk) {
+                                        return data += chunk;
+                                    });
+                                    res.on('end', function() {
+                                        console.log("BulkSMSPlans pickup OTP response for " + phoneNumber + " (status " + res.statusCode + "): " + data);
+                                        if (res.statusCode >= 400 || /error|fail|invalid|insufficient|reject/i.test(data)) {
+                                            reject(new Error("Pickup OTP SMS failed for " + phoneNumber + ": " + data));
+                                            return;
+                                        }
+                                        resolve(data);
+                                    });
+                                });
+                                req.on('error', function(e) {
+                                    return reject(e);
+                                });
+                                req.write(postData);
+                                req.end();
+                            })
+                        ];
+                    case 1:
+                        _state.sent();
+                        return [
+                            2
                         ];
                 }
             });
@@ -48117,8 +48565,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
 const _ordermodule = __webpack_require__(55);
-const _chatservice = __webpack_require__(104);
-const _chatresolver = __webpack_require__(105);
+const _chatservice = __webpack_require__(105);
+const _chatresolver = __webpack_require__(106);
 let ChatModule = class ChatModule {
 };
 ChatModule = _ts_decorate._([
@@ -48159,11 +48607,11 @@ const _ridermodule = __webpack_require__(33);
 const _servicemodule = __webpack_require__(56);
 const _orderresolver = __webpack_require__(63);
 const _orderservice = __webpack_require__(71);
-const _ordersubscriptionservice = __webpack_require__(92);
-const _couponmodule = __webpack_require__(93);
+const _ordersubscriptionservice = __webpack_require__(93);
+const _couponmodule = __webpack_require__(94);
 const _axios = __webpack_require__(16);
 const _dispatcher = __webpack_require__(72);
-const _walletmodule = __webpack_require__(98);
+const _walletmodule = __webpack_require__(99);
 let OrderModule = class OrderModule {
 };
 OrderModule = _ts_decorate._([
@@ -48720,9 +49168,10 @@ const _submitfeedbackinput = __webpack_require__(70);
 const _orderservice = __webpack_require__(71);
 const _activeorderdto = __webpack_require__(86);
 const _applycoupondto = __webpack_require__(87);
-const _updateorderwaittimeresponsedto = __webpack_require__(88);
-const _pastorderdto = __webpack_require__(89);
-const _cancelreasondto = __webpack_require__(91);
+const _availablecoupondto = __webpack_require__(88);
+const _updateorderwaittimeresponsedto = __webpack_require__(89);
+const _pastorderdto = __webpack_require__(90);
+const _cancelreasondto = __webpack_require__(92);
 const _topupwalletinput = __webpack_require__(84);
 let OrderResolver = class OrderResolver {
     constructor(context, orderService, riderOrderService, driverRedisService, commonCouponService){
@@ -48826,6 +49275,35 @@ let OrderResolver = class OrderResolver {
         return {
             totalCost: costEstimateForRider - (couponDiscount ?? 0),
             couponDiscount: couponDiscount
+        };
+    }
+    async availableCoupons() {
+        const coupons = await this.commonCouponService.getAvailableCoupons(this.context.req.user.id);
+        return coupons.map((c)=>({
+                id: c.id,
+                title: c.title,
+                code: c.code,
+                discountFlat: c.discountFlat,
+                discountPercent: c.discountPercent,
+                isFirstRide: _database.CommonCouponService.isFirstRideName(c.title),
+                expireAt: c.expireAt != null ? new Date(c.expireAt).toISOString() : undefined
+            }))// first-ride offer on top, newest first
+        .sort((a, b)=>Number(b.isFirstRide) - Number(a.isFirstRide) || Number(b.id) - Number(a.id));
+    }
+    async hasAvailableCoupon() {
+        return this.commonCouponService.hasAvailableCoupon(this.context.req.user.id);
+    }
+    // Public (no login needed): the welcome screen shows the current first-ride coupon.
+    async firstRideCoupon() {
+        const c = await this.commonCouponService.getFirstRideCoupon();
+        if (c == null) return null;
+        return {
+            id: c.id,
+            title: c.title,
+            code: c.code,
+            discountFlat: c.discountFlat,
+            discountPercent: c.discountPercent,
+            isFirstRide: true
         };
     }
     async pastOrders() {
@@ -49055,6 +49533,30 @@ _ts_decorate._([
     ]),
     _ts_metadata._("design:returntype", Promise)
 ], OrderResolver.prototype, "applyCoupon", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _availablecoupondto.AvailableCouponDTO
+        ]),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "availableCoupons", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>Boolean),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "hasAvailableCoupon", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>_availablecoupondto.AvailableCouponDTO, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "firstRideCoupon", null);
 _ts_decorate._([
     (0, _graphql.Query)(()=>[
             _pastorderdto.PastOrderDTO
@@ -49542,6 +50044,24 @@ _ts_decorate._([
     }),
     _ts_metadata._("design:type", Number)
 ], CreateOrderInput.prototype, "paymentMethodId", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], CreateOrderInput.prototype, "passengerName", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], CreateOrderInput.prototype, "passengerMobileNumber", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>Boolean, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Boolean)
+], CreateOrderInput.prototype, "sendOtpToPassenger", void 0);
 CreateOrderInput = _ts_decorate._([
     (0, _graphql.InputType)()
 ], CreateOrderInput);
@@ -50816,12 +51336,37 @@ const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
 const _driverprofileservice = __webpack_require__(76);
 let DispatchPubSubService = class DispatchPubSubService {
-    constructor(pubsubService, orderRedisService, driverNotificationService, driverRedisService, activeOrderRedisService){
+    constructor(pubsubService, orderRedisService, driverNotificationService, driverRedisService, activeOrderRedisService, sharedOrderService){
         this.pubsubService = pubsubService;
         this.orderRedisService = orderRedisService;
         this.driverNotificationService = driverNotificationService;
         this.driverRedisService = driverRedisService;
         this.activeOrderRedisService = activeOrderRedisService;
+        this.sharedOrderService = sharedOrderService;
+    }
+    /**
+   * Real driving distance (metres) and time (seconds) from the driver to the
+   * pickup, so the push shows the road distance and not a straight line.
+   * Returns {} when unknown or slow (over 1.5 s), so the push goes out as before.
+   */ async roadPickupFields(from, order) {
+        const pickup = order.waypoints?.[0]?.location;
+        if (!from || !pickup) return {};
+        try {
+            const route = await Promise.race([
+                this.sharedOrderService.getRouteDistance([
+                    from,
+                    pickup
+                ]),
+                new Promise((resolve)=>setTimeout(()=>resolve(null), 1500))
+            ]);
+            if (!route || !(route.distance > 0)) return {};
+            return {
+                pickupDistance: Math.round(route.distance).toString(),
+                pickupDuration: Math.round(route.duration).toString()
+            };
+        } catch  {
+            return {};
+        }
     }
     async isAvailable(driver, orderId) {
         const active = driver?.activeOrderIds ?? [];
@@ -50861,9 +51406,20 @@ let DispatchPubSubService = class DispatchPubSubService {
         // Then fetch the updated payload to send to drivers
         const order = await this.buildOrderPayload(orderId);
         const pushData = this.buildPushNotificationData(order);
-        for (const driverId of availableDriverIds){
+        // Road distance for every driver, fetched in parallel so one slow call
+        // does not hold up the others.
+        const roadByDriver = await Promise.all(availableDriverIds.map(async (id)=>{
+            const d = await this.driverRedisService.getOnlineDriverMetaData(id.toString());
+            return this.roadPickupFields(d?.location, order);
+        }));
+        for(let index = 0; index < availableDriverIds.length; index++){
+            const driverId = availableDriverIds[index];
             const driver = await this.driverRedisService.getOnlineDriverMetaData(driverId.toString());
-            this.driverNotificationService.requests(driver?.fcmTokens || [], orderId, pushData);
+            this.driverNotificationService.requests(driver?.fcmTokens || [], orderId, {
+                ...pushData,
+                ...this.buildPickupLegData(order, driver?.location),
+                ...roadByDriver[index]
+            });
             await this.driverRedisService.createEphemeralMessage(driverId.toString(), {
                 messageId: `${orderId}-${driverId}-${Date.now()}`,
                 type: _database.DriverEphemeralMessageType.RideReceived,
@@ -50935,7 +51491,11 @@ let DispatchPubSubService = class DispatchPubSubService {
         // Push notification: this is what wakes the driver app when it's
         // backgrounded/closed (the websocket pubsub publish below only reaches
         // an actively-connected app, i.e. one that's open in the foreground).
-        this.driverNotificationService.requests(driver?.fcmTokens || [], orderId, this.buildPushNotificationData(order));
+        this.driverNotificationService.requests(driver?.fcmTokens || [], orderId, {
+            ...this.buildPushNotificationData(order),
+            ...this.buildPickupLegData(order, driver?.location),
+            ...await this.roadPickupFields(driver?.location, order)
+        });
         await this.pubsubService.publish('driver.event', {
             driverId: driverId
         }, {
@@ -50945,6 +51505,28 @@ let DispatchPubSubService = class DispatchPubSubService {
             orderId: orderId
         });
         return true;
+    }
+    /**
+   * Driver -> pickup leg for the incoming-ride overlay: straight-line distance
+   * from the driver's last known location to the pickup, padded by a road
+   * factor, plus an ETA at an average city speed. Values are strings in
+   * metres / seconds (FCM data must be flat string maps); empty if unknown.
+   */ buildPickupLegData(order, driverLocation) {
+        const pickup = order.waypoints?.[0]?.location;
+        if (!driverLocation || !pickup) {
+            return {
+                pickupDistance: '',
+                pickupDuration: ''
+            };
+        }
+        const roadFactor = Number(process.env.PICKUP_ROAD_FACTOR ?? 1.3);
+        const speedKmh = Number(process.env.PICKUP_AVG_SPEED_KMH ?? 25);
+        const meters = (0, _driverprofileservice.calculateHaversineDistance)(driverLocation, pickup) * roadFactor;
+        const seconds = meters / (speedKmh * 1000 / 3600);
+        return {
+            pickupDistance: Math.round(meters).toString(),
+            pickupDuration: Math.round(seconds).toString()
+        };
     }
     /**
    * Shapes the fields the driver app needs to render its incoming-ride
@@ -50977,7 +51559,8 @@ DispatchPubSubService = _ts_decorate._([
         typeof _database.RideOfferRedisService === "undefined" ? Object : _database.RideOfferRedisService,
         typeof _database.DriverNotificationService === "undefined" ? Object : _database.DriverNotificationService,
         typeof _database.DriverRedisService === "undefined" ? Object : _database.DriverRedisService,
-        typeof _database.ActiveOrderCommonRedisService === "undefined" ? Object : _database.ActiveOrderCommonRedisService
+        typeof _database.ActiveOrderCommonRedisService === "undefined" ? Object : _database.ActiveOrderCommonRedisService,
+        typeof _database.SharedOrderService === "undefined" ? Object : _database.SharedOrderService
     ])
 ], DispatchPubSubService);
 
@@ -51340,10 +51923,11 @@ const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
 const _driverprofileservice = __webpack_require__(76);
 let DriverSelectionService = class DriverSelectionService {
-    constructor(rideOfferRedisService, orderRedisService, driverRedisService){
+    constructor(rideOfferRedisService, orderRedisService, driverRedisService, serviceService){
         this.rideOfferRedisService = rideOfferRedisService;
         this.orderRedisService = orderRedisService;
         this.driverRedisService = driverRedisService;
+        this.serviceService = serviceService;
         this.logger = new _common.Logger(DriverSelectionService.name);
     }
     async getRankedDrivers(input) {
@@ -51356,13 +51940,17 @@ let DriverSelectionService = class DriverSelectionService {
             return existingCandidates.map((driver)=>driver.driverId);
         }
         this.logger.debug(orderMetadata);
+        // Per-service "Notification radius" (admin panel -> Services). When it is
+        // empty, fall back to the dispatch config's maxSearchRadiusMeters.
+        const service = await this.serviceService.getWithId(Number(orderMetadata.serviceId));
+        const searchRadiusMeters = service?.notificationRadius && service.notificationRadius > 0 ? service.notificationRadius : config.maxSearchRadiusMeters;
         let drivers = await this.driverRedisService.getSuitableDriversForOrder({
             point: orderMetadata.pickupLocation,
-            distance: config.maxSearchRadiusMeters,
+            distance: searchRadiusMeters,
             serviceId: orderMetadata.serviceId,
             maxCount: 30
         });
-        this.logger.debug(`Found ${drivers.length} drivers within ${config.maxSearchRadiusMeters}m for order ${orderId}`);
+        this.logger.debug(`Found ${drivers.length} drivers within ${searchRadiusMeters}m for order ${orderId}`);
         const scoredDrivers = this.applyScoring(orderMetadata.pickupLocation, drivers, config.scoring);
         this.logger.debug(`Scored ${scoredDrivers.length} drivers for order ${orderId}`);
         if (config.radiusExpansion?.enabled) {
@@ -51423,7 +52011,8 @@ DriverSelectionService = _ts_decorate._([
     _ts_metadata._("design:paramtypes", [
         typeof _database.RideOfferRedisService === "undefined" ? Object : _database.RideOfferRedisService,
         typeof _database.RideOfferRedisService === "undefined" ? Object : _database.RideOfferRedisService,
-        typeof _database.DriverRedisService === "undefined" ? Object : _database.DriverRedisService
+        typeof _database.DriverRedisService === "undefined" ? Object : _database.DriverRedisService,
+        typeof _database.ServiceService === "undefined" ? Object : _database.ServiceService
     ])
 ], DriverSelectionService);
 
@@ -52103,6 +52692,60 @@ ApplyCouponResponseDTO = _ts_decorate._([
 Object.defineProperty(exports, "__esModule", ({
     value: true
 }));
+Object.defineProperty(exports, "AvailableCouponDTO", ({
+    enumerable: true,
+    get: function() {
+        return AvailableCouponDTO;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+let AvailableCouponDTO = class AvailableCouponDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.ID),
+    _ts_metadata._("design:type", Number)
+], AvailableCouponDTO.prototype, "id", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String),
+    _ts_metadata._("design:type", String)
+], AvailableCouponDTO.prototype, "title", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String),
+    _ts_metadata._("design:type", String)
+], AvailableCouponDTO.prototype, "code", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float),
+    _ts_metadata._("design:type", Number)
+], AvailableCouponDTO.prototype, "discountFlat", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float),
+    _ts_metadata._("design:type", Number)
+], AvailableCouponDTO.prototype, "discountPercent", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>Boolean),
+    _ts_metadata._("design:type", Boolean)
+], AvailableCouponDTO.prototype, "isFirstRide", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], AvailableCouponDTO.prototype, "expireAt", void 0);
+AvailableCouponDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)('AvailableCoupon')
+], AvailableCouponDTO);
+
+
+/***/ }),
+/* 89 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
 Object.defineProperty(exports, "UpdateOrderWaitTimeResponseDTO", ({
     enumerable: true,
     get: function() {
@@ -52130,7 +52773,7 @@ UpdateOrderWaitTimeResponseDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 89 */
+/* 90 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52147,7 +52790,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(10);
 const _database = __webpack_require__(12);
-const _pastorderdriverdto = __webpack_require__(90);
+const _pastorderdriverdto = __webpack_require__(91);
 let PastOrderDTO = class PastOrderDTO {
 };
 _ts_decorate._([
@@ -52270,7 +52913,7 @@ PastOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 90 */
+/* 91 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52341,7 +52984,7 @@ PastOrderDriverDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 91 */
+/* 92 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52373,7 +53016,7 @@ OrderCancelReasonDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 92 */
+/* 93 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52433,7 +53076,7 @@ OrderSubscriptionService = _ts_decorate._([
 
 
 /***/ }),
-/* 93 */
+/* 94 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52451,8 +53094,8 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _ordermodule = __webpack_require__(55);
-const _couponresolver = __webpack_require__(94);
-const _couponservice = __webpack_require__(97);
+const _couponresolver = __webpack_require__(95);
+const _couponservice = __webpack_require__(98);
 let CouponModule = class CouponModule {
 };
 CouponModule = _ts_decorate._([
@@ -52479,7 +53122,7 @@ CouponModule = _ts_decorate._([
 
 
 /***/ }),
-/* 94 */
+/* 95 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52500,8 +53143,8 @@ const _graphql = __webpack_require__(10);
 const _database = __webpack_require__(12);
 const _authenticateduser = __webpack_require__(37);
 const _accesstokenguard = __webpack_require__(41);
-const _coupondto = __webpack_require__(95);
-const _giftcarddto = __webpack_require__(96);
+const _coupondto = __webpack_require__(96);
+const _giftcarddto = __webpack_require__(97);
 let CouponResolver = class CouponResolver {
     constructor(commonCouponService, commonGiftCardService, context){
         this.commonCouponService = commonCouponService;
@@ -52561,7 +53204,7 @@ CouponResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 95 */
+/* 96 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52613,7 +53256,7 @@ CouponDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 96 */
+/* 97 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52653,7 +53296,7 @@ GiftCardDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 97 */
+/* 98 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52676,7 +53319,7 @@ CouponService = _ts_decorate._([
 
 
 /***/ }),
-/* 98 */
+/* 99 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52691,7 +53334,7 @@ Object.defineProperty(exports, "WalletModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _walletresolver = __webpack_require__(99);
+const _walletresolver = __webpack_require__(100);
 const _database = __webpack_require__(12);
 const _axios = __webpack_require__(16);
 const _walletservice = __webpack_require__(85);
@@ -52728,7 +53371,7 @@ WalletModule = _ts_decorate._([
 
 
 /***/ }),
-/* 99 */
+/* 100 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52755,11 +53398,11 @@ const _database = __webpack_require__(12);
 const _axios = __webpack_require__(16);
 const _rxjs = __webpack_require__(18);
 const _walletservice = __webpack_require__(85);
-const _setup_payment_methoddto = __webpack_require__(100);
-const _giftcarddto = __webpack_require__(96);
-const _riderwalletdto = __webpack_require__(101);
-const _ridertransactiondto = __webpack_require__(102);
-const _razorpayorderdto = __webpack_require__(103);
+const _setup_payment_methoddto = __webpack_require__(101);
+const _giftcarddto = __webpack_require__(97);
+const _riderwalletdto = __webpack_require__(102);
+const _ridertransactiondto = __webpack_require__(103);
+const _razorpayorderdto = __webpack_require__(104);
 let WalletResolver = class WalletResolver {
     constructor(customerRepo, orderRedisService, cryptoService, commongGiftCardService, context, httpService, walletService, razorpayService, sharedOrderService){
         this.customerRepo = customerRepo;
@@ -53034,7 +53677,7 @@ WalletResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 100 */
+/* 101 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53064,7 +53707,7 @@ SetupPaymentMethodDto = _ts_decorate._([
 
 
 /***/ }),
-/* 101 */
+/* 102 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53100,7 +53743,7 @@ RiderWalletDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 102 */
+/* 103 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53169,7 +53812,7 @@ RiderTransactionDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 103 */
+/* 104 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53209,7 +53852,7 @@ RazorpayOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 104 */
+/* 105 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53284,7 +53927,7 @@ ChatService = _ts_decorate._([
 
 
 /***/ }),
-/* 105 */
+/* 106 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53301,7 +53944,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _graphql = __webpack_require__(10);
-const _chatservice = __webpack_require__(104);
+const _chatservice = __webpack_require__(105);
 const _database = __webpack_require__(12);
 let ChatResolver = class ChatResolver {
     constructor(chatService){
@@ -53351,7 +53994,7 @@ ChatResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 106 */
+/* 107 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53366,8 +54009,8 @@ Object.defineProperty(exports, "ComplaintModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _complaintresolver = __webpack_require__(107);
-const _complaintservice = __webpack_require__(108);
+const _complaintresolver = __webpack_require__(108);
+const _complaintservice = __webpack_require__(109);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 let ComplaintModule = class ComplaintModule {
@@ -53391,7 +54034,7 @@ ComplaintModule = _ts_decorate._([
 
 
 /***/ }),
-/* 107 */
+/* 108 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53408,9 +54051,9 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _graphql = __webpack_require__(10);
-const _complaintservice = __webpack_require__(108);
-const _complaintdto = __webpack_require__(109);
-const _complaintinput = __webpack_require__(110);
+const _complaintservice = __webpack_require__(109);
+const _complaintdto = __webpack_require__(110);
+const _complaintinput = __webpack_require__(111);
 const _authenticateduser = __webpack_require__(37);
 const _common = __webpack_require__(2);
 const _accesstokenguard = __webpack_require__(41);
@@ -53458,7 +54101,7 @@ ComplaintResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 108 */
+/* 109 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53560,7 +54203,7 @@ ComplaintService = _ts_decorate._([
 
 
 /***/ }),
-/* 109 */
+/* 110 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53607,7 +54250,7 @@ ComplaintDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 110 */
+/* 111 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53653,7 +54296,7 @@ ComplaintInput = _ts_decorate._([
 
 
 /***/ }),
-/* 111 */
+/* 112 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53670,8 +54313,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _driver_tendenyservice = __webpack_require__(112);
-const _driver_tendencyresolver = __webpack_require__(113);
+const _driver_tendenyservice = __webpack_require__(113);
+const _driver_tendencyresolver = __webpack_require__(114);
 let DriverTendencyModule = class DriverTendencyModule {
 };
 DriverTendencyModule = _ts_decorate._([
@@ -53690,7 +54333,7 @@ DriverTendencyModule = _ts_decorate._([
 
 
 /***/ }),
-/* 112 */
+/* 113 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53758,7 +54401,7 @@ DriverTendencyService = _ts_decorate._([
 
 
 /***/ }),
-/* 113 */
+/* 114 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53775,11 +54418,11 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _graphql = __webpack_require__(10);
-const _driver_tendenyservice = __webpack_require__(112);
+const _driver_tendenyservice = __webpack_require__(113);
 const _common = __webpack_require__(2);
 const _authenticateduser = __webpack_require__(37);
 const _accesstokenguard = __webpack_require__(41);
-const _pastorderdriverdto = __webpack_require__(90);
+const _pastorderdriverdto = __webpack_require__(91);
 let DriverTendencyResolver = class DriverTendencyResolver {
     constructor(driverTendencyService, context){
         this.driverTendencyService = driverTendencyService;
@@ -53825,7 +54468,7 @@ DriverTendencyResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 114 */
+/* 115 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53876,7 +54519,7 @@ RiderApiSetupNotFoundController = _ts_decorate._([
 
 
 /***/ }),
-/* 115 */
+/* 116 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53889,18 +54532,18 @@ Object.defineProperty(exports, "RiderAPIController", ({
         return RiderAPIController;
     }
 }));
-const _interop_require_default = __webpack_require__(116);
+const _interop_require_default = __webpack_require__(117);
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
 const _express = __webpack_require__(4);
-const _restjwtauthguard = __webpack_require__(117);
+const _restjwtauthguard = __webpack_require__(118);
 const _typeorm = __webpack_require__(11);
 const _typeorm1 = __webpack_require__(13);
 const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(14));
-const _packagejson = __webpack_require__(118);
+const _packagejson = __webpack_require__(119);
 let RiderAPIController = class RiderAPIController {
     constructor(sharedCustomerWalletService, sharedOrderService, activeOrderRedisService, cryptoService, pubsub, driverRedisService, riderRedisService, riderRepository, paymentRepository, mediaRepository){
         this.sharedCustomerWalletService = sharedCustomerWalletService;
@@ -54277,13 +54920,13 @@ RiderAPIController = _ts_decorate._([
 
 
 /***/ }),
-/* 116 */
+/* 117 */
 /***/ ((module) => {
 
 module.exports = require("@swc/helpers/_/_interop_require_default");
 
 /***/ }),
-/* 117 */
+/* 118 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54316,13 +54959,13 @@ RestJwtAuthGuard = _ts_decorate._([
 
 
 /***/ }),
-/* 118 */
+/* 119 */
 /***/ ((module) => {
 
 module.exports = /*#__PURE__*/JSON.parse('{"name":"bettersuite","version":"5.3.2","license":"MIT","scripts":{"ng":"nx","nx":"nx","start":"ts-node src/index.ts","build":"ng build","test":"ng test","lint":"nx workspace-lint && ng lint","e2e":"ng e2e","affected:apps":"nx affected:apps","affected:libs":"nx affected:libs","affected:build":"nx affected:build","affected:e2e":"nx affected:e2e","affected:test":"nx affected:test","affected:lint":"nx affected:lint","affected:dep-graph":"nx affected:dep-graph","affected":"nx affected","format":"nx format:write","format:write":"nx format:write","format:check":"nx format:check","update":"nx migrate latest","workspace-generator":"nx workspace-generator","dep-graph":"nx dep-graph","help":"nx help","lint:fix":"eslint \'./**/*.{ts,tsx}\' --fix","i18n:extract":"ngx-translate-extract --input ./apps/admin-panel/src --output ./apps/admin-panel/src/assets/i18n/{en,es,bn,de,hi,ko,id,ja,pt,ru,ur,zh,fr,ar,hy}.json --clean --format namespaced-json","typeorm":"node --require ts-node/register ./node_modules/typeorm/cli.js","semantic-release":"semantic-release","publish-frontend":"bash scripts/docker-frontend-publish.sh","publish-backend":"bash scripts/docker-backend-publish.sh","inject-google-maps-key":"bash scripts/inject-google-maps-key.sh","client-setup":"bash scripts/client_setup/client-setup.sh","build-apks":"bash scripts/build-apks.sh","smoke-test":"bash scripts/backend-smoke-test.sh","gql-stats":"bash scripts/gql-stats.sh","load-test:seed":"node tools/load-tests/scripts/seed-database.js","load-test:seed:clean":"node tools/load-tests/scripts/seed-database.js --clean","load-test":"bash tools/load-tests/scripts/run-load-test.sh","load-test:rider":"bash tools/load-tests/scripts/run-load-test.sh rider","load-test:driver":"bash tools/load-tests/scripts/run-load-test.sh driver"},"private":true,"dependencies":{"@angular/animations":"20.1.4","@angular/cdk":"20.1.4","@angular/common":"20.1.4","@angular/compiler":"20.1.4","@angular/core":"20.1.4","@angular/forms":"20.1.4","@angular/google-maps":"20.1.4","@angular/platform-browser":"20.1.4","@angular/platform-browser-dynamic":"20.1.4","@angular/router":"20.1.4","@angular/service-worker":"20.1.4","@ant-design/icons-angular":"^20.0.0","@antv/g2":"^4.2.10","@apollo/client":"^3.13.8","@apollo/server":"^4.12.2","@aws-sdk/client-s3":"^3.886.0","@aws-sdk/client-secrets-manager":"^3.974.0","@bull-board/api":"^6.12.0","@bull-board/express":"^6.12.0","@bull-board/nestjs":"^6.12.0","@ctrl/tinycolor":"^4.1.0","@googlemaps/google-maps-services-js":"^3.4.2","@googlemaps/places":"^2.0.1","@googlemaps/routing":"^2.0.1","@ingameltd/payu":"^1.0.5","@nestjs/apollo":"^13.1.0","@nestjs/axios":"^4.0.1","@nestjs/bullmq":"^11.0.3","@nestjs/common":"11.1.5","@nestjs/config":"^4.0.2","@nestjs/core":"11.1.5","@nestjs/graphql":"^13.1.0","@nestjs/jwt":"^11.0.0","@nestjs/passport":"^11.0.5","@nestjs/platform-express":"^11.1.5","@nestjs/schedule":"^6.0.0","@nestjs/serve-static":"^5.0.3","@nestjs/typeorm":"11.0.0","@nestjs/websockets":"^11.1.3","@nx/angular":"21.3.10","@nx/web":"21.3.10","@paypal/checkout-server-sdk":"^1.0.3","@ptc-org/nestjs-query-core":"^9.1.0","@ptc-org/nestjs-query-graphql":"^9.1.0","@ptc-org/nestjs-query-typeorm":"^9.1.0","@redis/client":"^6.2.1","@redis/json":"^6.2.1","@redis/search":"^6.2.1","@sentry/cli":"^2.50.2","@sentry/nestjs":"^10.0.0","@sentry/profiling-node":"10.0.0","@simplewebauthn/server":"^13.0.0","@simplewebauthn/types":"^12.0.0","@willsoto/nestjs-prometheus":"^6.0.2","apollo-angular":"^11.0.0","autoprefixer":"^10.4.21","bullmq":"^5.56.9","class-transformer":"0.5.1","class-validator":"0.14.2","core-js":"^3.42.0","dataloader":"^2.2.3","dotenv":"16.5.0","firebase-admin":"^13.4.0","google-libphonenumber":"^3.2.43","graphql":"^16.11.0","graphql-redis-subscriptions":"^2.7.0","graphql-relay":"^0.10.2","graphql-subscriptions":"^3.0.0","graphql-tools":"^9.0.20","graphql-ws":"^6.0.6","h3-js":"^4.2.1","instamojo-payment-nodejs":"^3.0.0","ioredis":"^5.7.0","json-2-csv":"^4.0.0","jwt-decode":"^4.0.0","license-verify":"0.1.5","mercadopago":"^1.5.17","multer":"^2.0.0","mysql2":"^3.14.3","ng-zorro-antd":"^20.1.0","ngx-timeago":"^3.0.0","node-rsa":"^1.1.1","overshom-wayforpay":"^1.1.0","passport":"^0.7.0","passport-jwt":"^4.0.1","passport-local":"^1.0.0","paystack-node":"^0.3.0","paytmchecksum":"^1.5.1","pdfkit":"^0.17.1","pdfkit-table":"^0.1.99","plivo":"^4.70.0","prom-client":"^15.1.3","proper-url-join":"^2.1.2","razorpay":"^2.9.8","redis":"^6.2.1","reflect-metadata":"^0.2.2","rxjs":"7.8.2","sberbank-acquiring":"^1.2.2","sharp":"^0.34.3","stripe":"^18.4.0","tslib":"^2.6.1","twilio":"^5.6.1","typeorm":"0.3.26","uuid":"^11.1.0","zone.js":"0.15.1"},"devDependencies":{"@angular-devkit/build-angular":"20.1.4","@angular-devkit/core":"20.1.4","@angular-devkit/schematics":"20.1.4","@angular-eslint/eslint-plugin":"20.1.0","@angular-eslint/eslint-plugin-template":"20.1.0","@angular-eslint/template-parser":"20.1.0","@angular/cli":"~20.1.0","@angular/compiler-cli":"20.1.4","@angular/language-service":"20.1.4","@bartholomej/ngx-translate-extract":"^8.0.2","@graphql-codegen/cli":"^5.0.7","@graphql-codegen/introspection":"^4.0.3","@graphql-codegen/typescript":"^4.1.6","@graphql-codegen/typescript-apollo-angular":"^4.0.1","@graphql-codegen/typescript-operations":"^4.6.1","@monodon/rust":"^2.3.0","@nestjs/cli":"^11.0.10","@nestjs/schematics":"11.0.5","@nestjs/testing":"11.1.3","@ngx-translate/core":"^17.0.0","@ngx-translate/http-loader":"^17.0.0","@nx/eslint":"21.3.10","@nx/eslint-plugin":"21.3.10","@nx/jest":"21.3.10","@nx/js":"21.3.10","@nx/node":"21.3.10","@nx/webpack":"21.3.10","@nxrocks/nx-flutter":"^10.0.1","@schematics/angular":"20.1.4","@semantic-release/changelog":"^6.0.3","@semantic-release/commit-analyzer":"^13.0.1","@semantic-release/git":"^10.0.1","@semantic-release/npm":"^12.0.1","@semantic-release/release-notes-generator":"^14.0.3","@swc-node/register":"1.10.10","@swc/cli":"^0.7.8","@swc/core":"1.13.3","@swc/helpers":"0.5.17","@swc/jest":"0.2.39","@tailwindcss/forms":"^0.5.4","@tailwindcss/typography":"^0.5.9","@testcontainers/mysql":"^11.5.1","@testcontainers/redis":"^11.5.1","@types/busboy":"^1.5.0","@types/cron":"^2.0.1","@types/estree":"1.0.1","@types/google-libphonenumber":"^7.4.30","@types/jest":"^29.5.0","@types/multer":"^1.4.12","@types/node":"^24.0.10","@types/passport-jwt":"^4.0.1","@types/paypal__checkout-server-sdk":"^1.0.5","@types/pdfkit":"^0.17.0","@types/proper-url-join":"^2.1.5","@types/supertest":"^6.0.3","conventional-changelog-conventionalcommits":"^9.0.0","eslint":"^9.28.0","eslint-config-prettier":"10.1.5","eslint-plugin-unused-imports":"^4.1.4","jest":"^29.7.0","jest-environment-jsdom":"^29.7.0","jest-util":"^29.7.0","jsonc-eslint-parser":"^2.1.0","ng-packagr":"20.1.0","nx":"21.3.10","postcss":"^8.4.27","postcss-import":"15.1.0","postcss-preset-env":"9.1.0","postcss-url":"10.1.3","prettier":"^3.5.3","supertest":"^7.1.4","swc-loader":"^0.2.6","tailwindcss":"^3.3.3","testcontainers":"^11.5.1","ts-jest":"29.4.0","ts-node":"10.9.2","tslib":"^2.3.0","typescript":"5.8.3","typescript-eslint":"^8.33.0","webpack-cli":"^5.1.4"},"workspaces":["libs/*","apps/*"],"overrides":{"typescript":"5.8.3","eslint":"^9.28.0","rxjs":"7.8.2","typeorm":{"redis":"^5.8.2"}},"repository":{"type":"git","url":"https://github.com/ridyio/ridy-monorepo.git"},"publishConfig":{"access":"restricted"},"allowScripts":{"cpu-features@0.0.10":true,"core-js@3.43.0":true,"lmdb@3.4.1":true,"msgpackr-extract@3.0.3":true,"nx@21.3.10":true,"protobufjs@7.5.3":true,"sharp@0.34.3":true,"ssh2@1.16.0":true,"unrs-resolver@1.11.1":true,"@apollo/protobufjs@1.2.7":true,"@firebase/util@1.12.1":true,"@nestjs/core@11.1.5":true,"@parcel/watcher@2.6.0":true,"@sentry/cli@2.50.2":true,"@sentry-internal/node-cpu-profiler@2.2.0":true,"@swc/core@1.13.3":true,"fsevents@2.3.3":true,"esbuild@0.25.5":true}}');
 
 /***/ }),
-/* 119 */
+/* 120 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54339,8 +54982,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _sosresolver = __webpack_require__(120);
-const _sosservice = __webpack_require__(122);
+const _sosresolver = __webpack_require__(121);
+const _sosservice = __webpack_require__(123);
 let SOSModule = class SOSModule {
 };
 SOSModule = _ts_decorate._([
@@ -54361,7 +55004,7 @@ SOSModule = _ts_decorate._([
 
 
 /***/ }),
-/* 120 */
+/* 121 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54381,8 +55024,8 @@ const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(10);
 const _database = __webpack_require__(12);
 const _accesstokenguard = __webpack_require__(41);
-const _sosdto = __webpack_require__(121);
-const _sosservice = __webpack_require__(122);
+const _sosdto = __webpack_require__(122);
+const _sosservice = __webpack_require__(123);
 let SOSResolver = class SOSResolver {
     constructor(sosService){
         this.sosService = sosService;
@@ -54421,7 +55064,7 @@ SOSResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 121 */
+/* 122 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54449,7 +55092,7 @@ SOSDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 122 */
+/* 123 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54518,25 +55161,25 @@ SOSService = _ts_decorate._([
 
 
 /***/ }),
-/* 123 */
+/* 124 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/nestjs/setup");
 
 /***/ }),
-/* 124 */
+/* 125 */
 /***/ ((module) => {
 
 module.exports = require("@willsoto/nestjs-prometheus");
 
 /***/ }),
-/* 125 */
+/* 126 */
 /***/ ((module) => {
 
 module.exports = require("@bull-board/express");
 
 /***/ }),
-/* 126 */
+/* 127 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54551,8 +55194,8 @@ Object.defineProperty(exports, "NotificationModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _notificationservice = __webpack_require__(127);
-const _notificationresolver = __webpack_require__(128);
+const _notificationservice = __webpack_require__(128);
+const _notificationresolver = __webpack_require__(129);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 let NotificationModule = class NotificationModule {
@@ -54576,7 +55219,7 @@ NotificationModule = _ts_decorate._([
 
 
 /***/ }),
-/* 127 */
+/* 128 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54629,7 +55272,7 @@ NotificationService = _ts_decorate._([
 
 
 /***/ }),
-/* 128 */
+/* 129 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54648,7 +55291,7 @@ const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(10);
 const _accesstokenguard = __webpack_require__(41);
-const _notificationservice = __webpack_require__(127);
+const _notificationservice = __webpack_require__(128);
 const _authenticateduser = __webpack_require__(37);
 let NotificationResolver = class NotificationResolver {
     constructor(context, notificationService){
@@ -54685,7 +55328,7 @@ NotificationResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 129 */
+/* 130 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54701,8 +55344,8 @@ Object.defineProperty(exports, "EphemeralMessagesModule", ({
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _ephemeralmessagesservice = __webpack_require__(130);
-const _ephemeralmessagesresolver = __webpack_require__(131);
+const _ephemeralmessagesservice = __webpack_require__(131);
+const _ephemeralmessagesresolver = __webpack_require__(132);
 const _ordermodule = __webpack_require__(55);
 let EphemeralMessagesModule = class EphemeralMessagesModule {
 };
@@ -54721,7 +55364,7 @@ EphemeralMessagesModule = _ts_decorate._([
 
 
 /***/ }),
-/* 130 */
+/* 131 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54774,7 +55417,7 @@ EphemeralMessagesService = _ts_decorate._([
 
 
 /***/ }),
-/* 131 */
+/* 132 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54791,8 +55434,8 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _graphql = __webpack_require__(10);
-const _ephemeralmessagesservice = __webpack_require__(130);
-const _ephemeralmessagedto = __webpack_require__(132);
+const _ephemeralmessagesservice = __webpack_require__(131);
+const _ephemeralmessagedto = __webpack_require__(133);
 const _common = __webpack_require__(2);
 const _accesstokenguard = __webpack_require__(41);
 const _authenticateduser = __webpack_require__(37);
@@ -54840,7 +55483,7 @@ EphemeralMessagesResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 132 */
+/* 133 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54918,7 +55561,7 @@ EphemeralMessageDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 133 */
+/* 134 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54935,8 +55578,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _feedbackservice = __webpack_require__(134);
-const _feedbackresolver = __webpack_require__(135);
+const _feedbackservice = __webpack_require__(135);
+const _feedbackresolver = __webpack_require__(136);
 let FeedbackModule = class FeedbackModule {
 };
 FeedbackModule = _ts_decorate._([
@@ -54955,7 +55598,7 @@ FeedbackModule = _ts_decorate._([
 
 
 /***/ }),
-/* 134 */
+/* 135 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54995,7 +55638,7 @@ FeedbackService = _ts_decorate._([
 
 
 /***/ }),
-/* 135 */
+/* 136 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55011,8 +55654,8 @@ Object.defineProperty(exports, "FeedbackResolver", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(10);
-const _feedbackparameterdto = __webpack_require__(136);
-const _feedbackservice = __webpack_require__(134);
+const _feedbackparameterdto = __webpack_require__(137);
+const _feedbackservice = __webpack_require__(135);
 let FeedbackResolver = class FeedbackResolver {
     constructor(feedbackService){
         this.feedbackService = feedbackService;
@@ -55039,7 +55682,7 @@ FeedbackResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 136 */
+/* 137 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55079,7 +55722,7 @@ FeedbackParameterDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 137 */
+/* 138 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55094,8 +55737,8 @@ Object.defineProperty(exports, "FavoriteLocationModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _favoritelocationresolver = __webpack_require__(138);
-const _favoritelocationservice = __webpack_require__(141);
+const _favoritelocationresolver = __webpack_require__(139);
+const _favoritelocationservice = __webpack_require__(142);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 let FavoriteLocationModule = class FavoriteLocationModule {
@@ -55116,7 +55759,7 @@ FavoriteLocationModule = _ts_decorate._([
 
 
 /***/ }),
-/* 138 */
+/* 139 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55135,9 +55778,9 @@ const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(10);
 const _authenticateduser = __webpack_require__(37);
-const _favoritelocationdto = __webpack_require__(139);
-const _createfavoritelocationinput = __webpack_require__(140);
-const _favoritelocationservice = __webpack_require__(141);
+const _favoritelocationdto = __webpack_require__(140);
+const _createfavoritelocationinput = __webpack_require__(141);
+const _favoritelocationservice = __webpack_require__(142);
 const _accesstokenguard = __webpack_require__(41);
 let FavoriteLocationResolver = class FavoriteLocationResolver {
     constructor(favoriteLocationService, context){
@@ -55214,7 +55857,7 @@ FavoriteLocationResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 139 */
+/* 140 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55273,7 +55916,7 @@ FavoriteLocationDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 140 */
+/* 141 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55328,7 +55971,7 @@ CreateRiderAddressInput = _ts_decorate._([
 
 
 /***/ }),
-/* 141 */
+/* 142 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55408,7 +56051,7 @@ FavoriteLocationService = _ts_decorate._([
 
 
 /***/ }),
-/* 142 */
+/* 143 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55423,8 +56066,8 @@ Object.defineProperty(exports, "SupportModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _supportservice = __webpack_require__(143);
-const _supportresolver = __webpack_require__(144);
+const _supportservice = __webpack_require__(144);
+const _supportresolver = __webpack_require__(145);
 let SupportModule = class SupportModule {
 };
 SupportModule = _ts_decorate._([
@@ -55441,7 +56084,7 @@ SupportModule = _ts_decorate._([
 
 
 /***/ }),
-/* 143 */
+/* 144 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55473,7 +56116,7 @@ SupportService = _ts_decorate._([
 
 
 /***/ }),
-/* 144 */
+/* 145 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55493,7 +56136,7 @@ const _graphql = __webpack_require__(10);
 const _common = __webpack_require__(2);
 const _accesstokenguard = __webpack_require__(41);
 const _authenticateduser = __webpack_require__(37);
-const _supportservice = __webpack_require__(143);
+const _supportservice = __webpack_require__(144);
 let SupportResolver = class SupportResolver {
     constructor(context, supportService){
         this.context = context;
@@ -55525,19 +56168,19 @@ SupportResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 145 */
+/* 146 */
 /***/ ((module) => {
 
 module.exports = require("firebase-admin/app");
 
 /***/ }),
-/* 146 */
+/* 147 */
 /***/ ((module) => {
 
 module.exports = require("dotenv");
 
 /***/ }),
-/* 147 */
+/* 148 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 // Import with `const Sentry = require("@sentry/nestjs");` if you are using CJS
@@ -55547,9 +56190,9 @@ Object.defineProperty(exports, "__esModule", ({
 }));
 const _interop_require_wildcard = __webpack_require__(1);
 const _apollo = __webpack_require__(8);
-const _nestjs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(148));
-const _profilingnode = __webpack_require__(149);
-const _dotenv = __webpack_require__(146);
+const _nestjs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(149));
+const _profilingnode = __webpack_require__(150);
+const _dotenv = __webpack_require__(147);
 (0, _dotenv.config)({
     path: __dirname + '/.env'
 });
@@ -55572,13 +56215,13 @@ _nestjs.init({
 
 
 /***/ }),
-/* 148 */
+/* 149 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/nestjs");
 
 /***/ }),
-/* 149 */
+/* 150 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/profiling-node");
@@ -55666,10 +56309,10 @@ const _core = __webpack_require__(3);
 const _express = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(4));
 const _riderapimodule = __webpack_require__(5);
 const _firebaseadmin = __webpack_require__(19);
-const _app = __webpack_require__(145);
+const _app = __webpack_require__(146);
 const _database = __webpack_require__(12);
-const _dotenv = __webpack_require__(146);
-__webpack_require__(147);
+const _dotenv = __webpack_require__(147);
+__webpack_require__(148);
 const _licenseverify = __webpack_require__(15);
 process.on('unhandledRejection', (reason)=>{
     _common.Logger.error('Unhandled promise rejection (process kept alive)', reason, 'Rider API');

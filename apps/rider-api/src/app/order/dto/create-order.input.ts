@@ -40,4 +40,10 @@ export class CreateOrderInput {
   paymentMode?: PaymentMode;
   @Field(() => ID, { nullable: true })
   paymentMethodId?: number;
+  @Field(() => String, { nullable: true })
+  passengerName?: string;
+  @Field(() => String, { nullable: true })
+  passengerMobileNumber?: string;
+  @Field(() => Boolean, { nullable: true })
+  sendOtpToPassenger?: boolean;
 }

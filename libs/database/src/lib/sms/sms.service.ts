@@ -175,6 +175,62 @@ export class SMSService {
     return random6Digit;
   }
 
+  // Pickup OTP for rides. Sent the same way as the login OTP (direct BulkSMSPlans
+  // call with sender + DLT template). Set SMS_TEMPLATE_ID_PICKUP_OTP once the
+  // pickup template is approved; until then it falls back to the approved
+  // verification template so the SMS still goes out.
+  async sendPickupOtpSms(phoneNumber: string, otp: string): Promise<void> {
+    const cleanNumber = phoneNumber.replace(/\+/g, '');
+    const pickupTemplateId = process.env.SMS_TEMPLATE_ID_PICKUP_OTP;
+    const templateId =
+      pickupTemplateId || process.env.SMS_TEMPLATE_ID_OTP || '189966';
+    const message = pickupTemplateId
+      ? `Your Route39 ride pickup OTP is ${otp}. Share this with your driver only.`
+      : `Your Route39 app verification OTP is ${otp}. Keep it confidential for your security.`;
+
+    const https = require('https');
+    const postData = JSON.stringify({
+      api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
+      api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+      sms_type: 'OTP',
+      sms_encoding: 1,
+      sender: process.env.SMS_SENDER_ID || 'ROUTEX',
+      number: cleanNumber,
+      message,
+      template_id: templateId,
+    });
+
+    const options = {
+      hostname: 'www.bulksmsplans.com',
+      path: '/api/send_sms',
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(postData),
+      },
+    };
+
+    await new Promise((resolve, reject) => {
+      const req = https.request(options, (res: any) => {
+        let data = '';
+        res.on('data', (chunk: any) => (data += chunk));
+        res.on('end', () => {
+          console.log(
+            `BulkSMSPlans pickup OTP response for ${phoneNumber} (status ${res.statusCode}): ${data}`,
+          );
+          if (res.statusCode >= 400 || /error|fail|invalid|insufficient|reject/i.test(data)) {
+            reject(new Error(`Pickup OTP SMS failed for ${phoneNumber}: ${data}`));
+            return;
+          }
+          resolve(data);
+        });
+      });
+      req.on('error', (e: any) => reject(e));
+      req.write(postData);
+      req.end();
+    });
+  }
+
   async sendAnnouncement(phoneNumber: string, message: string): Promise<void> {
     await this.sendSMS(phoneNumber, message);
   }

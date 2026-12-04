@@ -6,6 +6,7 @@ import {
   Point,
   RadiusExpansionConfig,
   DriverRedisSnapshot,
+  ServiceService,
 } from '@ridy/database';
 import { calculateHaversineDistance } from './driver-profile.service';
 
@@ -15,6 +16,7 @@ export class DriverSelectionService {
     private readonly rideOfferRedisService: RideOfferRedisService,
     private readonly orderRedisService: RideOfferRedisService,
     private readonly driverRedisService: DriverRedisService,
+    private readonly serviceService: ServiceService,
   ) {}
 
   logger = new Logger(DriverSelectionService.name);
@@ -40,14 +42,24 @@ export class DriverSelectionService {
     }
     this.logger.debug(orderMetadata);
 
+    // Per-service "Notification radius" (admin panel -> Services). When it is
+    // empty, fall back to the dispatch config's maxSearchRadiusMeters.
+    const service = await this.serviceService.getWithId(
+      Number(orderMetadata!.serviceId),
+    );
+    const searchRadiusMeters =
+      service?.notificationRadius && service.notificationRadius > 0
+        ? service.notificationRadius
+        : config.maxSearchRadiusMeters;
+
     let drivers = await this.driverRedisService.getSuitableDriversForOrder({
       point: orderMetadata!.pickupLocation,
-      distance: config.maxSearchRadiusMeters,
+      distance: searchRadiusMeters,
       serviceId: orderMetadata!.serviceId,
       maxCount: 30,
     });
     this.logger.debug(
-      `Found ${drivers.length} drivers within ${config.maxSearchRadiusMeters}m for order ${orderId}`,
+      `Found ${drivers.length} drivers within ${searchRadiusMeters}m for order ${orderId}`,
     );
 
     const scoredDrivers = this.applyScoring(

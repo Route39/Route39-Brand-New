@@ -120,6 +120,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         case HomeEvent$OnStarted(:final authenticated):
           if (authenticated) {
             await firebaseRepository.initializeNotificationListener();
+            firebaseRepository.retrieveAndUpdateFcmToken();
             orderRepository.startListeningToActiveOrders();
             orderRepository.refreshActiveOrders();
             orderRepository.getEphemeralMessages();
@@ -508,7 +509,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
           break;
 
-        case HomeEvent$SubmitOrder(:final selectedDateTime):
+        case HomeEvent$SubmitOrder(
+            :final selectedDateTime,
+            :final passengerName,
+            :final passengerMobileNumber,
+            :final sendOtpToPassenger,
+          ):
           firebaseRepository.retrieveAndUpdateFcmToken();
 
           final selectedService = state.selectedService;
@@ -586,6 +592,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
                   ? selectedDateTime.difference(DateTime.now()).inMinutes
                   : 0,
               optionIds: state.rideOptions.map((e) => e.id).toList(),
+              passengerName: passengerName,
+              passengerMobileNumber: passengerMobileNumber,
+              sendOtpToPassenger: sendOtpToPassenger,
             ),
           );
           if (result.isLoaded) {

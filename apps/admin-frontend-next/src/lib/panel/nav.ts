@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   BadgeDollarSign,
+  Bell,
   Car,
   Truck,
   Compass,
@@ -101,6 +102,11 @@ export const NAV: NavEntry[] = [
     perm: ["Complaints_View"],
   },
   {
+    label: "menu.notifications",
+    icon: Bell,
+    to: "/notifications",
+  },
+  {
     label: "menu.payouts",
     icon: BadgeDollarSign,
     perm: ["Payouts_View"],
@@ -143,6 +149,7 @@ export const NAV: NavEntry[] = [
       { label: "menu.management.zonePrices", to: "/management/zone-prices", icon: Tag, perm: ["Services_View"] },
       { label: "menu.management.surgeZones", to: "/management/surge-zones", icon: Tag, perm: ["Services_View"] },
       { label: "menu.management.surgeSettings", to: "/management/surge-settings", icon: Tag, perm: ["Services_View"] },
+      { label: "menu.management.coupons", to: "/management/coupons", icon: Ticket, perm: ["Coupons_View"] },
       { label: "menu.management.orderCancelReasons", to: "/management/order-cancel-reasons", icon: AlertTriangle, perm: ["Services_View"] },
       { label: "menu.management.reviewParameters", to: "/management/review-parameters", icon: Ticket, perm: ["ReviewParameter_Edit"] },
       { label: "menu.management.driverShiftRules", to: "/management/driver-shift-rules", icon: AlertTriangle, perm: ["Drivers_Edit"] },

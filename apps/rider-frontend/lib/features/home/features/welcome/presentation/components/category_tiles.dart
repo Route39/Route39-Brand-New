@@ -155,7 +155,8 @@ class _CategoryTilesState extends State<CategoryTiles> {
       return const SizedBox(height: 104, child: Center(child: CircularProgressIndicator(strokeWidth: 2)));
     }
     if (_items.isEmpty) return const SizedBox.shrink();
-    final double per = _items.length <= 4 ? _items.length.toDouble() : 4.5;
+    // Cards never get narrower than the 3-per-row size; more than 3 scroll sideways.
+    final double per = _items.length <= 3 ? _items.length.toDouble() : 3.0;
     return LayoutBuilder(builder: (context, cons) {
     final w = (cons.maxWidth - 8 * (per.ceil() - 1)) / per;
     return ValueListenableBuilder<String?>(

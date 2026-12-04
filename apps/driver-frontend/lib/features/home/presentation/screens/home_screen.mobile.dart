@@ -140,6 +140,16 @@ class _HomeScreenMobileState extends State<HomeScreenMobile> {
         duration: '${(request.duration / 60).ceil()} min',
         pickupAddress: pickupAddress,
         dropoffAddress: dropoffAddress,
+        driverLat: state.driverLocation?.lat,
+        driverLng: state.driverLocation?.lng,
+        pickupLat: request.waypoints
+            .where((w) => w.role == Enum$WaypointRole.Pickup)
+            .map((w) => w.location.lat)
+            .firstOrNull,
+        pickupLng: request.waypoints
+            .where((w) => w.role == Enum$WaypointRole.Pickup)
+            .map((w) => w.location.lng)
+            .firstOrNull,
       );
     } else {
       await RideOverlayService.showBubble();
@@ -200,6 +210,16 @@ class _HomeScreenMobileState extends State<HomeScreenMobile> {
             dropoffAddress: request.waypoints
                 .where((w) => w.role == Enum$WaypointRole.Dropoff)
                 .map((w) => w.address)
+                .firstOrNull,
+            driverLat: state.driverLocation?.lat,
+            driverLng: state.driverLocation?.lng,
+            pickupLat: request.waypoints
+                .where((w) => w.role == Enum$WaypointRole.Pickup)
+                .map((w) => w.location.lat)
+                .firstOrNull,
+            pickupLng: request.waypoints
+                .where((w) => w.role == Enum$WaypointRole.Pickup)
+                .map((w) => w.location.lng)
                 .firstOrNull,
           );
         } else {

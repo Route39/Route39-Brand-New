@@ -9,4 +9,7 @@ class FirebaseRepositoryMock implements FirebaseRepository {
 
   @override
   Future<void> initializeNotificationListener() async {}
+
+  @override
+  Future<void> setEngagementEnabled(bool enabled, String locale) async {}
 }

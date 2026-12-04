@@ -46,20 +46,18 @@ android {
             val storeFile = keystoreProperties["storeFile"] as? String
             val storePassword = keystoreProperties["storePassword"] as? String
 
-            if (keyAlias == null || keyPassword == null || storeFile == null || storePassword == null) {
-                throw GradleException("One or more keystore properties are missing or null. Please check your keystore.properties file.")
+            if (keyAlias != null && keyPassword != null && storeFile != null && storePassword != null) {
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+                this.storeFile = file(storeFile)
+                this.storePassword = storePassword
             }
-
-            this.keyAlias = keyAlias
-            this.keyPassword = keyPassword
-            this.storeFile = file(storeFile)
-            this.storePassword = storePassword
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             isMinifyEnabled = false
             isShrinkResources = false
         }
@@ -74,7 +72,9 @@ flutter {
     source = "../.."
 }
 
-// Navigation SDK already bundles Google Maps classes
-configurations.all {
-    exclude(group = "com.google.android.gms", module = "play-services-maps")
-}
+// Navigation SDK is not enabled (google_navigation_flutter is commented out in
+// pubspec.yaml), so play-services-maps must stay on the classpath.
+// Re-add the exclude below only when the Navigation SDK is turned back on:
+// configurations.all {
+//     exclude(group = "com.google.android.gms", module = "play-services-maps")
+// }

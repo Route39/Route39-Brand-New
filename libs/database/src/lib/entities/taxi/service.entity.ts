@@ -61,6 +61,11 @@ export class ServiceEntity {
   @Column('smallint', { nullable: true })
   personCapacity?: number;
 
+  // Radius (metres, around the rider's pickup) inside which online drivers get
+  // the ride notification. NULL = use the dispatch config's maxSearchRadiusMeters.
+  @Column('int', { nullable: true })
+  notificationRadius?: number;
+
   @Column('float', {
     default: '0.00',
     precision: 12,

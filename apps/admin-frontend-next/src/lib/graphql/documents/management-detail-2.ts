@@ -244,6 +244,7 @@ export const SERVICE_QUERY = graphql(`
       name
       description
       personCapacity
+      notificationRadius
       categoryId
       baseFare
       orderTypes

@@ -88,6 +88,9 @@ Future<void> showRideOfferOverlay(Map<String, dynamic> data) async {
     final n = double.tryParse('${v ?? ''}');
     return n == null ? '' : '${(n / div).toStringAsFixed(digits)} $unit';
   }
+    // Road distance (metres) and time (seconds) to the pickup, sent by the backend.
+  //final pickupMeters = double.tryParse('${data['pickupDistance'] ?? ''}');
+  //final pickupSeconds = double.tryParse('${data['pickupDuration'] ?? ''}');
   final fareNum = double.tryParse('${data['fareEstimate'] ?? data['fare'] ?? ''}');
   final payload = <String, dynamic>{
     'type': 'new_order',
@@ -96,7 +99,18 @@ Future<void> showRideOfferOverlay(Map<String, dynamic> data) async {
     'fare': fareNum == null ? '' : '₹${fareNum.round()}',
     'distance': fmt(data['distance'] ?? data['estimatedDistance'], 1000, 1, 'km'),
     'duration': fmt(data['duration'] ?? data['estimatedDuration'], 60, 0, 'min'),
+    'pickupDistance': fmt(data['pickupDistance'], 1000, 1, 'km'),
+    'pickupDuration': () {
+      final s = double.tryParse('${data['pickupDuration'] ?? ''}');
+      return s == null ? '' : '${(s / 60).ceil().clamp(1, 9999)} min';
+    }(),
     'pickupAddress': '${data['pickupAddress'] ?? ''}',
+    // 'pickupDistance': pickupMeters == null
+    //     ? ''
+    //     : '${(pickupMeters / 1000).toStringAsFixed(1)} km',
+    // 'pickupDuration': pickupSeconds == null
+    //     ? ''
+    //     : '${(pickupSeconds / 60).ceil().clamp(1, 9999)} min',
     'dropoffAddress': '${data['dropoffAddress'] ?? data['dropAddress'] ?? ''}',
     'token': '',
     'gqlUrl': '',

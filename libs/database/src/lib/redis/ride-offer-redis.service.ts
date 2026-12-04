@@ -65,7 +65,10 @@ export class RideOfferRedisService {
       expiresAt: orderMetadata.expireAt,
       distance: orderMetadata.estimatedDistance,
       duration: orderMetadata.estimatedDuration,
-      fareEstimate: orderMetadata.costEstimateForRider ?? orderMetadata.costBest,
+      fareEstimate: Math.max(
+        0,
+        orderMetadata.costEstimateForRider ?? orderMetadata.costBest,
+      ),
       directions: [],
       options: orderMetadata.options ?? [],
       passenger: {

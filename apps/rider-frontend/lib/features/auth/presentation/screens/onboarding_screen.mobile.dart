@@ -5,9 +5,67 @@ import 'package:ridy/config/locator/locator.dart';
 import 'package:ridy/core/extensions/extensions.dart';
 import 'package:ridy/features/auth/presentation/blocs/onboarding_cubit.dart';
 import 'package:ridy/features/auth/domain/entities/onboarding.dart';
+import 'package:graphql/client.dart' show QueryOptions, FetchPolicy, gql;
+import 'package:ridy/core/datasources/graphql_datasource.dart';
 
-class OnboardingScreen extends StatelessWidget {
+class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  // Defaults, used when there is no first-ride coupon in the admin panel
+  // (or the request fails).
+  String _couponCode = 'FIRSTRIDE';
+  String _amountText = '\u20B9100';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFirstRideCoupon();
+  }
+
+  Future<void> _loadFirstRideCoupon() async {
+    try {
+      final res = await locator<GraphqlDatasource>().query<Map<String, dynamic>>(
+        QueryOptions<Map<String, dynamic>>(
+          document: gql(r'''
+            query FirstRideCoupon {
+              firstRideCoupon {
+                code
+                discountFlat
+                discountPercent
+              }
+            }
+          '''),
+          fetchPolicy: FetchPolicy.networkOnly,
+          parserFn: (data) => data['firstRideCoupon'] == null
+              ? <String, dynamic>{}
+              : Map<String, dynamic>.from(data['firstRideCoupon'] as Map),
+        ),
+      );
+      final c = res.data;
+      if (!mounted || c == null || c.isEmpty) return;
+      final code = ((c['code'] ?? '') as String).trim();
+      final flat = ((c['discountFlat'] ?? 0) as num).toDouble();
+      final percent = ((c['discountPercent'] ?? 0) as num).toDouble();
+      String n(double v) =>
+          v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+      final parts = <String>[
+        if (flat > 0) '\u20B9${n(flat)}',
+        if (percent > 0) '${n(percent)}%',
+      ];
+      if (code.isEmpty || parts.isEmpty) return;
+      setState(() {
+        _couponCode = code;
+        _amountText = parts.join(' + ');
+      });
+    } catch (_) {
+      // Keep the default FIRSTRIDE offer if the request fails.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +204,7 @@ class OnboardingScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'First Ride ₹100 FREE',
+                            'First Ride $_amountText FREE',
                             style: context.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
                           ),
                         ],
@@ -156,7 +214,7 @@ class OnboardingScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          'SAVE ₹100',
+                          'SAVE $_amountText',
                           style: context.labelSmall?.copyWith(
                             color: Colors.orange.shade800,
                             fontWeight: FontWeight.w700,
@@ -165,7 +223,7 @@ class OnboardingScreen extends StatelessWidget {
                         const SizedBox(height: 4),
                         InkWell(
                           onTap: () {
-                            Clipboard.setData(const ClipboardData(text: 'FIRSTRIDE'));
+                            Clipboard.setData(ClipboardData(text: _couponCode));
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(content: Text('Code copied')),
                             );
@@ -181,7 +239,7 @@ class OnboardingScreen extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  'FIRSTRIDE',
+                                  _couponCode,
                                   style: context.labelSmall?.copyWith(fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(width: 4),
@@ -215,7 +273,7 @@ class OnboardingScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Get Started with ₹100 Free',
+                        'Get Started with $_amountText Free',
                         style: context.bodyLarge?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,

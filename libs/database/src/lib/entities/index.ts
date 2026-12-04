@@ -1,5 +1,6 @@
 export * from './admin-notification.entity';
 export * from './announcement.entity';
+export * from './scheduled-notification.entity';
 export * from './campaign-code.entity';
 export * from './campaign.entity';
 export * from './coupon.entity';

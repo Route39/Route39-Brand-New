@@ -1,6 +1,8 @@
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'core/services/ios_update_gate.dart';
 import 'core/services/app_update_checker.dart';
+import 'core/services/local_notification_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:better_localization/l10n/messages.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -47,6 +49,11 @@ void main() async {
       if (!e.toString().contains('duplicate-app')) {
         rethrow;
       }
+    }
+    try {
+      await LocalNotificationService.init();
+    } catch (e) {
+      debugPrint('Local notifications init failed: $e');
     }
     if (dotenv.maybeGet('SENTRY_DSN') != null) {
       await SentryFlutter.init(

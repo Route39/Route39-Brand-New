@@ -122,6 +122,7 @@
 		"riders": "Riders",
 		"requests": "Daily Collection",
 		"sos": "SOS",
+		"notifications": "Notifications",
 		"complaints": "Complaints",
 		"management": {
 			"regions": "Regions",
@@ -132,6 +133,7 @@
 			"zonePrices": "Zone Prices",
 			"surgeZones": "Surge Zones",
 			"surgeSettings": "Surge Settings",
+			"coupons": "Coupon",
 			"orderCancelReasons": "Cancel Reasons",
 			"reviewParameters": "Review Parameters",
 			"driverShiftRules": "Driver Shift Rules",

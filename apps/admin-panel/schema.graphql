@@ -1223,6 +1223,7 @@ type Service {
   description: String
   orderTypes: [TaxiOrderType!]!
   personCapacity: Int
+  notificationRadius: Int
   displayPriority: Int!
   categoryId: ID!
   baseFare: Float!
@@ -3477,6 +3478,29 @@ type AnnouncementConnection {
 
   """Fetch total count of records"""
   totalCount: Int!
+}
+
+type ScheduledNotification {
+  id: ID!
+  title: String!
+  body: String!
+  frequency: ScheduledNotificationFrequency!
+  audience: ScheduledNotificationAudience!
+  sendTime: String!
+  sendDate: String
+  enabled: Boolean!
+  lastSentDate: String
+}
+
+enum ScheduledNotificationFrequency {
+  Once
+  Daily
+}
+
+enum ScheduledNotificationAudience {
+  Riders
+  Drivers
+  Both
 }
 
 type OperatorRoleDeleteResponse {
@@ -9515,6 +9539,7 @@ type ServiceDeleteResponse {
   description: String
   orderTypes: [TaxiOrderType!]
   personCapacity: Int
+  notificationRadius: Int
   displayPriority: Int
   categoryId: ID
   baseFare: Float
@@ -14656,6 +14681,8 @@ type Query {
     """
     fields: [ExportFieldInput!]!
   ): String!
+  scheduledNotifications: [ScheduledNotification!]!
+  scheduledNotification(id: ID!): ScheduledNotification
   exportCampaignCodes(batchId: ID!): String!
   incomeChart(timeframe: ChartTimeframe!): [IncomeResultItem!]!
   requestChart(timeframe: ChartTimeframe!): [RequestResultItem!]!
@@ -17505,6 +17532,8 @@ type Mutation {
   assignDriverToOrder(orderId: ID!, driverId: ID!): TaxiOrder!
   createTaxiOrderNote(input: CreateTaxiOrderNoteInput!): TaxiOrderNote!
   createAnnouncement(input: CreateAnnouncementInput!): Announcement!
+  saveScheduledNotification(input: SaveScheduledNotificationInput!): ScheduledNotification!
+  deleteScheduledNotification(id: ID!): Boolean!
   createCampaign(input: CreateCampaignInput!): Campaign!
   createGiftCardBatch(input: CreateGiftBatchInput!): GiftBatch!
   exportGiftCardBatch(batchId: ID!): String!
@@ -17835,6 +17864,17 @@ input CreateAnnouncementInput {
   smsNotificationBody: String
 }
 
+input SaveScheduledNotificationInput {
+  id: ID
+  title: String!
+  body: String!
+  frequency: ScheduledNotificationFrequency!
+  audience: ScheduledNotificationAudience!
+  sendTime: String!
+  sendDate: String
+  enabled: Boolean!
+}
+
 input CreateCampaignInput {
   name: String!
   description: String
@@ -18020,6 +18060,7 @@ input ServiceInput {
   name: String!
   description: String
   personCapacity: Int
+  notificationRadius: Int
   categoryId: ID!
   baseFare: Float!
   orderTypes: [TaxiOrderType!]! = [Ride]

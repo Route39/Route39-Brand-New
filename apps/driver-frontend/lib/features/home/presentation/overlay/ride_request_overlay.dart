@@ -89,6 +89,15 @@ class _RideRequestOverlayCardState extends State<RideRequestOverlayCard> {
     if (e is! String) return;
     try {
       final d = jsonDecode(e) as Map<String, dynamic>;
+      // Keep the driver->pickup details if a later message for the same
+      // order (e.g. from the app itself) doesn't carry them.
+      if (d['type'] == 'new_order' && '${_data['orderId']}' == '${d['orderId']}') {
+        for (final k in const ['pickupDistance', 'pickupDuration']) {
+          if ((d[k] ?? '').toString().isEmpty && (_data[k] ?? '').toString().isNotEmpty) {
+            d[k] = _data[k];
+          }
+        }
+      }
       setState(() => _data = d);
       if (d['type'] == 'new_order') { _startTimer(); } else { _stopSound(); }
     } catch (_) {}
@@ -205,6 +214,24 @@ class _RideRequestOverlayCardState extends State<RideRequestOverlayCard> {
         ]),
       );
 
+  Widget _pickupLeg() {
+    final d = _s('pickupDistance'), t = _s('pickupDuration');
+    if (d.isEmpty && t.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.zero,
+      child: Row(children: [
+        const Icon(Icons.directions_car, size: 14, color: Colors.green),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            [if (d.isNotEmpty) '$d away', if (t.isNotEmpty) '$t to reach pickup'].join('  •  '),
+            style: const TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ]),
+    );
+  }
+
   Widget _card() {
     final fare = _s('fare');
     final fareText = fare.contains('₹') ? fare : '₹$fare';
@@ -241,7 +268,9 @@ class _RideRequestOverlayCardState extends State<RideRequestOverlayCard> {
                     style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
                 Text('${_s('distance')}  •  ${_s('duration')}',
                     style: const TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
+                _pickupLeg(),
+                const SizedBox(height: 8),
                 _stop(Icons.circle, Colors.green, 'Pickup', _s('pickupAddress')),
                 _stop(Icons.arrow_downward, _red, 'Drop', _s('dropoffAddress')),
                 const SizedBox(height: 6),

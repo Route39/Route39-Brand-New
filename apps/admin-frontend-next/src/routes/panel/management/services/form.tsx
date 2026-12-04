@@ -37,12 +37,19 @@ const optionalNumericString = (msg: string) =>
     .optional()
     .refine((v) => !v || !Number.isNaN(Number(v)), msg);
 
+const optionalWholeNumberString = (msg: string) =>
+  z
+    .string()
+    .optional()
+    .refine((v) => !v || (/^\d+$/.test(v) && Number(v) > 0), msg);
+
 const schema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().optional(),
   categoryId: z.string().min(1, "Category is required"),
   baseFare: numericString("Base fare is required"),
   personCapacity: z.string().optional(),
+  notificationRadius: optionalWholeNumberString("Enter a whole number of meters, or leave empty"),
   displayPriority: z.string().optional(),
   perHundredMeters: numericString("Required"),
   perMinuteDrive: numericString("Required"),
@@ -103,6 +110,7 @@ export function ServiceForm({ mode, id, initialValues, initialImageUrl }: Props)
       categoryId: "",
       baseFare: "0",
       personCapacity: "4",
+      notificationRadius: "",
       displayPriority: "0",
       perHundredMeters: "0",
       perMinuteDrive: "0",
@@ -162,6 +170,7 @@ export function ServiceForm({ mode, id, initialValues, initialImageUrl }: Props)
       categoryId: values.categoryId,
       baseFare: Number(values.baseFare),
       personCapacity: values.personCapacity ? Number(values.personCapacity) : null,
+      notificationRadius: values.notificationRadius ? Number(values.notificationRadius) : null,
       displayPriority: values.displayPriority ? Number(values.displayPriority) : 0,
       perHundredMeters: Number(values.perHundredMeters),
       perMinuteDrive: Number(values.perMinuteDrive),
@@ -365,6 +374,18 @@ export function ServiceForm({ mode, id, initialValues, initialImageUrl }: Props)
         <FormGrid>
           <Field label="Person capacity" htmlFor="personCapacity">
             <Input id="personCapacity" type="number" {...register("personCapacity")} />
+          </Field>
+          <Field label="Notification radius (m)" htmlFor="notificationRadius" error={errors.notificationRadius?.message}>
+            <Input
+              id="notificationRadius"
+              type="number"
+              min={1}
+              placeholder="Empty = default (4000 m)"
+              {...register("notificationRadius")}
+            />
+            <p className="text-xs text-muted-foreground">
+              Ride requests go only to drivers within this distance of the pickup. Leave empty to use the default.
+            </p>
           </Field>
           {/* <Field label="Display priority" htmlFor="displayPriority">
             <Input id="displayPriority" type="number" {...register("displayPriority")} />

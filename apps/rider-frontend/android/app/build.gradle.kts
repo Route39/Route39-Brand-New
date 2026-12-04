@@ -22,6 +22,7 @@ android {
     ndkVersion = "28.2.13676358"
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
@@ -45,14 +46,12 @@ android {
             val storeFile = keystoreProperties["storeFile"] as? String
             val storePassword = keystoreProperties["storePassword"] as? String
 
-            if (keyAlias == null || keyPassword == null || storeFile == null || storePassword == null) {
-                throw GradleException("One or more keystore properties are missing or null. Please check your keystore.properties file.")
+            if (keyAlias != null && keyPassword != null && storeFile != null && storePassword != null) {
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+                this.storeFile = file(storeFile)
+                this.storePassword = storePassword
             }
-
-            this.keyAlias = keyAlias
-            this.keyPassword = keyPassword
-            this.storeFile = file(storeFile)
-            this.storePassword = storePassword
         }
     }
 
@@ -67,4 +66,8 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

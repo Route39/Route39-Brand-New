@@ -44,6 +44,7 @@ import { ActiveOrderDTO } from './dto/active-order.dto';
 import { UpdateStatusDTO } from './dto/update-status.dto';
 import { PastOrderDTO } from './dto/past-order.dto';
 import { OrderCancelReasonDTO } from './dto/cancel-reason.dto';
+import { PickupRouteDTO, PickupRouteInput } from './dto/pickup-route.dto';
 import { RedisClientType } from 'redis';
 
 @Injectable()
@@ -217,18 +218,17 @@ export class OrderService {
             Math.floor(1000 + Math.random() * 9000).toString())
         : undefined;
       
-      // Send pickup OTP via SMS only on first generation
-      if (!existingOrderForOtp?.pickupOtp && rider?.mobileNumber) {
-        // Fire-and-forget: don't block ride acceptance on the SMS provider.
-        this.smsService
-          .sendSMS(
-            rider.mobileNumber,
-            `Your Route39 ride pickup OTP is ${pickupOtp}. Share this with your driver only.`,
-          )
-          .catch((err) =>
-            Logger.warn(`Failed to send pickup OTP SMS for order ${input.orderId}`, err),
-          );
-      }
+      // Pickup OTP SMS is disabled for now. The OTP is still generated, saved and
+      // shown in the booker's rider app; the passenger asks the booker for it.
+      // const otpSmsNumber = rider?.mobileNumber;
+      // if (!existingOrderForOtp?.pickupOtp && otpSmsNumber) {
+      //   // Fire-and-forget: don't block ride acceptance on the SMS provider.
+      //   this.smsService
+      //     .sendPickupOtpSms(otpSmsNumber, String(pickupOtp))
+      //     .catch((err) =>
+      //       Logger.warn(`Failed to send pickup OTP SMS for order ${input.orderId}`, err),
+      //     );
+      // }
 
       // Accept offer in Redis
       await this.rideOfferRedisService.acceptOfferByDriver({
@@ -305,7 +305,7 @@ export class OrderService {
       const activeOrder = await this.activeOrderRedisService.getActiveOrder(
         input.orderId.toString(),
       );
-      const dto = this.convertToActiveOrderDTO(activeOrder, await this.withRiderContact(activeOrder.riderId, rider));
+      const dto = this.convertToActiveOrderDTO(activeOrder, await this.withRiderContact(activeOrder.riderId, rider, activeOrder.id));
       return dto;
     } finally {
       // Release lock (only if we still own it)
@@ -482,6 +482,15 @@ export class OrderService {
   }
 
   // DEV ONLY - remove before production/git push
+  /** Real driving distance and time between two points (driver to pickup). */
+  async getPickupRoute(input: PickupRouteInput): Promise<PickupRouteDTO> {
+    const metrics = await this.googleServices.getSumDistanceAndDuration([
+      { lat: input.fromLat, lng: input.fromLng },
+      { lat: input.toLat, lng: input.toLng },
+    ]);
+    return { distance: metrics.distance, duration: metrics.duration };
+  }
+
   async devGetPickupOtp(orderId: number): Promise<string | null> {
     const orderEntity = await this.orderRepository.findOne({
       where: { id: orderId },
@@ -843,21 +852,35 @@ export class OrderService {
         const rider = await this.riderRedisService.getOnlineRider(
           order.riderId.toString(),
         );
-        return this.convertToActiveOrderDTO(order, await this.withRiderContact(order.riderId, rider));
+        return this.convertToActiveOrderDTO(order, await this.withRiderContact(order.riderId, rider, order.id));
       }),
     );
   }
 
-  private async withRiderContact(riderId: any, rider: any): Promise<any> {
+  private async withRiderContact(riderId: any, rider: any, orderId?: any): Promise<any> {
+    let result = rider;
     const num = rider?.mobileNumber;
-    if (num && num !== '-' && /\d/.test(num)) return rider;
-    const dbRider = await this.riderRepository.findOne({ where: { id: Number(riderId) } as any });
-    if (!dbRider) return rider;
-    return {
-      ...(rider ?? {}),
-      firstName: rider?.firstName ?? dbRider.firstName,
-      mobileNumber: dbRider.mobileNumber,
-    };
+    if (!(num && num !== '-' && /\d/.test(num))) {
+      const dbRider = await this.riderRepository.findOne({ where: { id: Number(riderId) } as any });
+      if (dbRider) {
+        result = {
+          ...(rider ?? {}),
+          firstName: rider?.firstName ?? dbRider.firstName,
+          mobileNumber: dbRider.mobileNumber,
+        };
+      }
+    }
+    // Booked for someone: the driver should call the passenger's number.
+    if (orderId != null) {
+      const booked = await this.orderRepository.findOne({
+        where: { id: Number(orderId) },
+        select: { id: true, passengerMobileNumber: true },
+      });
+      if (booked?.passengerMobileNumber) {
+        result = { ...(result ?? {}), mobileNumber: booked.passengerMobileNumber };
+      }
+    }
+    return result;
   }
 
   private convertToActiveOrderDTO(
@@ -1422,7 +1445,8 @@ export class OrderService {
     const url = `https://${exotelApiKey}:${exotelApiToken}@${exotelSubdomain}/v1/Accounts/${exotelSid}/Calls/connect.json`;
     const params = new URLSearchParams();
     params.append('From', driver.mobileNumber);
-    params.append('To', orderEntity.rider.mobileNumber);
+    // Booked for someone: connect the driver to the passenger's number.
+    params.append('To', orderEntity.passengerMobileNumber || orderEntity.rider.mobileNumber);
     if (exoPhone) {
       params.append('CallerId', exoPhone);
     }

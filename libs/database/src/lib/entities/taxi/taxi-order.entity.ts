@@ -263,6 +263,15 @@ export class TaxiOrderEntity {
   @Column({ type: 'boolean', default: true })
   pickupOtpRequired!: boolean;
 
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  passengerName?: string;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  passengerMobileNumber?: string;
+
+  @Column({ type: 'boolean', default: false })
+  sendOtpToPassenger!: boolean;
+
   @Column({ nullable: true })
   arrivedAt?: Date;
 

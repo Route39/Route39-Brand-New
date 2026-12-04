@@ -89,8 +89,14 @@ extension Responsive on BuildContext {
 }
 
 extension DoubleX on double {
-  String formatCurrency(String currency) =>
-      intl.NumberFormat.simpleCurrency(name: currency.isEmpty ? 'INR' : currency).format(this);
+  String formatCurrency(String currency) {
+    // Amounts that round to zero (e.g. -0.0000002 after a coupon covers the
+    // whole fare) must not show a minus sign.
+    final value = abs() < 0.005 ? 0.0 : this;
+    return intl.NumberFormat.simpleCurrency(
+      name: currency.isEmpty ? 'INR' : currency,
+    ).format(value);
+  }
 }
 
 extension Translator on BuildContext {

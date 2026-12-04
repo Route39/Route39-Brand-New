@@ -38,6 +38,7 @@ export default function EditServicePage() {
           categoryId: s.categoryId,
           baseFare: String(s.baseFare),
           personCapacity: s.personCapacity != null ? String(s.personCapacity) : "",
+          notificationRadius: s.notificationRadius != null ? String(s.notificationRadius) : "",
           displayPriority: String(s.displayPriority),
           perHundredMeters: String(s.perHundredMeters),
           perMinuteDrive: String(s.perMinuteDrive),

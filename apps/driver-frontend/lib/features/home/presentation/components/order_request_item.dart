@@ -1,4 +1,5 @@
 import 'package:ridy_driver/config/locator/locator.dart';
+import 'package:ridy_driver/features/home/presentation/components/pickup_leg_row.dart';
 import 'package:ridy_driver/features/home/domain/repositories/home_repository.dart';
 import 'package:ridy_driver/core/enums/ride_option_icon.prod.dart';
 import 'package:ridy_driver/core/extensions/extensions.dart';
@@ -114,6 +115,20 @@ class OrderRequestItem extends StatelessWidget {
                     ],
                   ),
                   const Divider(height: 12),
+                  BlocBuilder<HomeBloc, HomeState>(
+                    buildWhen: (p, c) => p.driverLocation != c.driverLocation,
+                    builder: (context, state) {
+                      final pickup = request.waypoints.firstOrNull;
+                      return PickupLegRow(
+                        key: ValueKey(request.id),
+                        requestId: request.id,
+                        driverLat: state.driverLocation?.lat,
+                        driverLng: state.driverLocation?.lng,
+                        pickupLat: pickup?.location.lat,
+                        pickupLng: pickup?.location.lng,
+                      );
+                    },
+                  ),
                   SizedBox(
                     height: 150,
                     child: SingleChildScrollView(

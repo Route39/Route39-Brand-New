@@ -16,6 +16,8 @@ export class ServiceInput {
   description?: string;
   @Field(() => Int, { nullable: true })
   personCapacity?: number;
+  @Field(() => Int, { nullable: true })
+  notificationRadius?: number;
   @FilterableField(() => ID, { nullable: false })
   categoryId!: number;
   @Field(() => Float, { nullable: false })

@@ -18,6 +18,7 @@ import { UpdateStatusDTO } from './dto/update-status.dto';
 import { ActiveOrderDTO } from './dto/active-order.dto';
 import { PastOrderDTO } from './dto/past-order.dto';
 import { OrderCancelReasonDTO } from './dto/cancel-reason.dto';
+import { PickupRouteDTO, PickupRouteInput } from './dto/pickup-route.dto';
 import { ForbiddenError } from '@nestjs/apollo';
 
 @Resolver()
@@ -38,6 +39,15 @@ export class OrderResolver {
     @Args('orderId', { type: () => ID }) orderId: string,
   ): Promise<string | null> {
     return this.orderService.devGetPickupOtp(Number(orderId));
+  }
+
+  @Query(() => PickupRouteDTO, {
+    description: 'Real driving distance and time between two points',
+  })
+  async pickupRoute(
+    @Args('input', { type: () => PickupRouteInput }) input: PickupRouteInput,
+  ): Promise<PickupRouteDTO> {
+    return this.orderService.getPickupRoute(input);
   }
 
   @Query(() => [ActiveOrderDTO])

@@ -90,9 +90,14 @@ const NewPaymentGatewayPage = lazy(() => import("@/routes/panel/management/payme
 const EditPaymentGatewayPage = lazy(() => import("@/routes/panel/management/payment-gateways/$id"));
 const SettingsPage = lazy(() => import("@/routes/panel/management/settings"));
 const DriverShiftRulesPage = lazy(() => import("@/routes/panel/management/driver-shift-rules"));
+const Route39CouponsPage = lazy(() => import("@/routes/panel/management/coupons"));
 const RetentionPoliciesPage = lazy(() => import("@/routes/panel/management/retention-policies"));
 
 const DispatcherPage = lazy(() => import("@/routes/panel/dispatcher"));
+
+const NotificationsListPage = lazy(() => import("@/routes/panel/notifications"));
+const NewNotificationPage = lazy(() => import("@/routes/panel/notifications/new"));
+const EditNotificationPage = lazy(() => import("@/routes/panel/notifications/$id"));
 
 const CouponsListPage = lazy(() => import("@/routes/panel/marketing/coupons"));
 const NewCouponPage = lazy(() => import("@/routes/panel/marketing/coupons/new"));
@@ -199,6 +204,10 @@ export const router = createBrowserRouter(
       { path: "sos", Component: SosListPage },
       { path: "sos/:id", Component: SosDetailPage },
 
+      { path: "notifications", Component: NotificationsListPage },
+      { path: "notifications/new", Component: NewNotificationPage },
+      { path: "notifications/:id", Component: EditNotificationPage },
+
       { path: "marketing", element: <Navigate to="/marketing/coupons" replace /> },
       { path: "marketing/coupons", Component: CouponsListPage },
       { path: "marketing/coupons/new", Component: NewCouponPage },
@@ -280,6 +289,7 @@ export const router = createBrowserRouter(
       { path: "management/payment-gateways/:id", Component: EditPaymentGatewayPage },
       { path: "management/settings", Component: SettingsPage },
       { path: "management/driver-shift-rules", Component: DriverShiftRulesPage },
+      { path: "management/coupons", Component: Route39CouponsPage },
       { path: "management/retention-policies", Component: RetentionPoliciesPage },
     ],
   },

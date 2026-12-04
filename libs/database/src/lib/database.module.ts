@@ -36,6 +36,7 @@ import { GiftBatchEntity } from './entities/gift-batch.entity';
 import { SOSEntity } from './entities/taxi/sos.entity';
 import { SOSActivityEntity } from './entities/taxi/sos-activity.entity';
 import { AnnouncementEntity } from './entities/announcement.entity';
+import { ScheduledNotificationEntity } from './entities/scheduled-notification.entity';
 import { ZonePriceEntity } from './entities/taxi/zone-price.entity';
 import { SurgeZoneEntity } from './entities/taxi/surge-zone.entity';
 import { SurgeSettingEntity } from './entities/taxi/surge-setting.entity';
@@ -280,6 +281,7 @@ export const entities = [
   SOSEntity,
   SOSActivityEntity,
   AnnouncementEntity,
+  ScheduledNotificationEntity,
   ZonePriceEntity,
   SurgeZoneEntity,
   SurgeSettingEntity,

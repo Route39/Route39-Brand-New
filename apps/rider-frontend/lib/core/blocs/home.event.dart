@@ -45,7 +45,12 @@ sealed class HomeEvent with _$HomeEvent {
   const factory HomeEvent.onPaymentMethodSelected({required PaymentMethodUnion paymentMethod}) =
       HomeEvent$OnPaymentMethodSelected;
 
-  const factory HomeEvent.submitOrder({required DateTime? selectedDateTime}) = HomeEvent$SubmitOrder;
+  const factory HomeEvent.submitOrder({
+    required DateTime? selectedDateTime,
+    String? passengerName,
+    String? passengerMobileNumber,
+    @Default(false) bool sendOtpToPassenger,
+  }) = HomeEvent$SubmitOrder;
 
   const factory HomeEvent.onRidePreferencesUpdated({
     required bool isTwoWayTrip,

@@ -41,6 +41,8 @@ export class ServiceDTO {
   orderTypes!: TaxiOrderType[];
   @Field(() => Int, { nullable: true })
   personCapacity?: number;
+  @Field(() => Int, { nullable: true })
+  notificationRadius?: number;
   @FilterableField(() => Int, { nullable: false })
   displayPriority!: number;
   @FilterableField(() => ID)

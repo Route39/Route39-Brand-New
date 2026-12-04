@@ -29,6 +29,7 @@ import { SubmitFeedbackInput } from './dto/submit-feedback.input';
 import { RiderOrderService } from './order.service';
 import { ActiveOrderDTO } from './dto/active-order.dto';
 import { ApplyCouponResponseDTO } from './dto/apply-coupon.dto';
+import { AvailableCouponDTO } from './dto/available-coupon.dto';
 import { UpdateOrderWaitTimeResponseDTO } from './dto/update-order-wait-time-response.dto';
 import { PastOrderDTO } from './dto/past-order.dto';
 import { OrderCancelReasonDTO } from './dto/cancel-reason.dto';
@@ -228,6 +229,54 @@ export class OrderResolver {
     return {
       totalCost: costEstimateForRider - (couponDiscount ?? 0),
       couponDiscount: couponDiscount,
+    };
+  }
+
+  @Query(() => [AvailableCouponDTO])
+  @UseGuards(GqlAuthGuard)
+  async availableCoupons(): Promise<AvailableCouponDTO[]> {
+    const coupons = await this.commonCouponService.getAvailableCoupons(
+      this.context.req.user!.id,
+    );
+    return coupons
+      .map((c) => ({
+        id: c.id,
+        title: c.title,
+        code: c.code,
+        discountFlat: c.discountFlat,
+        discountPercent: c.discountPercent,
+        isFirstRide: CommonCouponService.isFirstRideName(c.title),
+        expireAt:
+          c.expireAt != null ? new Date(c.expireAt).toISOString() : undefined,
+      }))
+      // first-ride offer on top, newest first
+      .sort(
+        (a, b) =>
+          Number(b.isFirstRide) - Number(a.isFirstRide) ||
+          Number(b.id) - Number(a.id),
+      );
+  }
+
+  @Query(() => Boolean)
+  @UseGuards(GqlAuthGuard)
+  async hasAvailableCoupon(): Promise<boolean> {
+    return this.commonCouponService.hasAvailableCoupon(
+      this.context.req.user!.id,
+    );
+  }
+
+  // Public (no login needed): the welcome screen shows the current first-ride coupon.
+  @Query(() => AvailableCouponDTO, { nullable: true })
+  async firstRideCoupon(): Promise<AvailableCouponDTO | null> {
+    const c = await this.commonCouponService.getFirstRideCoupon();
+    if (c == null) return null;
+    return {
+      id: c.id,
+      title: c.title,
+      code: c.code,
+      discountFlat: c.discountFlat,
+      discountPercent: c.discountPercent,
+      isFirstRide: true,
     };
   }
 

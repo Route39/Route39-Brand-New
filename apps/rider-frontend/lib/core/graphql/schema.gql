@@ -728,6 +728,16 @@ type ApplyCouponResponse {
   totalCost: Float!
 }
 
+type AvailableCoupon {
+  id: ID!
+  title: String!
+  code: String!
+  discountFlat: Float!
+  discountPercent: Float!
+  isFirstRide: Boolean!
+  expireAt: String
+}
+
 type UpdateOrderWaitTimeResponse {
   waitTime: Int
   totalCost: Float!
@@ -953,6 +963,9 @@ type Query {
   getRouteDistance(input: GetRouteDistanceInput!): RouteDistanceDTO!
   driversAround(center: PointInput): [Point!]!
   getDriversLocation(center: PointInput): [Point!]! @deprecated(reason: "Use driversAround instead")
+  availableCoupons: [AvailableCoupon!]!
+  hasAvailableCoupon: Boolean!
+  firstRideCoupon: AvailableCoupon
   pastOrders: [PastOrder!]!
   cancelReasons: [OrderCancelReason!]!
   recentDestinations: [PlaceDTO!]!
@@ -1116,6 +1129,9 @@ input CreateOrderInput {
   couponCode: String
   paymentMode: PaymentMode
   paymentMethodId: ID
+  passengerName: String
+  passengerMobileNumber: String
+  sendOtpToPassenger: Boolean
 }
 
 input WaypointInput {

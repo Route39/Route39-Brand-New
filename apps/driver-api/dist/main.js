@@ -52,24 +52,24 @@ const _setup = __webpack_require__(26);
 const _apollo = __webpack_require__(17);
 const _announcementsmodule = __webpack_require__(27);
 const _authmodule = __webpack_require__(32);
-const _jwtstrategy = __webpack_require__(74);
-const _chatmodule = __webpack_require__(77);
-const _complaintmodule = __webpack_require__(80);
-const _driverapisetupnotfoundcontroller = __webpack_require__(83);
-const _driverapicontroller = __webpack_require__(84);
+const _jwtstrategy = __webpack_require__(75);
+const _chatmodule = __webpack_require__(78);
+const _complaintmodule = __webpack_require__(81);
+const _driverapisetupnotfoundcontroller = __webpack_require__(84);
+const _driverapicontroller = __webpack_require__(85);
 const _drivermodule = __webpack_require__(35);
-const _feedbacksmodule = __webpack_require__(88);
+const _feedbacksmodule = __webpack_require__(89);
 const _ordermodule = __webpack_require__(51);
-const _payoutmodule = __webpack_require__(93);
-const _sosmodule = __webpack_require__(113);
+const _payoutmodule = __webpack_require__(94);
+const _sosmodule = __webpack_require__(114);
 const _uploadmodule = __webpack_require__(38);
-const _walletmodule = __webpack_require__(104);
+const _walletmodule = __webpack_require__(105);
 const _core = __webpack_require__(3);
-const _nestjsprometheus = __webpack_require__(117);
+const _nestjsprometheus = __webpack_require__(118);
 const _licenseverify = __webpack_require__(15);
-const _notificationmodule = __webpack_require__(118);
-const _ephemeralmessagesmodule = __webpack_require__(121);
-const _supportmodule = __webpack_require__(125);
+const _notificationmodule = __webpack_require__(119);
+const _ephemeralmessagesmodule = __webpack_require__(122);
+const _supportmodule = __webpack_require__(126);
 let DriverAPIModule = class DriverAPIModule {
     constructor(licenseService){
         this.licenseService = licenseService;
@@ -507,6 +507,9 @@ __webpack_require__.d(__webpack_exports__, {
   SavedAccount: () => (/* reexport */ SavedAccount),
   SavedPaymentMethodEntity: () => (/* reexport */ SavedPaymentMethodEntity),
   SavedPaymentMethodType: () => (/* reexport */ SavedPaymentMethodType),
+  ScheduledNotificationAudience: () => (/* reexport */ ScheduledNotificationAudience),
+  ScheduledNotificationEntity: () => (/* reexport */ ScheduledNotificationEntity),
+  ScheduledNotificationFrequency: () => (/* reexport */ ScheduledNotificationFrequency),
   SendGridService: () => (/* reexport */ SendGridService),
   SequentialConfig: () => (/* reexport */ SequentialConfig),
   ServiceCategoryEntity: () => (/* reexport */ ServiceCategoryEntity),
@@ -5670,6 +5673,12 @@ service_entity_ts_decorate([
     }),
     service_entity_ts_metadata("design:type", Number)
 ], ServiceEntity.prototype, "personCapacity", void 0);
+service_entity_ts_decorate([
+    (0,external_typeorm_.Column)('int', {
+        nullable: true
+    }),
+    service_entity_ts_metadata("design:type", Number)
+], ServiceEntity.prototype, "notificationRadius", void 0);
 service_entity_ts_decorate([
     (0,external_typeorm_.Column)('float', {
         default: '0.00',
@@ -13416,6 +13425,96 @@ AdminNotificationEntity = admin_notification_entity_ts_decorate([
     (0,external_typeorm_.Entity)('admin_notification')
 ], AdminNotificationEntity);
 
+;// ../../libs/database/src/lib/entities/scheduled-notification.entity.ts
+function scheduled_notification_entity_ts_decorate(decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for(var i = decorators.length - 1; i >= 0; i--)if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+function scheduled_notification_entity_ts_metadata(k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+}
+
+var ScheduledNotificationFrequency = /*#__PURE__*/ function(ScheduledNotificationFrequency) {
+    ScheduledNotificationFrequency["Once"] = "Once";
+    ScheduledNotificationFrequency["Daily"] = "Daily";
+    return ScheduledNotificationFrequency;
+}({});
+var ScheduledNotificationAudience = /*#__PURE__*/ function(ScheduledNotificationAudience) {
+    ScheduledNotificationAudience["Riders"] = "Riders";
+    ScheduledNotificationAudience["Drivers"] = "Drivers";
+    ScheduledNotificationAudience["Both"] = "Both";
+    return ScheduledNotificationAudience;
+}({});
+var ScheduledNotificationEntity = function ScheduledNotificationEntity() {
+    "use strict";
+};
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.PrimaryGeneratedColumn)(),
+    scheduled_notification_entity_ts_metadata("design:type", Number)
+], ScheduledNotificationEntity.prototype, "id", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)(),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "title", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'text'
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "body", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)('enum', {
+        enum: ScheduledNotificationFrequency,
+        default: "Once"
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "frequency", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)('enum', {
+        enum: ScheduledNotificationAudience,
+        default: "Riders"
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "audience", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 5
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", String)
+], ScheduledNotificationEntity.prototype, "sendTime", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 10,
+        nullable: true
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", Object)
+], ScheduledNotificationEntity.prototype, "sendDate", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        default: true
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", Boolean)
+], ScheduledNotificationEntity.prototype, "enabled", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 10,
+        nullable: true
+    }),
+    scheduled_notification_entity_ts_metadata("design:type", Object)
+], ScheduledNotificationEntity.prototype, "lastSentDate", void 0);
+scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.CreateDateColumn)(),
+    scheduled_notification_entity_ts_metadata("design:type", typeof Date === "undefined" ? Object : Date)
+], ScheduledNotificationEntity.prototype, "createdAt", void 0);
+ScheduledNotificationEntity = scheduled_notification_entity_ts_decorate([
+    (0,external_typeorm_.Entity)('scheduled_notification')
+], ScheduledNotificationEntity);
+
 ;// ../../libs/database/src/lib/entities/enums/chart-interval.enum.ts
 
 var ChartInterval = /*#__PURE__*/ function(ChartInterval) {
@@ -16213,6 +16312,7 @@ AuthVerificationConfigEntity = auth_verification_config_entity_ts_decorate([
 
 
 
+
 ;// ../../libs/database/src/lib/interfaces/ride-offer.dto.ts
 function ride_offer_dto_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -17467,6 +17567,29 @@ taxi_order_entity_ts_decorate([
     }),
     taxi_order_entity_ts_metadata("design:type", Boolean)
 ], TaxiOrderEntity.prototype, "pickupOtpRequired", void 0);
+taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 100,
+        nullable: true
+    }),
+    taxi_order_entity_ts_metadata("design:type", String)
+], TaxiOrderEntity.prototype, "passengerName", void 0);
+taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'varchar',
+        length: 20,
+        nullable: true
+    }),
+    taxi_order_entity_ts_metadata("design:type", String)
+], TaxiOrderEntity.prototype, "passengerMobileNumber", void 0);
+taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Column)({
+        type: 'boolean',
+        default: false
+    }),
+    taxi_order_entity_ts_metadata("design:type", Boolean)
+], TaxiOrderEntity.prototype, "sendOtpToPassenger", void 0);
 taxi_order_entity_ts_decorate([
     (0,external_typeorm_.Column)({
         nullable: true
@@ -19435,6 +19558,7 @@ function database_module_ts_metadata(k, v) {
 
 
 
+
 var DatabaseModule = /*#__PURE__*/ function() {
     "use strict";
     function DatabaseModule(dataSource) {
@@ -19671,6 +19795,7 @@ var entities = [
     SOSEntity,
     SOSActivityEntity,
     AnnouncementEntity,
+    ScheduledNotificationEntity,
     ZonePriceEntity,
     SurgeZoneEntity,
     SurgeSettingEntity,
@@ -20121,6 +20246,11 @@ SharedCustomerModule = shared_customer_module_ts_decorate([
 // EXTERNAL MODULE: external "@nestjs/apollo"
 var apollo_ = __webpack_require__(17);
 ;// ../../libs/database/src/lib/coupon/common-coupon.service.ts
+function _array_like_to_array(arr, len) {
+    if (len == null || len > arr.length) len = arr.length;
+    for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+    return arr2;
+}
 function common_coupon_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
         var info = gen[key](arg);
@@ -20163,6 +20293,34 @@ function _extends() {
         return target;
     };
     return _extends.apply(this, arguments);
+}
+function _unsupported_iterable_to_array(o, minLen) {
+    if (!o) return;
+    if (typeof o === "string") return _array_like_to_array(o, minLen);
+    var n = Object.prototype.toString.call(o).slice(8, -1);
+    if (n === "Object" && o.constructor) n = o.constructor.name;
+    if (n === "Map" || n === "Set") return Array.from(n);
+    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array(o, minLen);
+}
+function _create_for_of_iterator_helper_loose(o, allowArrayLike) {
+    var it = typeof Symbol !== "undefined" && o[Symbol.iterator] || o["@@iterator"];
+    if (it) return (it = it.call(o)).next.bind(it);
+    if (Array.isArray(o) || (it = _unsupported_iterable_to_array(o)) || allowArrayLike && o && typeof o.length === "number") {
+        if (it) o = it;
+        var i = 0;
+        return function() {
+            if (i >= o.length) {
+                return {
+                    done: true
+                };
+            }
+            return {
+                done: false,
+                value: o[i++]
+            };
+        };
+    }
+    throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
 function common_coupon_service_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -20289,7 +20447,34 @@ var CommonCouponService = /*#__PURE__*/ function() {
         if (coupon == null) return price;
         price *= (100.0 - coupon.discountPercent) / 100.0;
         price -= coupon.discountFlat;
-        return price;
+        return Math.max(0, price);
+    };
+    /**
+   * Coupon discount is calculated on the rider's TOTAL (base fare + GST +
+   * platform fee) and capped at that total. It is still taken off the
+   * base-fare component, so every "costAfterCoupon + fees" total keeps
+   * working: total after coupon = base + fees - discount (never below 0).
+   */ _proto.applyCouponOnTotal = function applyCouponOnTotal(coupon, baseCost, feesAmount) {
+        if (coupon == null) return baseCost;
+        var total = baseCost + feesAmount;
+        var discount = Math.min(total, total * coupon.discountPercent / 100.0 + coupon.discountFlat);
+        return baseCost - Math.max(0, discount);
+    };
+    /**
+   * A coupon applies only when the ride amount (base fare + GST + platform fee)
+   * is MORE than the discount it would give.
+   */ _proto.isCouponApplicable = function isCouponApplicable(coupon, rideAmount) {
+        var _coupon_discountPercent, _coupon_discountFlat;
+        var discount = rideAmount * ((_coupon_discountPercent = coupon.discountPercent) != null ? _coupon_discountPercent : 0) / 100 + ((_coupon_discountFlat = coupon.discountFlat) != null ? _coupon_discountFlat : 0);
+        return rideAmount > discount;
+    };
+    /** Ride amount above which the coupon applies (shown in the error message). */ _proto.couponMinimumRideAmount = function couponMinimumRideAmount(coupon) {
+        var _coupon_discountPercent;
+        var percent = (_coupon_discountPercent = coupon.discountPercent) != null ? _coupon_discountPercent : 0;
+        if (percent >= 100) return 0;
+        var _coupon_discountFlat;
+        var min = ((_coupon_discountFlat = coupon.discountFlat) != null ? _coupon_discountFlat : 0) / (1 - percent / 100);
+        return Math.round(min * 100) / 100;
     };
     _proto.getCouponInfo = function getCouponInfo(input) {
         return common_coupon_service_async_to_generator(function() {
@@ -20402,6 +20587,9 @@ var CommonCouponService = /*#__PURE__*/ function() {
                         if (coupon.expireAt == null || coupon.expireAt < new Date()) {
                             throw new apollo_.ForbiddenError('Coupon expired');
                         }
+                        if (coupon.startAt != null && coupon.startAt > new Date()) {
+                            throw new apollo_.ForbiddenError('Coupon is not active yet.');
+                        }
                         if (!(riderId != null)) return [
                             3,
                             4
@@ -20464,6 +20652,161 @@ var CommonCouponService = /*#__PURE__*/ function() {
             });
         }).call(this);
     };
+    /**
+   * True when this rider still has at least one usable coupon: enabled, inside
+   * its start/expiry window, under its overall limit, not used up by this
+   * rider, and (for first-ride-only coupons) the rider has no finished ride.
+   * The rider app uses this to decide whether to show the coupon field.
+   */ _proto.hasAvailableCoupon = function hasAvailableCoupon(riderId) {
+        return common_coupon_service_async_to_generator(function() {
+            return common_coupon_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        return [
+                            4,
+                            this.getAvailableCoupons(riderId)
+                        ];
+                    case 1:
+                        return [
+                            2,
+                            _state.sent().length > 0
+                        ];
+                }
+            });
+        }).call(this);
+    };
+    /** All coupons this rider can use right now (same rules as above). */ _proto.getAvailableCoupons = function getAvailableCoupons(riderId) {
+        return common_coupon_service_async_to_generator(function() {
+            var now, available, coupons, finishedRides, _iterator, _step, coupon, usedByRider, usedByAll;
+            return common_coupon_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        now = new Date();
+                        available = [];
+                        return [
+                            4,
+                            this.couponRepo.find({
+                                where: {
+                                    isEnabled: true,
+                                    startAt: (0,external_typeorm_.LessThanOrEqual)(now),
+                                    expireAt: (0,external_typeorm_.MoreThanOrEqual)(now)
+                                }
+                            })
+                        ];
+                    case 1:
+                        coupons = _state.sent();
+                        _iterator = _create_for_of_iterator_helper_loose(coupons);
+                        _state.label = 2;
+                    case 2:
+                        if (!!(_step = _iterator()).done) return [
+                            3,
+                            9
+                        ];
+                        coupon = _step.value;
+                        return [
+                            4,
+                            this.requestRepo.count({
+                                where: {
+                                    riderId: riderId,
+                                    couponId: coupon.id
+                                }
+                            })
+                        ];
+                    case 3:
+                        usedByRider = _state.sent();
+                        if (usedByRider >= coupon.manyTimesUserCanUse) return [
+                            3,
+                            8
+                        ];
+                        return [
+                            4,
+                            this.requestRepo.count({
+                                where: {
+                                    couponId: coupon.id
+                                }
+                            })
+                        ];
+                    case 4:
+                        usedByAll = _state.sent();
+                        if (usedByAll >= coupon.manyUsersCanUse) return [
+                            3,
+                            8
+                        ];
+                        if (!coupon.isFirstTravelOnly) return [
+                            3,
+                            7
+                        ];
+                        if (!(finishedRides === undefined)) return [
+                            3,
+                            6
+                        ];
+                        return [
+                            4,
+                            this.requestRepo.count({
+                                where: {
+                                    riderId: riderId,
+                                    status: OrderStatus.Finished
+                                }
+                            })
+                        ];
+                    case 5:
+                        finishedRides = _state.sent();
+                        _state.label = 6;
+                    case 6:
+                        if (finishedRides > 0) return [
+                            3,
+                            8
+                        ];
+                        _state.label = 7;
+                    case 7:
+                        available.push(coupon);
+                        _state.label = 8;
+                    case 8:
+                        return [
+                            3,
+                            2
+                        ];
+                    case 9:
+                        return [
+                            2,
+                            available
+                        ];
+                }
+            });
+        }).call(this);
+    };
+    /** The currently active "first ride" coupon (found by its name), newest first. */ _proto.getFirstRideCoupon = function getFirstRideCoupon() {
+        return common_coupon_service_async_to_generator(function() {
+            var now, coupons;
+            return common_coupon_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        now = new Date();
+                        return [
+                            4,
+                            this.couponRepo.find({
+                                where: {
+                                    isEnabled: true,
+                                    startAt: (0,external_typeorm_.LessThanOrEqual)(now),
+                                    expireAt: (0,external_typeorm_.MoreThanOrEqual)(now)
+                                },
+                                order: {
+                                    id: 'DESC'
+                                }
+                            })
+                        ];
+                    case 1:
+                        coupons = _state.sent();
+                        return [
+                            2,
+                            coupons.find(function(c) {
+                                return CommonCouponService.isFirstRideName(c.title);
+                            })
+                        ];
+                }
+            });
+        }).call(this);
+    };
     _proto.getNewCampaign = function getNewCampaign(code) {
         return common_coupon_service_async_to_generator(function() {
             var campaignCode;
@@ -20493,7 +20836,7 @@ var CommonCouponService = /*#__PURE__*/ function() {
     };
     _proto.applyCoupon = function applyCoupon(code, orderId, riderId) {
         return common_coupon_service_async_to_generator(function() {
-            var coupon, request, finalCost, newCampaign, request1, finalCost1;
+            var coupon, request, _request_gstAmount, _request_platformFeeAmount, rideAmount, _request_gstAmount1, _request_platformFeeAmount1, finalCost, newCampaign, request1, finalCost1;
             return common_coupon_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
@@ -20521,7 +20864,15 @@ var CommonCouponService = /*#__PURE__*/ function() {
                         ];
                     case 2:
                         request = _state.sent();
-                        finalCost = this.applyCouponOnPrice(coupon, request.costBest + request.waitMinutes * request.service.perMinuteWait);
+                        rideAmount = request.costBest + request.waitMinutes * request.service.perMinuteWait + ((_request_gstAmount = request.gstAmount) != null ? _request_gstAmount : 0) + ((_request_platformFeeAmount = request.platformFeeAmount) != null ? _request_platformFeeAmount : 0);
+                        if (!this.isCouponApplicable(coupon, rideAmount)) {
+                            common_.Logger.warn("Coupon " + code + " not applied to order " + orderId + ": ride amount " + rideAmount + " is not above the coupon discount");
+                            return [
+                                2,
+                                request
+                            ];
+                        }
+                        finalCost = this.applyCouponOnTotal(coupon, request.costBest + request.waitMinutes * request.service.perMinuteWait, ((_request_gstAmount1 = request.gstAmount) != null ? _request_gstAmount1 : 0) + ((_request_platformFeeAmount1 = request.platformFeeAmount) != null ? _request_platformFeeAmount1 : 0));
                         return [
                             4,
                             this.requestRepo.update(request.id, {
@@ -20629,6 +20980,12 @@ var CommonCouponService = /*#__PURE__*/ function() {
                 }
             });
         }).call(this);
+    };
+    /**
+   * True when a coupon's name marks it as the "first ride" offer:
+   * "first ride", "first-ride", "FIRST RIDE", "FirstRide"... (case-insensitive).
+   */ CommonCouponService.isFirstRideName = function isFirstRideName(title) {
+        return /^first[\s_-]*ride$/i.test((title != null ? title : '').trim());
     };
     return CommonCouponService;
 }();
@@ -21626,7 +21983,7 @@ driver_ephemeral_message_snapshot_ts_decorate([
 ], DriverEphemeralMessageSnapshot.prototype, "createdAt", void 0);
 
 ;// ../../libs/database/src/lib/redis/driver-redis.service.ts
-function _array_like_to_array(arr, len) {
+function driver_redis_service_array_like_to_array(arr, len) {
     if (len == null || len > arr.length) len = arr.length;
     for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
     return arr2;
@@ -21674,18 +22031,18 @@ function driver_redis_service_extends() {
     };
     return driver_redis_service_extends.apply(this, arguments);
 }
-function _unsupported_iterable_to_array(o, minLen) {
+function driver_redis_service_unsupported_iterable_to_array(o, minLen) {
     if (!o) return;
-    if (typeof o === "string") return _array_like_to_array(o, minLen);
+    if (typeof o === "string") return driver_redis_service_array_like_to_array(o, minLen);
     var n = Object.prototype.toString.call(o).slice(8, -1);
     if (n === "Object" && o.constructor) n = o.constructor.name;
     if (n === "Map" || n === "Set") return Array.from(n);
-    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array(o, minLen);
+    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return driver_redis_service_array_like_to_array(o, minLen);
 }
-function _create_for_of_iterator_helper_loose(o, allowArrayLike) {
+function driver_redis_service_create_for_of_iterator_helper_loose(o, allowArrayLike) {
     var it = typeof Symbol !== "undefined" && o[Symbol.iterator] || o["@@iterator"];
     if (it) return (it = it.call(o)).next.bind(it);
-    if (Array.isArray(o) || (it = _unsupported_iterable_to_array(o)) || allowArrayLike && o && typeof o.length === "number") {
+    if (Array.isArray(o) || (it = driver_redis_service_unsupported_iterable_to_array(o)) || allowArrayLike && o && typeof o.length === "number") {
         if (it) o = it;
         var i = 0;
         return function() {
@@ -21841,7 +22198,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                     case 0:
                         pipe = this.redisClient.multi();
                         member = String(driverId);
-                        _iterator = _create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
+                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
                         _state.label = 1;
                     case 1:
                         if (!!(_step = _iterator()).done) return [
@@ -22215,7 +22572,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                             ];
                         }
                         entries = [];
-                        for(_iterator = _create_for_of_iterator_helper_loose(result.documents); !(_step = _iterator()).done;){
+                        for(_iterator = driver_redis_service_create_for_of_iterator_helper_loose(result.documents); !(_step = _iterator()).done;){
                             document = _step.value;
                             entries.push((0,external_class_transformer_.plainToInstance)(DriverRedisSnapshot, document.value));
                         }
@@ -22310,7 +22667,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                         h3IndexesInView = (0,external_h3_js_namespaceObject.polygonToCells)(polygon, resolution);
                         clusters = [];
                         singles = [];
-                        _iterator = _create_for_of_iterator_helper_loose(h3IndexesInView);
+                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(h3IndexesInView);
                         _state.label = 1;
                     case 1:
                         if (!!(_step = _iterator()).done) return [
@@ -22478,7 +22835,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                 switch(_state.label){
                     case 0:
                         pipeline = this.redisClient.multi();
-                        _iterator = _create_for_of_iterator_helper_loose(userId);
+                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(userId);
                         _state.label = 1;
                     case 1:
                         if (!!(_step = _iterator()).done) return [
@@ -22488,7 +22845,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
                         id = _step.value;
                         pipeline.del("driver:" + id);
                         pipeline.zRem('driver:lastSeen', id.toString());
-                        _iterator1 = _create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
+                        _iterator1 = driver_redis_service_create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
                         _state.label = 2;
                     case 2:
                         if (!!(_step1 = _iterator1()).done) return [
@@ -24717,7 +25074,7 @@ var RideOfferRedisService = /*#__PURE__*/ function() {
                                 expiresAt: orderMetadata.expireAt,
                                 distance: orderMetadata.estimatedDistance,
                                 duration: orderMetadata.estimatedDuration,
-                                fareEstimate: (_orderMetadata_costEstimateForRider = orderMetadata.costEstimateForRider) != null ? _orderMetadata_costEstimateForRider : orderMetadata.costBest,
+                                fareEstimate: Math.max(0, (_orderMetadata_costEstimateForRider = orderMetadata.costEstimateForRider) != null ? _orderMetadata_costEstimateForRider : orderMetadata.costBest),
                                 directions: [],
                                 options: (_orderMetadata_options = orderMetadata.options) != null ? _orderMetadata_options : [],
                                 passenger: {
@@ -27545,6 +27902,11 @@ RedisSearchMigrationService = redis_index_initializer_service_ts_decorate([
 ;// external "@googlemaps/google-maps-services-js"
 const google_maps_services_js_namespaceObject = require("@googlemaps/google-maps-services-js");
 ;// ../../libs/database/src/lib/geo/google-geo.service.ts
+function google_geo_service_array_like_to_array(arr, len) {
+    if (len == null || len > arr.length) len = arr.length;
+    for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+    return arr2;
+}
 function google_geo_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
         var info = gen[key](arg);
@@ -27573,6 +27935,34 @@ function google_geo_service_async_to_generator(fn) {
             _next(undefined);
         });
     };
+}
+function google_geo_service_unsupported_iterable_to_array(o, minLen) {
+    if (!o) return;
+    if (typeof o === "string") return google_geo_service_array_like_to_array(o, minLen);
+    var n = Object.prototype.toString.call(o).slice(8, -1);
+    if (n === "Object" && o.constructor) n = o.constructor.name;
+    if (n === "Map" || n === "Set") return Array.from(n);
+    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return google_geo_service_array_like_to_array(o, minLen);
+}
+function google_geo_service_create_for_of_iterator_helper_loose(o, allowArrayLike) {
+    var it = typeof Symbol !== "undefined" && o[Symbol.iterator] || o["@@iterator"];
+    if (it) return (it = it.call(o)).next.bind(it);
+    if (Array.isArray(o) || (it = google_geo_service_unsupported_iterable_to_array(o)) || allowArrayLike && o && typeof o.length === "number") {
+        if (it) o = it;
+        var i = 0;
+        return function() {
+            if (i >= o.length) {
+                return {
+                    done: true
+                };
+            }
+            return {
+                done: false,
+                value: o[i++]
+            };
+        };
+    }
+    throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
 function google_geo_service_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -27719,7 +28109,7 @@ var GoogleGeoService = /*#__PURE__*/ function() {
     };
     _proto.getPlaces = function getPlaces(input) {
         return google_geo_service_async_to_generator(function() {
-            var _autocompleteResp_data, pipeline, cityKey, c, cached, config, client, locationParam, autocompleteResp, _autocompleteResp_data_predictions, predictions, detailPromises, detailsResponses, results, i, _dResp_data, _result_geometry, dResp, result, _predictions_i_structured_formatting, _predictions_i_structured_formatting1, ttl;
+            var _autocompleteResp_data, pipeline, cityKey, c, cached, config, client, locationParam, autocompleteResp, _autocompleteResp_data_predictions, predictions, detailPromises, detailsResponses, results, i, _dResp_data, _result_geometry, dResp, result, _predictions_i_structured_formatting, _predictions_i_structured_formatting1, _loop, _ts_data, ts, _ts_data_results, _iterator, _step, _ret, _results, pri, _i, _iter, pre, _r_data_results, _r_data, _top_geometry, r, top, loc, same, merged, o, rad, km, near, _results1, _r_data1, r1, rad1, km1, stations, _r_data_results1, _iterator1, _step1, t, _t_geometry, loc1, types, nm, ttl;
             return google_geo_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
@@ -27739,7 +28129,7 @@ var GoogleGeoService = /*#__PURE__*/ function() {
                             3
                         ];
                         c = this.cityCell(input.location.lat, input.location.lng);
-                        cityKey = this.placesCityKey(input.language, input.keyword, c);
+                        cityKey = this.placesCityKey(input.language, input.keyword, c) + ':v5';
                         return [
                             4,
                             this.redis.get(cityKey).catch(function() {
@@ -27833,19 +28223,204 @@ var GoogleGeoService = /*#__PURE__*/ function() {
                                 });
                             }
                         }
-                        if (!cityKey) return [
+                        if (!(results.length < 3)) return [
                             3,
                             8
+                        ];
+                        _loop = function() {
+                            var r = _step.value;
+                            var _r_geometry;
+                            var loc = (_r_geometry = r.geometry) == null ? void 0 : _r_geometry.location;
+                            if (!loc) return "continue";
+                            var dup = results.some(function(x) {
+                                return Math.abs(x.point.lat - loc.lat) < 0.0005 && Math.abs(x.point.lng - loc.lng) < 0.0005;
+                            });
+                            if (dup) return "continue";
+                            results.push({
+                                point: {
+                                    lat: loc.lat,
+                                    lng: loc.lng
+                                },
+                                title: r.name || '',
+                                address: r.formatted_address || ''
+                            });
+                            if (results.length >= 10) return "break";
+                        };
+                        return [
+                            4,
+                            client.textSearch({
+                                params: {
+                                    query: input.keyword,
+                                    key: config.backendMapsAPIKey,
+                                    language: input.language,
+                                    location: locationParam,
+                                    radius: input.location ? 30000 : undefined,
+                                    region: 'in'
+                                }
+                            }).catch(function() {
+                                return null;
+                            })
+                        ];
+                    case 7:
+                        ts = _state.sent();
+                        for(_iterator = google_geo_service_create_for_of_iterator_helper_loose((_ts_data_results = ts == null ? void 0 : (_ts_data = ts.data) == null ? void 0 : _ts_data.results) != null ? _ts_data_results : []); !(_step = _iterator()).done;){
+                            _ret = _loop();
+                            if (_ret === "break") break;
+                        }
+                        _state.label = 8;
+                    case 8:
+                        if (!/^bus stand\b/i.test(input.keyword.trim())) return [
+                            3,
+                            13
+                        ];
+                        pri = [];
+                        _i = 0, _iter = [
+                            'New',
+                            'Old'
+                        ];
+                        _state.label = 9;
+                    case 9:
+                        if (!(_i < _iter.length)) return [
+                            3,
+                            12
+                        ];
+                        pre = _iter[_i];
+                        return [
+                            4,
+                            client.textSearch({
+                                params: {
+                                    query: pre + " " + input.keyword,
+                                    key: config.backendMapsAPIKey,
+                                    language: input.language,
+                                    location: locationParam,
+                                    radius: input.location ? 30000 : undefined,
+                                    region: 'in'
+                                }
+                            }).catch(function() {
+                                return null;
+                            })
+                        ];
+                    case 10:
+                        r = _state.sent();
+                        top = r == null ? void 0 : (_r_data = r.data) == null ? void 0 : (_r_data_results = _r_data.results) == null ? void 0 : _r_data_results[0];
+                        loc = top == null ? void 0 : (_top_geometry = top.geometry) == null ? void 0 : _top_geometry.location;
+                        if (top && loc) pri.push({
+                            point: {
+                                lat: loc.lat,
+                                lng: loc.lng
+                            },
+                            title: top.name || "" + pre + " Bus Stand",
+                            address: top.formatted_address || ''
+                        });
+                        _state.label = 11;
+                    case 11:
+                        _i++;
+                        return [
+                            3,
+                            9
+                        ];
+                    case 12:
+                        same = function(a1, b1) {
+                            return Math.abs(a1.point.lat - b1.point.lat) < 0.0005 && Math.abs(a1.point.lng - b1.point.lng) < 0.0005;
+                        };
+                        merged = [].concat(pri, results.filter(function(x) {
+                            return !pri.some(function(p) {
+                                return same(p, x);
+                            });
+                        }));
+                        merged = merged.filter(function(x, i) {
+                            return merged.findIndex(function(y) {
+                                return same(x, y);
+                            }) === i;
+                        });
+                        if (input.location) {
+                            o = input.location;
+                            rad = function(d) {
+                                return d * Math.PI / 180;
+                            };
+                            km = function(q) {
+                                var h = Math.pow(Math.sin(rad(q.lat - o.lat) / 2), 2) + Math.cos(rad(o.lat)) * Math.cos(rad(q.lat)) * Math.pow(Math.sin(rad(q.lng - o.lng) / 2), 2);
+                                return 12742 * Math.asin(Math.sqrt(h));
+                            };
+                            near = merged.filter(function(x) {
+                                return km(x.point) <= 25;
+                            });
+                            if (near.length) merged = near;
+                        }
+                        (_results = results).splice.apply(_results, [].concat([
+                            0,
+                            results.length
+                        ], merged));
+                        _state.label = 13;
+                    case 13:
+                        if (!/^railway station\b/i.test(input.keyword.trim())) return [
+                            3,
+                            15
+                        ];
+                        return [
+                            4,
+                            client.textSearch({
+                                params: {
+                                    query: input.keyword,
+                                    type: 'train_station',
+                                    key: config.backendMapsAPIKey,
+                                    language: input.language,
+                                    location: locationParam,
+                                    radius: input.location ? 30000 : undefined,
+                                    region: 'in'
+                                }
+                            }).catch(function() {
+                                return null;
+                            })
+                        ];
+                    case 14:
+                        r1 = _state.sent();
+                        rad1 = function(d) {
+                            return d * Math.PI / 180;
+                        };
+                        km1 = function(q) {
+                            if (!input.location) return 0;
+                            var o = input.location;
+                            var h = Math.pow(Math.sin(rad1(q.lat - o.lat) / 2), 2) + Math.cos(rad1(o.lat)) * Math.cos(rad1(q.lat)) * Math.pow(Math.sin(rad1(q.lng - o.lng) / 2), 2);
+                            return 12742 * Math.asin(Math.sqrt(h));
+                        };
+                        stations = [];
+                        for(_iterator1 = google_geo_service_create_for_of_iterator_helper_loose((_r_data_results1 = r1 == null ? void 0 : (_r_data1 = r1.data) == null ? void 0 : _r_data1.results) != null ? _r_data_results1 : []); !(_step1 = _iterator1()).done;){
+                            t = _step1.value;
+                            ;
+                            loc1 = (_t_geometry = t.geometry) == null ? void 0 : _t_geometry.location;
+                            types = t.types || [];
+                            if (!loc1 || !(types.includes('train_station') || types.includes('transit_station'))) continue;
+                            if (km1(loc1) > 25) continue;
+                            nm = t.name || '';
+                            stations.push({
+                                point: {
+                                    lat: loc1.lat,
+                                    lng: loc1.lng
+                                },
+                                title: /station|junction|jn\b|terminus|halt/i.test(nm) ? nm : "" + nm + " Railway Station",
+                                address: t.formatted_address || ''
+                            });
+                        }
+                        if (stations.length) (_results1 = results).splice.apply(_results1, [].concat([
+                            0,
+                            results.length
+                        ], stations));
+                        _state.label = 15;
+                    case 15:
+                        if (!cityKey) return [
+                            3,
+                            17
                         ];
                         ttl = results.length ? this.TTL_PLACES_SEC : 600; // negative cache 10m if empty
                         return [
                             4,
                             this.redis.setEx(cityKey, ttl, JSON.stringify(results)).catch(function() {})
                         ];
-                    case 7:
+                    case 16:
                         _state.sent();
-                        _state.label = 8;
-                    case 8:
+                        _state.label = 17;
+                    case 17:
                         return [
                             2,
                             results
@@ -32427,7 +33002,7 @@ var BetterConfigService = /*#__PURE__*/ function() {
                             {
                                 strategy: DispatchStrategy.Broadcast,
                                 requestTimeoutSeconds: 3000,
-                                maxSearchRadiusMeters: 20000,
+                                maxSearchRadiusMeters: 4000,
                                 preDispatchBufferMinutes: 0,
                                 scoring: {
                                     distanceWeight: 1,
@@ -33240,22 +33815,34 @@ var SharedOrderService = /*#__PURE__*/ function() {
                                         mode: PricingMode.FIXED
                                     };
                                 }
+                                var _service_gstPercent, _service_platformFee;
                                 if (input.coupon == null) {
+                                    return shared_order_service_extends({}, service, {
+                                        cost: costResultDTO.cost,
+                                        costResult: costResultDTO
+                                    });
+                                } else if (!_this.commonCouponService.isCouponApplicable(input.coupon, costResultDTO.cost + costResultDTO.cost * ((_service_gstPercent = service.gstPercent) != null ? _service_gstPercent : 0) / 100 + ((_service_platformFee = service.platformFee) != null ? _service_platformFee : 0))) {
+                                    // Ride amount is not above the coupon discount: no discount for this service
                                     return shared_order_service_extends({}, service, {
                                         cost: costResultDTO.cost,
                                         costResult: costResultDTO
                                     });
                                 } else {
                                     // Apply coupon to base cost (provider share is handled separately in backend)
-                                    var costAfterCoupon = _this.commonCouponService.applyCouponOnPrice(input.coupon, costResultDTO.cost);
+                                    // GST + platform fee for a given base fare (same formula as createOrder)
+                                    var feesFor = function(base) {
+                                        var _service_gstPercent, _service_platformFee;
+                                        return base * ((_service_gstPercent = service.gstPercent) != null ? _service_gstPercent : 0) / 100 + ((_service_platformFee = service.platformFee) != null ? _service_platformFee : 0);
+                                    };
+                                    var costAfterCoupon = _this.commonCouponService.applyCouponOnTotal(input.coupon, costResultDTO.cost, feesFor(costResultDTO.cost));
                                     // Calculate discounted cost result for both FIXED and RANGE pricing
                                     var discountedCostResult;
                                     if ((costResult == null ? void 0 : costResult.min) != null && (costResult == null ? void 0 : costResult.max) != null) {
                                         // RANGE pricing: apply discount to all values (min, cost, max)
                                         discountedCostResult = {
-                                            cost: _this.commonCouponService.applyCouponOnPrice(input.coupon, costResultDTO.cost),
-                                            min: _this.commonCouponService.applyCouponOnPrice(input.coupon, costResultDTO.min),
-                                            max: _this.commonCouponService.applyCouponOnPrice(input.coupon, costResultDTO.max),
+                                            cost: _this.commonCouponService.applyCouponOnTotal(input.coupon, costResultDTO.cost, feesFor(costResultDTO.cost)),
+                                            min: _this.commonCouponService.applyCouponOnTotal(input.coupon, costResultDTO.min, feesFor(costResultDTO.min)),
+                                            max: _this.commonCouponService.applyCouponOnTotal(input.coupon, costResultDTO.max, feesFor(costResultDTO.max)),
                                             mode: PricingMode.RANGE,
                                             rangePolicy: service.rangePolicy
                                         };
@@ -33287,6 +33874,13 @@ var SharedOrderService = /*#__PURE__*/ function() {
                         if (_cats.length == 0) {
                             throw new apollo_.ForbiddenError("NO_SERVICE_IN_REGION");
                         }
+                        if (input.coupon != null && _cats.every(function(c) {
+                            return c.services.every(function(s) {
+                                return !('costAfterCoupon' in s);
+                            });
+                        })) {
+                            throw new apollo_.ForbiddenError("Coupon applicable above ₹" + this.commonCouponService.couponMinimumRideAmount(input.coupon));
+                        }
                         return [
                             2,
                             shared_order_service_extends({}, metrics, {
@@ -33310,11 +33904,13 @@ var SharedOrderService = /*#__PURE__*/ function() {
     };
     _proto.createOrder = function createOrder(input) {
         return shared_order_service_async_to_generator(function() {
-            var _input_waypoints_, _this, _regions_, _regions_1, _input_waypoints_1, _input_waypoints_2, zonePricings, service, fleetIdsInPoint, optionFee, options, _input_twoWay, paidOptions, metrics, expectedTimestamp, rider, _feeMultiplier, feeMultiplier, _tmp, _input_waitMinutes, costCalculation, cost, _input_waitMinutes1, orderSurgeCtx, surgeAmount, baseCostBeforeSurge, _orderSurgeCtx_commissionPercent, surgeCommission, regions, _regions__currency, orderCurrency, effectiveMaxDistance, shouldPrePay, paidAmount, balance, amountNeedsToBePrePaid, isOnlinePayment, _service_gstPercent, gstAmount, _service_platformFee, platformFeeAmount, _service_paymentGatewayFee, paymentGatewayFeeAmount, _input_waitMinutes2, _input_waitMinutes3, _detectCityFromAddress, _orderSurgeCtx_zoneId, orderObject, order, couponResult, activityType;
+            var _input_passengerName, _input_waypoints_, _this, _regions_, _regions_1, _input_waypoints_1, _input_waypoints_2, _input_passengerMobileNumber, passengerDigits, bookedForSomeone, zonePricings, service, fleetIdsInPoint, optionFee, options, _input_twoWay, paidOptions, metrics, expectedTimestamp, rider, _feeMultiplier, feeMultiplier, _tmp, _input_waitMinutes, costCalculation, cost, _input_waitMinutes1, orderSurgeCtx, surgeAmount, baseCostBeforeSurge, _orderSurgeCtx_commissionPercent, surgeCommission, regions, _regions__currency, orderCurrency, effectiveMaxDistance, shouldPrePay, paidAmount, balance, amountNeedsToBePrePaid, isOnlinePayment, _service_gstPercent, gstAmount, _service_platformFee, platformFeeAmount, _service_paymentGatewayFee, paymentGatewayFeeAmount, _input_waitMinutes2, _input_waitMinutes3, _detectCityFromAddress, _orderSurgeCtx_zoneId, orderObject, order, couponResult, activityType;
             return shared_order_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
                         common_.Logger.log(input, 'SharedOrderService.createOrder.input');
+                        passengerDigits = ((_input_passengerMobileNumber = input.passengerMobileNumber) != null ? _input_passengerMobileNumber : '').replace(/\D/g, '').slice(-10);
+                        bookedForSomeone = /^[6-9]\d{9}$/.test(passengerDigits) && !!((_input_passengerName = input.passengerName) == null ? void 0 : _input_passengerName.trim());
                         zonePricings = [];
                         if (!(input.waypoints.length == 2)) return [
                             3,
@@ -33562,6 +34158,9 @@ var SharedOrderService = /*#__PURE__*/ function() {
                             fleetId: input.fleetId,
                             regionId: (_regions_1 = regions[0]) == null ? void 0 : _regions_1.id,
                             city: (_detectCityFromAddress = detectCityFromAddress((_input_waypoints_1 = input.waypoints[0]) == null ? void 0 : _input_waypoints_1.address)) != null ? _detectCityFromAddress : detectCity((_input_waypoints_2 = input.waypoints[0]) == null ? void 0 : _input_waypoints_2.point),
+                            passengerName: bookedForSomeone ? input.passengerName.trim().slice(0, 100) : undefined,
+                            passengerMobileNumber: bookedForSomeone ? "+91" + passengerDigits : undefined,
+                            sendOtpToPassenger: bookedForSomeone && input.sendOtpToPassenger === true,
                             providerShare: service.providerShareFlat + service.providerSharePercent * baseCostBeforeSurge / 100 + surgeCommission,
                             surgeAmount: surgeAmount,
                             surgeZoneId: (_orderSurgeCtx_zoneId = orderSurgeCtx == null ? void 0 : orderSurgeCtx.zoneId) != null ? _orderSurgeCtx_zoneId : null,
@@ -37302,6 +37901,73 @@ var SMSService = /*#__PURE__*/ function() {
                         return [
                             2,
                             random6Digit
+                        ];
+                }
+            });
+        })();
+    };
+    // Pickup OTP for rides. Sent the same way as the login OTP (direct BulkSMSPlans
+    // call with sender + DLT template). Set SMS_TEMPLATE_ID_PICKUP_OTP once the
+    // pickup template is approved; until then it falls back to the approved
+    // verification template so the SMS still goes out.
+    _proto.sendPickupOtpSms = function sendPickupOtpSms(phoneNumber, otp) {
+        return sms_service_async_to_generator(function() {
+            var cleanNumber, pickupTemplateId, templateId, message, https, postData, options;
+            return sms_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        cleanNumber = phoneNumber.replace(/\+/g, '');
+                        pickupTemplateId = process.env.SMS_TEMPLATE_ID_PICKUP_OTP;
+                        templateId = pickupTemplateId || process.env.SMS_TEMPLATE_ID_OTP || '189966';
+                        message = pickupTemplateId ? "Your Route39 ride pickup OTP is " + otp + ". Share this with your driver only." : "Your Route39 app verification OTP is " + otp + ". Keep it confidential for your security.";
+                        https = __webpack_require__(23);
+                        postData = JSON.stringify({
+                            api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
+                            api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+                            sms_type: 'OTP',
+                            sms_encoding: 1,
+                            sender: process.env.SMS_SENDER_ID || 'ROUTEX',
+                            number: cleanNumber,
+                            message: message,
+                            template_id: templateId
+                        });
+                        options = {
+                            hostname: 'www.bulksmsplans.com',
+                            path: '/api/send_sms',
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Content-Length': Buffer.byteLength(postData)
+                            }
+                        };
+                        return [
+                            4,
+                            new Promise(function(resolve, reject) {
+                                var req = https.request(options, function(res) {
+                                    var data = '';
+                                    res.on('data', function(chunk) {
+                                        return data += chunk;
+                                    });
+                                    res.on('end', function() {
+                                        console.log("BulkSMSPlans pickup OTP response for " + phoneNumber + " (status " + res.statusCode + "): " + data);
+                                        if (res.statusCode >= 400 || /error|fail|invalid|insufficient|reject/i.test(data)) {
+                                            reject(new Error("Pickup OTP SMS failed for " + phoneNumber + ": " + data));
+                                            return;
+                                        }
+                                        resolve(data);
+                                    });
+                                });
+                                req.on('error', function(e) {
+                                    return reject(e);
+                                });
+                                req.write(postData);
+                                req.end();
+                            })
+                        ];
+                    case 1:
+                        _state.sent();
+                        return [
+                            2
                         ];
                 }
             });
@@ -46005,9 +46671,9 @@ const _jwt = __webpack_require__(33);
 const _passport = __webpack_require__(34);
 const _drivermodule = __webpack_require__(35);
 const _ordermodule = __webpack_require__(51);
-const _authresolver = __webpack_require__(60);
-const _authservice = __webpack_require__(67);
-const _jwtstrategy = __webpack_require__(74);
+const _authresolver = __webpack_require__(61);
+const _authservice = __webpack_require__(68);
+const _jwtstrategy = __webpack_require__(75);
 const _database = __webpack_require__(12);
 const _licenseverify = __webpack_require__(15);
 const _typeorm = __webpack_require__(11);
@@ -47664,7 +48330,7 @@ const _database = __webpack_require__(12);
 const _orderresolver = __webpack_require__(52);
 const _drivermodule = __webpack_require__(35);
 const _orderservice = __webpack_require__(53);
-const _ordersubscriptionservice = __webpack_require__(59);
+const _ordersubscriptionservice = __webpack_require__(60);
 const _axios = __webpack_require__(18);
 let OrderModule = class OrderModule {
 };
@@ -47744,6 +48410,7 @@ const _updatestatusdto = __webpack_require__(55);
 const _activeorderdto = __webpack_require__(56);
 const _pastorderdto = __webpack_require__(57);
 const _cancelreasondto = __webpack_require__(58);
+const _pickuproutedto = __webpack_require__(59);
 const _apollo = __webpack_require__(17);
 let OrderResolver = class OrderResolver {
     constructor(context, orderService, driverRedisService, orderRedisService){
@@ -47754,6 +48421,9 @@ let OrderResolver = class OrderResolver {
     }
     async devGetPickupOtp(orderId) {
         return this.orderService.devGetPickupOtp(Number(orderId));
+    }
+    async pickupRoute(input) {
+        return this.orderService.getPickupRoute(input);
     }
     async activeOrders() {
         const orders = await this.orderService.getActiveOrders(this.context.req.user.id);
@@ -47880,6 +48550,19 @@ _ts_decorate._([
     ]),
     _ts_metadata._("design:returntype", Promise)
 ], OrderResolver.prototype, "devGetPickupOtp", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>_pickuproutedto.PickupRouteDTO, {
+        description: 'Real driving distance and time between two points'
+    }),
+    _ts_param._(0, (0, _graphql.Args)('input', {
+        type: ()=>_pickuproutedto.PickupRouteInput
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _pickuproutedto.PickupRouteInput === "undefined" ? Object : _pickuproutedto.PickupRouteInput
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "pickupRoute", null);
 _ts_decorate._([
     (0, _graphql.Query)(()=>[
             _activeorderdto.ActiveOrderDTO
@@ -48236,11 +48919,17 @@ let OrderService = class OrderService {
                 }
             });
             const pickupOtp = otpRequired ? existingOrderForOtp?.pickupOtp ?? Math.floor(1000 + Math.random() * 9000).toString() : undefined;
-            // Send pickup OTP via SMS only on first generation
-            if (!existingOrderForOtp?.pickupOtp && rider?.mobileNumber) {
-                // Fire-and-forget: don't block ride acceptance on the SMS provider.
-                this.smsService.sendSMS(rider.mobileNumber, `Your Route39 ride pickup OTP is ${pickupOtp}. Share this with your driver only.`).catch((err)=>_common.Logger.warn(`Failed to send pickup OTP SMS for order ${input.orderId}`, err));
-            }
+            // Pickup OTP SMS is disabled for now. The OTP is still generated, saved and
+            // shown in the booker's rider app; the passenger asks the booker for it.
+            // const otpSmsNumber = rider?.mobileNumber;
+            // if (!existingOrderForOtp?.pickupOtp && otpSmsNumber) {
+            //   // Fire-and-forget: don't block ride acceptance on the SMS provider.
+            //   this.smsService
+            //     .sendPickupOtpSms(otpSmsNumber, String(pickupOtp))
+            //     .catch((err) =>
+            //       Logger.warn(`Failed to send pickup OTP SMS for order ${input.orderId}`, err),
+            //     );
+            // }
             // Accept offer in Redis
             await this.rideOfferRedisService.acceptOfferByDriver({
                 orderId: input.orderId.toString(),
@@ -48301,7 +48990,7 @@ let OrderService = class OrderService {
             });
             // Retrieve and return active order
             const activeOrder = await this.activeOrderRedisService.getActiveOrder(input.orderId.toString());
-            const dto = this.convertToActiveOrderDTO(activeOrder, await this.withRiderContact(activeOrder.riderId, rider));
+            const dto = this.convertToActiveOrderDTO(activeOrder, await this.withRiderContact(activeOrder.riderId, rider, activeOrder.id));
             return dto;
         } finally{
             // Release lock (only if we still own it)
@@ -48442,6 +49131,22 @@ let OrderService = class OrderService {
         };
     }
     // DEV ONLY - remove before production/git push
+    /** Real driving distance and time between two points (driver to pickup). */ async getPickupRoute(input) {
+        const metrics = await this.googleServices.getSumDistanceAndDuration([
+            {
+                lat: input.fromLat,
+                lng: input.fromLng
+            },
+            {
+                lat: input.toLat,
+                lng: input.toLng
+            }
+        ]);
+        return {
+            distance: metrics.distance,
+            duration: metrics.duration
+        };
+    }
     async devGetPickupOtp(orderId) {
         const orderEntity = await this.orderRepository.findOne({
             where: {
@@ -48672,23 +49377,45 @@ let OrderService = class OrderService {
         const orders = await this.activeOrderRedisService.getActiveOrders(driverMeta.activeOrderIds);
         return Promise.all(orders.map(async (order)=>{
             const rider = await this.riderRedisService.getOnlineRider(order.riderId.toString());
-            return this.convertToActiveOrderDTO(order, await this.withRiderContact(order.riderId, rider));
+            return this.convertToActiveOrderDTO(order, await this.withRiderContact(order.riderId, rider, order.id));
         }));
     }
-    async withRiderContact(riderId, rider) {
+    async withRiderContact(riderId, rider, orderId) {
+        let result = rider;
         const num = rider?.mobileNumber;
-        if (num && num !== '-' && /\d/.test(num)) return rider;
-        const dbRider = await this.riderRepository.findOne({
-            where: {
-                id: Number(riderId)
+        if (!(num && num !== '-' && /\d/.test(num))) {
+            const dbRider = await this.riderRepository.findOne({
+                where: {
+                    id: Number(riderId)
+                }
+            });
+            if (dbRider) {
+                result = {
+                    ...rider ?? {},
+                    firstName: rider?.firstName ?? dbRider.firstName,
+                    mobileNumber: dbRider.mobileNumber
+                };
             }
-        });
-        if (!dbRider) return rider;
-        return {
-            ...rider ?? {},
-            firstName: rider?.firstName ?? dbRider.firstName,
-            mobileNumber: dbRider.mobileNumber
-        };
+        }
+        // Booked for someone: the driver should call the passenger's number.
+        if (orderId != null) {
+            const booked = await this.orderRepository.findOne({
+                where: {
+                    id: Number(orderId)
+                },
+                select: {
+                    id: true,
+                    passengerMobileNumber: true
+                }
+            });
+            if (booked?.passengerMobileNumber) {
+                result = {
+                    ...result ?? {},
+                    mobileNumber: booked.passengerMobileNumber
+                };
+            }
+        }
+        return result;
     }
     convertToActiveOrderDTO(order, rider) {
         const chatMessages = Array.isArray(order?.chatMessages) ? order.chatMessages : [];
@@ -49102,7 +49829,8 @@ let OrderService = class OrderService {
         const url = `https://${exotelApiKey}:${exotelApiToken}@${exotelSubdomain}/v1/Accounts/${exotelSid}/Calls/connect.json`;
         const params = new URLSearchParams();
         params.append('From', driver.mobileNumber);
-        params.append('To', orderEntity.rider.mobileNumber);
+        // Booked for someone: connect the driver to the passenger's number.
+        params.append('To', orderEntity.passengerMobileNumber || orderEntity.rider.mobileNumber);
         if (exoPhone) {
             params.append('CallerId', exoPhone);
         }
@@ -49732,6 +50460,71 @@ OrderCancelReasonDTO = _ts_decorate._([
 Object.defineProperty(exports, "__esModule", ({
     value: true
 }));
+function _export(target, all) {
+    for(var name in all)Object.defineProperty(target, name, {
+        enumerable: true,
+        get: Object.getOwnPropertyDescriptor(all, name).get
+    });
+}
+_export(exports, {
+    get PickupRouteDTO () {
+        return PickupRouteDTO;
+    },
+    get PickupRouteInput () {
+        return PickupRouteInput;
+    }
+});
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(9);
+let PickupRouteInput = class PickupRouteInput {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float),
+    _ts_metadata._("design:type", Number)
+], PickupRouteInput.prototype, "fromLat", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float),
+    _ts_metadata._("design:type", Number)
+], PickupRouteInput.prototype, "fromLng", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float),
+    _ts_metadata._("design:type", Number)
+], PickupRouteInput.prototype, "toLat", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float),
+    _ts_metadata._("design:type", Number)
+], PickupRouteInput.prototype, "toLng", void 0);
+PickupRouteInput = _ts_decorate._([
+    (0, _graphql.InputType)()
+], PickupRouteInput);
+let PickupRouteDTO = class PickupRouteDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        description: 'Driving distance in metres'
+    }),
+    _ts_metadata._("design:type", Number)
+], PickupRouteDTO.prototype, "distance", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        description: 'Driving time in seconds'
+    }),
+    _ts_metadata._("design:type", Number)
+], PickupRouteDTO.prototype, "duration", void 0);
+PickupRouteDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)()
+], PickupRouteDTO);
+
+
+/***/ }),
+/* 60 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
 Object.defineProperty(exports, "OrderSubscriptionService", ({
     enumerable: true,
     get: function() {
@@ -49796,7 +50589,7 @@ OrderSubscriptionService = _ts_decorate._([
 
 
 /***/ }),
-/* 60 */
+/* 61 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -49815,8 +50608,8 @@ const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
 const _jwt = __webpack_require__(33);
 const _driverservice = __webpack_require__(36);
-const _logindto = __webpack_require__(61);
-const _logininput = __webpack_require__(62);
+const _logindto = __webpack_require__(62);
+const _logininput = __webpack_require__(63);
 const _database = __webpack_require__(12);
 const _driverdto = __webpack_require__(46);
 const _common = __webpack_require__(2);
@@ -49824,20 +50617,20 @@ const _jwtgqlauthguard = __webpack_require__(43);
 const _authenticateduser = __webpack_require__(44);
 const _apollo = __webpack_require__(17);
 const _firebaseadmin = __webpack_require__(22);
-const _verificationdto = __webpack_require__(63);
-const _verifynumberdto = __webpack_require__(64);
-const _sendemailverificationdto = __webpack_require__(65);
-const _verifyemaildto = __webpack_require__(66);
-const _authservice = __webpack_require__(67);
-const _driverdocumentdto = __webpack_require__(68);
+const _verificationdto = __webpack_require__(64);
+const _verifynumberdto = __webpack_require__(65);
+const _sendemailverificationdto = __webpack_require__(66);
+const _verifyemaildto = __webpack_require__(67);
+const _authservice = __webpack_require__(68);
+const _driverdocumentdto = __webpack_require__(69);
 const _typeorm = __webpack_require__(13);
 const _typeorm1 = __webpack_require__(11);
-const _carmodeldto = __webpack_require__(69);
-const _saveregistrationprogressinput = __webpack_require__(70);
-const _carcolordto = __webpack_require__(71);
+const _carmodeldto = __webpack_require__(70);
+const _saveregistrationprogressinput = __webpack_require__(71);
+const _carcolordto = __webpack_require__(72);
 const _servicedto = __webpack_require__(48);
-const _completeregistrationinput = __webpack_require__(72);
-const _googlelibphonenumber = __webpack_require__(73);
+const _completeregistrationinput = __webpack_require__(73);
+const _googlelibphonenumber = __webpack_require__(74);
 let AuthResolver = class AuthResolver {
     constructor(driverService, sharedDriverService, driverDocumentRepository, carModelRepository, carColorRepository, jwtService, userContext, authService, sharedPasskeyService){
         this.driverService = driverService;
@@ -50406,7 +51199,7 @@ AuthResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 61 */
+/* 62 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50436,7 +51229,7 @@ LoginDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 62 */
+/* 63 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50464,7 +51257,7 @@ LoginInput = _ts_decorate._([
 
 
 /***/ }),
-/* 63 */
+/* 64 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50513,7 +51306,7 @@ VerificationDto = _ts_decorate._([
 
 
 /***/ }),
-/* 64 */
+/* 65 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50557,7 +51350,7 @@ VerifyNumberDto = _ts_decorate._([
 
 
 /***/ }),
-/* 65 */
+/* 66 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50600,7 +51393,7 @@ SendEmailVerificationDto = _ts_decorate._([
 
 
 /***/ }),
-/* 66 */
+/* 67 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50665,7 +51458,7 @@ VerifyEmailDto = _ts_decorate._([
 
 
 /***/ }),
-/* 67 */
+/* 68 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51067,7 +51860,7 @@ AuthService = _ts_decorate._([
 
 
 /***/ }),
-/* 68 */
+/* 69 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51120,7 +51913,7 @@ DriverDocumentDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 69 */
+/* 70 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51153,7 +51946,7 @@ CarModelDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 70 */
+/* 71 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51231,7 +52024,7 @@ SaveRegistrationProgressInput = _ts_decorate._([
 
 
 /***/ }),
-/* 71 */
+/* 72 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51266,7 +52059,7 @@ CarColorDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 72 */
+/* 73 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51426,13 +52219,13 @@ CompleteRegistrationInput = _ts_decorate._([
 
 
 /***/ }),
-/* 73 */
+/* 74 */
 /***/ ((module) => {
 
 module.exports = require("google-libphonenumber");
 
 /***/ }),
-/* 74 */
+/* 75 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51455,10 +52248,10 @@ _export(exports, {
 });
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
-const _passportjwt = __webpack_require__(75);
+const _passportjwt = __webpack_require__(76);
 const _passport = __webpack_require__(34);
 const _common = __webpack_require__(2);
-const _jwtdecode = __webpack_require__(76);
+const _jwtdecode = __webpack_require__(77);
 let JwtStrategy = class JwtStrategy extends (0, _passport.PassportStrategy)(_passportjwt.Strategy, 'jwt') {
     constructor(){
         super({
@@ -51488,19 +52281,19 @@ async function validateToken(token) {
 
 
 /***/ }),
-/* 75 */
+/* 76 */
 /***/ ((module) => {
 
 module.exports = require("passport-jwt");
 
 /***/ }),
-/* 76 */
+/* 77 */
 /***/ ((module) => {
 
 module.exports = require("jwt-decode");
 
 /***/ }),
-/* 77 */
+/* 78 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51516,8 +52309,8 @@ Object.defineProperty(exports, "ChatModule", ({
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _chatresolver = __webpack_require__(78);
-const _chatservice = __webpack_require__(79);
+const _chatresolver = __webpack_require__(79);
+const _chatservice = __webpack_require__(80);
 let ChatModule = class ChatModule {
 };
 ChatModule = _ts_decorate._([
@@ -51535,7 +52328,7 @@ ChatModule = _ts_decorate._([
 
 
 /***/ }),
-/* 78 */
+/* 79 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51552,7 +52345,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
-const _chatservice = __webpack_require__(79);
+const _chatservice = __webpack_require__(80);
 const _database = __webpack_require__(12);
 let ChatResolver = class ChatResolver {
     constructor(chatService){
@@ -51602,7 +52395,7 @@ ChatResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 79 */
+/* 80 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51677,7 +52470,7 @@ ChatService = _ts_decorate._([
 
 
 /***/ }),
-/* 80 */
+/* 81 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51696,8 +52489,8 @@ const _nestjsquerytypeorm = __webpack_require__(39);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
 const _jwtgqlauthguard = __webpack_require__(43);
-const _complaintdto = __webpack_require__(81);
-const _complaintinput = __webpack_require__(82);
+const _complaintdto = __webpack_require__(82);
+const _complaintinput = __webpack_require__(83);
 let ComplaintModule = class ComplaintModule {
 };
 ComplaintModule = _ts_decorate._([
@@ -51740,7 +52533,7 @@ ComplaintModule = _ts_decorate._([
 
 
 /***/ }),
-/* 81 */
+/* 82 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51788,7 +52581,7 @@ ComplaintDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 82 */
+/* 83 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51839,7 +52632,7 @@ ComplaintInput = _ts_decorate._([
 
 
 /***/ }),
-/* 83 */
+/* 84 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51890,7 +52683,7 @@ DriverApiSetupNotFoundController = _ts_decorate._([
 
 
 /***/ }),
-/* 84 */
+/* 85 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51903,18 +52696,18 @@ Object.defineProperty(exports, "DriverAPIController", ({
         return DriverAPIController;
     }
 }));
-const _interop_require_default = __webpack_require__(85);
+const _interop_require_default = __webpack_require__(86);
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _common = __webpack_require__(2);
-const _restjwtauthguard = __webpack_require__(86);
+const _restjwtauthguard = __webpack_require__(87);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _typeorm1 = __webpack_require__(13);
 const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(14));
 const _express = __webpack_require__(4);
-const _packagejson = __webpack_require__(87);
+const _packagejson = __webpack_require__(88);
 let DriverAPIController = class DriverAPIController {
     constructor(mediaRepository, driverDocumentRepository, driverRepository, paymentRepository, cryptoService, sharedDriverService){
         this.mediaRepository = mediaRepository;
@@ -52105,13 +52898,13 @@ DriverAPIController = _ts_decorate._([
 
 
 /***/ }),
-/* 85 */
+/* 86 */
 /***/ ((module) => {
 
 module.exports = require("@swc/helpers/_/_interop_require_default");
 
 /***/ }),
-/* 86 */
+/* 87 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52144,13 +52937,13 @@ RestJwtAuthGuard = _ts_decorate._([
 
 
 /***/ }),
-/* 87 */
+/* 88 */
 /***/ ((module) => {
 
 module.exports = /*#__PURE__*/JSON.parse('{"name":"bettersuite","version":"5.3.2","license":"MIT","scripts":{"ng":"nx","nx":"nx","start":"ts-node src/index.ts","build":"ng build","test":"ng test","lint":"nx workspace-lint && ng lint","e2e":"ng e2e","affected:apps":"nx affected:apps","affected:libs":"nx affected:libs","affected:build":"nx affected:build","affected:e2e":"nx affected:e2e","affected:test":"nx affected:test","affected:lint":"nx affected:lint","affected:dep-graph":"nx affected:dep-graph","affected":"nx affected","format":"nx format:write","format:write":"nx format:write","format:check":"nx format:check","update":"nx migrate latest","workspace-generator":"nx workspace-generator","dep-graph":"nx dep-graph","help":"nx help","lint:fix":"eslint \'./**/*.{ts,tsx}\' --fix","i18n:extract":"ngx-translate-extract --input ./apps/admin-panel/src --output ./apps/admin-panel/src/assets/i18n/{en,es,bn,de,hi,ko,id,ja,pt,ru,ur,zh,fr,ar,hy}.json --clean --format namespaced-json","typeorm":"node --require ts-node/register ./node_modules/typeorm/cli.js","semantic-release":"semantic-release","publish-frontend":"bash scripts/docker-frontend-publish.sh","publish-backend":"bash scripts/docker-backend-publish.sh","inject-google-maps-key":"bash scripts/inject-google-maps-key.sh","client-setup":"bash scripts/client_setup/client-setup.sh","build-apks":"bash scripts/build-apks.sh","smoke-test":"bash scripts/backend-smoke-test.sh","gql-stats":"bash scripts/gql-stats.sh","load-test:seed":"node tools/load-tests/scripts/seed-database.js","load-test:seed:clean":"node tools/load-tests/scripts/seed-database.js --clean","load-test":"bash tools/load-tests/scripts/run-load-test.sh","load-test:rider":"bash tools/load-tests/scripts/run-load-test.sh rider","load-test:driver":"bash tools/load-tests/scripts/run-load-test.sh driver"},"private":true,"dependencies":{"@angular/animations":"20.1.4","@angular/cdk":"20.1.4","@angular/common":"20.1.4","@angular/compiler":"20.1.4","@angular/core":"20.1.4","@angular/forms":"20.1.4","@angular/google-maps":"20.1.4","@angular/platform-browser":"20.1.4","@angular/platform-browser-dynamic":"20.1.4","@angular/router":"20.1.4","@angular/service-worker":"20.1.4","@ant-design/icons-angular":"^20.0.0","@antv/g2":"^4.2.10","@apollo/client":"^3.13.8","@apollo/server":"^4.12.2","@aws-sdk/client-s3":"^3.886.0","@aws-sdk/client-secrets-manager":"^3.974.0","@bull-board/api":"^6.12.0","@bull-board/express":"^6.12.0","@bull-board/nestjs":"^6.12.0","@ctrl/tinycolor":"^4.1.0","@googlemaps/google-maps-services-js":"^3.4.2","@googlemaps/places":"^2.0.1","@googlemaps/routing":"^2.0.1","@ingameltd/payu":"^1.0.5","@nestjs/apollo":"^13.1.0","@nestjs/axios":"^4.0.1","@nestjs/bullmq":"^11.0.3","@nestjs/common":"11.1.5","@nestjs/config":"^4.0.2","@nestjs/core":"11.1.5","@nestjs/graphql":"^13.1.0","@nestjs/jwt":"^11.0.0","@nestjs/passport":"^11.0.5","@nestjs/platform-express":"^11.1.5","@nestjs/schedule":"^6.0.0","@nestjs/serve-static":"^5.0.3","@nestjs/typeorm":"11.0.0","@nestjs/websockets":"^11.1.3","@nx/angular":"21.3.10","@nx/web":"21.3.10","@paypal/checkout-server-sdk":"^1.0.3","@ptc-org/nestjs-query-core":"^9.1.0","@ptc-org/nestjs-query-graphql":"^9.1.0","@ptc-org/nestjs-query-typeorm":"^9.1.0","@redis/client":"^6.2.1","@redis/json":"^6.2.1","@redis/search":"^6.2.1","@sentry/cli":"^2.50.2","@sentry/nestjs":"^10.0.0","@sentry/profiling-node":"10.0.0","@simplewebauthn/server":"^13.0.0","@simplewebauthn/types":"^12.0.0","@willsoto/nestjs-prometheus":"^6.0.2","apollo-angular":"^11.0.0","autoprefixer":"^10.4.21","bullmq":"^5.56.9","class-transformer":"0.5.1","class-validator":"0.14.2","core-js":"^3.42.0","dataloader":"^2.2.3","dotenv":"16.5.0","firebase-admin":"^13.4.0","google-libphonenumber":"^3.2.43","graphql":"^16.11.0","graphql-redis-subscriptions":"^2.7.0","graphql-relay":"^0.10.2","graphql-subscriptions":"^3.0.0","graphql-tools":"^9.0.20","graphql-ws":"^6.0.6","h3-js":"^4.2.1","instamojo-payment-nodejs":"^3.0.0","ioredis":"^5.7.0","json-2-csv":"^4.0.0","jwt-decode":"^4.0.0","license-verify":"0.1.5","mercadopago":"^1.5.17","multer":"^2.0.0","mysql2":"^3.14.3","ng-zorro-antd":"^20.1.0","ngx-timeago":"^3.0.0","node-rsa":"^1.1.1","overshom-wayforpay":"^1.1.0","passport":"^0.7.0","passport-jwt":"^4.0.1","passport-local":"^1.0.0","paystack-node":"^0.3.0","paytmchecksum":"^1.5.1","pdfkit":"^0.17.1","pdfkit-table":"^0.1.99","plivo":"^4.70.0","prom-client":"^15.1.3","proper-url-join":"^2.1.2","razorpay":"^2.9.8","redis":"^6.2.1","reflect-metadata":"^0.2.2","rxjs":"7.8.2","sberbank-acquiring":"^1.2.2","sharp":"^0.34.3","stripe":"^18.4.0","tslib":"^2.6.1","twilio":"^5.6.1","typeorm":"0.3.26","uuid":"^11.1.0","zone.js":"0.15.1"},"devDependencies":{"@angular-devkit/build-angular":"20.1.4","@angular-devkit/core":"20.1.4","@angular-devkit/schematics":"20.1.4","@angular-eslint/eslint-plugin":"20.1.0","@angular-eslint/eslint-plugin-template":"20.1.0","@angular-eslint/template-parser":"20.1.0","@angular/cli":"~20.1.0","@angular/compiler-cli":"20.1.4","@angular/language-service":"20.1.4","@bartholomej/ngx-translate-extract":"^8.0.2","@graphql-codegen/cli":"^5.0.7","@graphql-codegen/introspection":"^4.0.3","@graphql-codegen/typescript":"^4.1.6","@graphql-codegen/typescript-apollo-angular":"^4.0.1","@graphql-codegen/typescript-operations":"^4.6.1","@monodon/rust":"^2.3.0","@nestjs/cli":"^11.0.10","@nestjs/schematics":"11.0.5","@nestjs/testing":"11.1.3","@ngx-translate/core":"^17.0.0","@ngx-translate/http-loader":"^17.0.0","@nx/eslint":"21.3.10","@nx/eslint-plugin":"21.3.10","@nx/jest":"21.3.10","@nx/js":"21.3.10","@nx/node":"21.3.10","@nx/webpack":"21.3.10","@nxrocks/nx-flutter":"^10.0.1","@schematics/angular":"20.1.4","@semantic-release/changelog":"^6.0.3","@semantic-release/commit-analyzer":"^13.0.1","@semantic-release/git":"^10.0.1","@semantic-release/npm":"^12.0.1","@semantic-release/release-notes-generator":"^14.0.3","@swc-node/register":"1.10.10","@swc/cli":"^0.7.8","@swc/core":"1.13.3","@swc/helpers":"0.5.17","@swc/jest":"0.2.39","@tailwindcss/forms":"^0.5.4","@tailwindcss/typography":"^0.5.9","@testcontainers/mysql":"^11.5.1","@testcontainers/redis":"^11.5.1","@types/busboy":"^1.5.0","@types/cron":"^2.0.1","@types/estree":"1.0.1","@types/google-libphonenumber":"^7.4.30","@types/jest":"^29.5.0","@types/multer":"^1.4.12","@types/node":"^24.0.10","@types/passport-jwt":"^4.0.1","@types/paypal__checkout-server-sdk":"^1.0.5","@types/pdfkit":"^0.17.0","@types/proper-url-join":"^2.1.5","@types/supertest":"^6.0.3","conventional-changelog-conventionalcommits":"^9.0.0","eslint":"^9.28.0","eslint-config-prettier":"10.1.5","eslint-plugin-unused-imports":"^4.1.4","jest":"^29.7.0","jest-environment-jsdom":"^29.7.0","jest-util":"^29.7.0","jsonc-eslint-parser":"^2.1.0","ng-packagr":"20.1.0","nx":"21.3.10","postcss":"^8.4.27","postcss-import":"15.1.0","postcss-preset-env":"9.1.0","postcss-url":"10.1.3","prettier":"^3.5.3","supertest":"^7.1.4","swc-loader":"^0.2.6","tailwindcss":"^3.3.3","testcontainers":"^11.5.1","ts-jest":"29.4.0","ts-node":"10.9.2","tslib":"^2.3.0","typescript":"5.8.3","typescript-eslint":"^8.33.0","webpack-cli":"^5.1.4"},"workspaces":["libs/*","apps/*"],"overrides":{"typescript":"5.8.3","eslint":"^9.28.0","rxjs":"7.8.2","typeorm":{"redis":"^5.8.2"}},"repository":{"type":"git","url":"https://github.com/ridyio/ridy-monorepo.git"},"publishConfig":{"access":"restricted"},"allowScripts":{"cpu-features@0.0.10":true,"core-js@3.43.0":true,"lmdb@3.4.1":true,"msgpackr-extract@3.0.3":true,"nx@21.3.10":true,"protobufjs@7.5.3":true,"sharp@0.34.3":true,"ssh2@1.16.0":true,"unrs-resolver@1.11.1":true,"@apollo/protobufjs@1.2.7":true,"@firebase/util@1.12.1":true,"@nestjs/core@11.1.5":true,"@parcel/watcher@2.6.0":true,"@sentry/cli@2.50.2":true,"@sentry-internal/node-cpu-profiler@2.2.0":true,"@swc/core@1.13.3":true,"fsevents@2.3.3":true,"esbuild@0.25.5":true}}');
 
 /***/ }),
-/* 88 */
+/* 89 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52167,8 +52960,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _feedbacksservice = __webpack_require__(89);
-const _feedbacksresolver = __webpack_require__(90);
+const _feedbacksservice = __webpack_require__(90);
+const _feedbacksresolver = __webpack_require__(91);
 let FeedbacksModule = class FeedbacksModule {
 };
 FeedbacksModule = _ts_decorate._([
@@ -52189,7 +52982,7 @@ FeedbacksModule = _ts_decorate._([
 
 
 /***/ }),
-/* 89 */
+/* 90 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52277,7 +53070,7 @@ FeedbacksService = _ts_decorate._([
 
 
 /***/ }),
-/* 90 */
+/* 91 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52294,8 +53087,8 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
-const _feedbacksservice = __webpack_require__(89);
-const _feedbackssummarydto = __webpack_require__(91);
+const _feedbacksservice = __webpack_require__(90);
+const _feedbackssummarydto = __webpack_require__(92);
 const _common = __webpack_require__(2);
 const _authenticateduser = __webpack_require__(44);
 const _jwtgqlauthguard = __webpack_require__(43);
@@ -52329,7 +53122,7 @@ FeedbacksResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 91 */
+/* 92 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52345,7 +53138,7 @@ Object.defineProperty(exports, "FeedbacksSummaryDTO", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(9);
-const _reviewdto = __webpack_require__(92);
+const _reviewdto = __webpack_require__(93);
 let FeedbacksSummaryDTO = class FeedbacksSummaryDTO {
 };
 _ts_decorate._([
@@ -52384,7 +53177,7 @@ FeedbacksSummaryDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 92 */
+/* 93 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52434,7 +53227,7 @@ ReviewEntity = _ts_decorate._([
 
 
 /***/ }),
-/* 93 */
+/* 94 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52453,12 +53246,12 @@ const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _nestjsquerygraphql = __webpack_require__(16);
 const _jwtgqlauthguard = __webpack_require__(43);
-const _payoutaccountdto = __webpack_require__(94);
+const _payoutaccountdto = __webpack_require__(95);
 const _nestjsquerytypeorm = __webpack_require__(39);
-const _payoutservice = __webpack_require__(98);
-const _payoutresolver = __webpack_require__(99);
-const _walletmodule = __webpack_require__(104);
-const _payoutmethoddto = __webpack_require__(96);
+const _payoutservice = __webpack_require__(99);
+const _payoutresolver = __webpack_require__(100);
+const _walletmodule = __webpack_require__(105);
+const _payoutmethoddto = __webpack_require__(97);
 const _axios = __webpack_require__(18);
 let PayoutModule = class PayoutModule {
 };
@@ -52541,7 +53334,7 @@ PayoutModule = _ts_decorate._([
 
 
 /***/ }),
-/* 94 */
+/* 95 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52558,10 +53351,10 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(9);
 const _nestjsquerygraphql = __webpack_require__(16);
-const _paymentgatewaydto = __webpack_require__(95);
+const _paymentgatewaydto = __webpack_require__(96);
 const _database = __webpack_require__(12);
-const _payoutmethoddto = __webpack_require__(96);
-const _drivertransactiondto = __webpack_require__(97);
+const _payoutmethoddto = __webpack_require__(97);
+const _drivertransactiondto = __webpack_require__(98);
 let PayoutAccountDTO = class PayoutAccountDTO {
 };
 _ts_decorate._([
@@ -52684,7 +53477,7 @@ PayoutAccountDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 95 */
+/* 96 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52761,7 +53554,7 @@ PaymentGatewayDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 96 */
+/* 97 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52835,7 +53628,7 @@ PayoutMethodDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 97 */
+/* 98 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52924,7 +53717,7 @@ DriverTransactionDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 98 */
+/* 99 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53058,7 +53851,7 @@ PayoutService = _ts_decorate._([
 
 
 /***/ }),
-/* 99 */
+/* 100 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53083,16 +53876,16 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
-const _payoutservice = __webpack_require__(98);
-const _payoutaccountdto = __webpack_require__(94);
+const _payoutservice = __webpack_require__(99);
+const _payoutaccountdto = __webpack_require__(95);
 const _common = __webpack_require__(2);
 const _authenticateduser = __webpack_require__(44);
-const _payoutmethoddto = __webpack_require__(96);
-const _topupwalletinput = __webpack_require__(100);
-const _payoutaccountinput = __webpack_require__(101);
-const _getpayoutlinkurlinput = __webpack_require__(102);
+const _payoutmethoddto = __webpack_require__(97);
+const _topupwalletinput = __webpack_require__(101);
+const _payoutaccountinput = __webpack_require__(102);
+const _getpayoutlinkurlinput = __webpack_require__(103);
 const _jwtgqlauthguard = __webpack_require__(43);
-const _updatepayoutmethodinput = __webpack_require__(103);
+const _updatepayoutmethodinput = __webpack_require__(104);
 let PayoutResolver = class PayoutResolver {
     constructor(payoutService, context){
         this.payoutService = payoutService;
@@ -53216,7 +54009,7 @@ const IntentResultToTopUpWalletStatus = (status)=>{
 
 
 /***/ }),
-/* 100 */
+/* 101 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53330,7 +54123,7 @@ TopUpWalletResponse = _ts_decorate._([
 
 
 /***/ }),
-/* 101 */
+/* 102 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53444,7 +54237,7 @@ PayoutAccountInput = _ts_decorate._([
 
 
 /***/ }),
-/* 102 */
+/* 103 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53473,7 +54266,7 @@ GetPayoutLinkUrlInput = _ts_decorate._([
 
 
 /***/ }),
-/* 103 */
+/* 104 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53509,7 +54302,7 @@ UpdatePayoutMethodInput = _ts_decorate._([
 
 
 /***/ }),
-/* 104 */
+/* 105 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53529,12 +54322,12 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _jwtgqlauthguard = __webpack_require__(43);
-const _drivertransactiondto = __webpack_require__(97);
-const _driverwalletdto = __webpack_require__(105);
-const _earningsservice = __webpack_require__(106);
-const _walletresolver = __webpack_require__(108);
+const _drivertransactiondto = __webpack_require__(98);
+const _driverwalletdto = __webpack_require__(106);
+const _earningsservice = __webpack_require__(107);
+const _walletresolver = __webpack_require__(109);
 const _axios = __webpack_require__(18);
-const _walletservice = __webpack_require__(111);
+const _walletservice = __webpack_require__(112);
 let WalletModule = class WalletModule {
 };
 WalletModule = _ts_decorate._([
@@ -53623,7 +54416,7 @@ WalletModule = _ts_decorate._([
 
 
 /***/ }),
-/* 105 */
+/* 106 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53678,7 +54471,7 @@ DriverWalletDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 106 */
+/* 107 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53698,7 +54491,7 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _typeorm1 = __webpack_require__(13);
-const _earningsdto = __webpack_require__(107);
+const _earningsdto = __webpack_require__(108);
 let EarningsService = class EarningsService {
     constructor(requestRepository){
         this.requestRepository = requestRepository;
@@ -53893,7 +54686,7 @@ EarningsService = _ts_decorate._([
 
 
 /***/ }),
-/* 107 */
+/* 108 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54002,7 +54795,7 @@ Datapoint = _ts_decorate._([
 
 
 /***/ }),
-/* 108 */
+/* 109 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54025,15 +54818,15 @@ const _database = __webpack_require__(12);
 const _typeorm1 = __webpack_require__(13);
 const _authenticateduser = __webpack_require__(44);
 const _jwtgqlauthguard = __webpack_require__(43);
-const _earningsdto = __webpack_require__(107);
-const _topupwalletinput = __webpack_require__(100);
-const _earningsservice = __webpack_require__(106);
-const _giftcarddto = __webpack_require__(109);
-const _setup_payment_methoddto = __webpack_require__(110);
+const _earningsdto = __webpack_require__(108);
+const _topupwalletinput = __webpack_require__(101);
+const _earningsservice = __webpack_require__(107);
+const _giftcarddto = __webpack_require__(110);
+const _setup_payment_methoddto = __webpack_require__(111);
 const _rxjs = __webpack_require__(21);
 const _axios = __webpack_require__(18);
-const _walletservice = __webpack_require__(111);
-const _razorpayorderdto = __webpack_require__(112);
+const _walletservice = __webpack_require__(112);
+const _razorpayorderdto = __webpack_require__(113);
 let WalletResolver = class WalletResolver {
     constructor(gatewayRepo, driverRepo, context, earningsService, commonGiftCardService, httpService, cryptoService, walletService, razorpayService, sharedDriverService){
         this.gatewayRepo = gatewayRepo;
@@ -54322,7 +55115,7 @@ WalletResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 109 */
+/* 110 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54363,7 +55156,7 @@ GiftCardDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 110 */
+/* 111 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54393,7 +55186,7 @@ SetupPaymentMethodDto = _ts_decorate._([
 
 
 /***/ }),
-/* 111 */
+/* 112 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54491,7 +55284,7 @@ WalletService = _ts_decorate._([
 
 
 /***/ }),
-/* 112 */
+/* 113 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54531,7 +55324,7 @@ RazorpayOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 113 */
+/* 114 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54548,8 +55341,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _sosresolver = __webpack_require__(114);
-const _sosservice = __webpack_require__(116);
+const _sosresolver = __webpack_require__(115);
+const _sosservice = __webpack_require__(117);
 let SOSModule = class SOSModule {
 };
 SOSModule = _ts_decorate._([
@@ -54569,7 +55362,7 @@ SOSModule = _ts_decorate._([
 
 
 /***/ }),
-/* 114 */
+/* 115 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54589,8 +55382,8 @@ const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(9);
 const _database = __webpack_require__(12);
 const _jwtgqlauthguard = __webpack_require__(43);
-const _sosdto = __webpack_require__(115);
-const _sosservice = __webpack_require__(116);
+const _sosdto = __webpack_require__(116);
+const _sosservice = __webpack_require__(117);
 let SOSResolver = class SOSResolver {
     constructor(sosService){
         this.sosService = sosService;
@@ -54629,7 +55422,7 @@ SOSResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 115 */
+/* 116 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54658,7 +55451,7 @@ SOSDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 116 */
+/* 117 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54729,13 +55522,13 @@ SOSService = _ts_decorate._([
 
 
 /***/ }),
-/* 117 */
+/* 118 */
 /***/ ((module) => {
 
 module.exports = require("@willsoto/nestjs-prometheus");
 
 /***/ }),
-/* 118 */
+/* 119 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54750,8 +55543,8 @@ Object.defineProperty(exports, "NotificationModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _notificationservice = __webpack_require__(119);
-const _notificationresolver = __webpack_require__(120);
+const _notificationservice = __webpack_require__(120);
+const _notificationresolver = __webpack_require__(121);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 let NotificationModule = class NotificationModule {
@@ -54774,7 +55567,7 @@ NotificationModule = _ts_decorate._([
 
 
 /***/ }),
-/* 119 */
+/* 120 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54827,7 +55620,7 @@ NotificationService = _ts_decorate._([
 
 
 /***/ }),
-/* 120 */
+/* 121 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54845,7 +55638,7 @@ const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(9);
-const _notificationservice = __webpack_require__(119);
+const _notificationservice = __webpack_require__(120);
 const _authenticateduser = __webpack_require__(44);
 const _jwtgqlauthguard = __webpack_require__(43);
 let NotificationResolver = class NotificationResolver {
@@ -54883,7 +55676,7 @@ NotificationResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 121 */
+/* 122 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54899,8 +55692,8 @@ Object.defineProperty(exports, "EphemeralMessagesModule", ({
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _ephemeralmessagesservice = __webpack_require__(122);
-const _ephemeralmessagesresolver = __webpack_require__(123);
+const _ephemeralmessagesservice = __webpack_require__(123);
+const _ephemeralmessagesresolver = __webpack_require__(124);
 const _ordermodule = __webpack_require__(51);
 let EphemeralMessagesModule = class EphemeralMessagesModule {
 };
@@ -54919,7 +55712,7 @@ EphemeralMessagesModule = _ts_decorate._([
 
 
 /***/ }),
-/* 122 */
+/* 123 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54973,7 +55766,7 @@ EphemeralMessagesService = _ts_decorate._([
 
 
 /***/ }),
-/* 123 */
+/* 124 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54990,8 +55783,8 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
-const _ephemeralmessagesservice = __webpack_require__(122);
-const _ephemeralmessagedto = __webpack_require__(124);
+const _ephemeralmessagesservice = __webpack_require__(123);
+const _ephemeralmessagedto = __webpack_require__(125);
 const _common = __webpack_require__(2);
 const _authenticateduser = __webpack_require__(44);
 const _jwtgqlauthguard = __webpack_require__(43);
@@ -55039,7 +55832,7 @@ EphemeralMessagesResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 124 */
+/* 125 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55117,7 +55910,7 @@ EphemeralMessageDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 125 */
+/* 126 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55132,8 +55925,8 @@ Object.defineProperty(exports, "SupportModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _supportservice = __webpack_require__(126);
-const _supportresolver = __webpack_require__(127);
+const _supportservice = __webpack_require__(127);
+const _supportresolver = __webpack_require__(128);
 let SupportModule = class SupportModule {
 };
 SupportModule = _ts_decorate._([
@@ -55150,7 +55943,7 @@ SupportModule = _ts_decorate._([
 
 
 /***/ }),
-/* 126 */
+/* 127 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55182,7 +55975,7 @@ SupportService = _ts_decorate._([
 
 
 /***/ }),
-/* 127 */
+/* 128 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55202,7 +55995,7 @@ const _graphql = __webpack_require__(9);
 const _common = __webpack_require__(2);
 const _jwtgqlauthguard = __webpack_require__(43);
 const _authenticateduser = __webpack_require__(44);
-const _supportservice = __webpack_require__(126);
+const _supportservice = __webpack_require__(127);
 let SupportResolver = class SupportResolver {
     constructor(context, supportService){
         this.context = context;
@@ -55234,13 +56027,13 @@ SupportResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 128 */
+/* 129 */
 /***/ ((module) => {
 
 module.exports = require("firebase-admin/app");
 
 /***/ }),
-/* 129 */
+/* 130 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 // Import with `const Sentry = require("@sentry/nestjs");` if you are using CJS
@@ -55251,9 +56044,9 @@ Object.defineProperty(exports, "__esModule", ({
 const _interop_require_wildcard = __webpack_require__(1);
 const _apollo = __webpack_require__(17);
 const _common = __webpack_require__(2);
-const _nestjs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(130));
-const _profilingnode = __webpack_require__(131);
-const _dotenv = __webpack_require__(132);
+const _nestjs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(131));
+const _profilingnode = __webpack_require__(132);
+const _dotenv = __webpack_require__(133);
 (0, _dotenv.config)({
     path: __dirname + '/.env'
 });
@@ -55278,19 +56071,19 @@ _nestjs.init({
 
 
 /***/ }),
-/* 130 */
+/* 131 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/nestjs");
 
 /***/ }),
-/* 131 */
+/* 132 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/profiling-node");
 
 /***/ }),
-/* 132 */
+/* 133 */
 /***/ ((module) => {
 
 module.exports = require("dotenv");
@@ -55377,10 +56170,10 @@ const _common = __webpack_require__(2);
 const _core = __webpack_require__(3);
 const _express = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(4));
 const _driverapimodule = __webpack_require__(5);
-const _app = __webpack_require__(128);
+const _app = __webpack_require__(129);
 const _firebaseadmin = __webpack_require__(22);
 const _database = __webpack_require__(12);
-__webpack_require__(129);
+__webpack_require__(130);
 const _licenseverify = __webpack_require__(15);
 async function bootstrap() {
     await (0, _database.loadSecrets)();
