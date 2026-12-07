@@ -19728,7 +19728,11 @@ DatabaseModule = database_module_ts_decorate([
                                             "" + __dirname + "/migration/*.js"
                                         ],
                                         migrationsRun: false,
-                                        synchronize: configService.get('NODE_ENV') === 'dev' || configService.get('FORCE_SYNC_DB', false) || currentTables[0].count < 10,
+                                        synchronize: configService.get('NODE_ENV') === 'dev' || [
+                                            'true',
+                                            '1',
+                                            'yes'
+                                        ].includes(String(configService.get('FORCE_SYNC_DB', 'false')).trim().toLowerCase()) || currentTables[0].count < 10,
                                         // logging: configService.get('NODE_ENV') === 'dev',
                                         logging: false
                                     };
@@ -48419,9 +48423,15 @@ let OrderResolver = class OrderResolver {
         this.driverRedisService = driverRedisService;
         this.orderRedisService = orderRedisService;
     }
-    async devGetPickupOtp(orderId) {
-        return this.orderService.devGetPickupOtp(Number(orderId));
-    }
+    // @Query(() => String, {
+    //   nullable: true,
+    //   description: 'DEV ONLY - fetch pickup OTP for testing. Remove before production.',
+    // })
+    // async devGetPickupOtp(
+    //   @Args('orderId', { type: () => ID }) orderId: string,
+    // ): Promise<string | null> {
+    //   return this.orderService.devGetPickupOtp(Number(orderId));
+    // }
     async pickupRoute(input) {
         return this.orderService.getPickupRoute(input);
     }
@@ -48536,20 +48546,6 @@ let OrderResolver = class OrderResolver {
         });
     }
 };
-_ts_decorate._([
-    (0, _graphql.Query)(()=>String, {
-        nullable: true,
-        description: 'DEV ONLY - fetch pickup OTP for testing. Remove before production.'
-    }),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        String
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "devGetPickupOtp", null);
 _ts_decorate._([
     (0, _graphql.Query)(()=>_pickuproutedto.PickupRouteDTO, {
         description: 'Real driving distance and time between two points'
@@ -49016,6 +49012,9 @@ let OrderService = class OrderService {
     }
     async arrivedToPickup(input) {
         const order = await this.activeOrderRedisService.getActiveOrder(input.orderId.toString());
+        if (!order || order.driverId !== input.driverId.toString()) {
+            throw new _apollo.ForbiddenError('NOT_YOUR_ORDER');
+        }
         const arrivedAt = new Date();
         await this.activeOrderRedisService.updateOrderStatus(input.orderId.toString(), {
             status: _database.OrderStatus.Arrived,
@@ -49147,14 +49146,12 @@ let OrderService = class OrderService {
             duration: metrics.duration
         };
     }
-    async devGetPickupOtp(orderId) {
-        const orderEntity = await this.orderRepository.findOne({
-            where: {
-                id: orderId
-            }
-        });
-        return orderEntity?.pickupOtp ?? null;
-    }
+    // async devGetPickupOtp(orderId: number): Promise<string | null> {
+    //   const orderEntity = await this.orderRepository.findOne({
+    //     where: { id: orderId },
+    //   });
+    //   return orderEntity?.pickupOtp ?? null;
+    // }
     async verifyPickupOtp(input) {
         const orderEntity = await this.orderRepository.findOne({
             where: {
@@ -49622,6 +49619,7 @@ let OrderService = class OrderService {
         }
         if (status === _database.OrderStatus.DriverCanceled) {
             await this.riderRedisService.createEphemeralMessage(order.riderId, {
+                messageId: `driver-canceled-${order.id}`,
                 type: _database.RiderEphemeralMessageType.DriverCanceled,
                 orderId: parseInt(order.id),
                 serviceImageUrl: order.serviceImageAddress,
@@ -49728,6 +49726,9 @@ let OrderService = class OrderService {
         // 3) Validate fee based on range policy
         if (order.costMin == null || order.costMax == null) {
             throw new _apollo.ForbiddenError(`Fee range not found for order ${input.orderId}. Cannot validate driver-entered fee.`);
+        }
+        if (!Number.isFinite(input.fee) || input.fee < 0) {
+            throw new _apollo.ForbiddenError('Fee must be a valid non-negative amount');
         }
         const isWithinRange = input.fee >= order.costMin && input.fee <= order.costMax;
         switch(dbOrder.service.rangePolicy){
@@ -54872,29 +54873,50 @@ let WalletResolver = class WalletResolver {
         if (rzpOrder.status !== 'paid') {
             throw new Error('ORDER_NOT_PAID');
         }
-        const alreadyCredited = await this.driverRepo.manager.findOne(_database.DriverTransactionEntity, {
-            where: {
-                refrenceNumber: razorpayPaymentId
+        // Only one request at a time may process a given payment (MySQL named lock).
+        // No schema change; works across multiple server instances.
+        const lockName = `rzp_topup:${razorpayPaymentId}`.slice(0, 64);
+        const lockRunner = this.driverRepo.manager.connection.createQueryRunner();
+        await lockRunner.connect();
+        try {
+            const [lockRow] = await lockRunner.query('SELECT GET_LOCK(?, 15) AS locked', [
+                lockName
+            ]);
+            if (Number(lockRow?.locked) !== 1) {
+                throw new Error('PAYMENT_BEING_PROCESSED');
             }
-        });
-        if (alreadyCredited) {
-            return true;
+            try {
+                const alreadyCredited = await this.driverRepo.manager.findOne(_database.DriverTransactionEntity, {
+                    where: {
+                        refrenceNumber: razorpayPaymentId
+                    }
+                });
+                if (alreadyCredited) {
+                    return true;
+                }
+                amount = Number(rzpOrder.amount_paid) / 100;
+                await this.sharedDriverService.rechargeWallet({
+                    status: _database.TransactionStatus.Done,
+                    driverId: this.context.req.user.id,
+                    currency: 'INR',
+                    action: _database.TransactionAction.Recharge,
+                    rechargeType: _database.DriverRechargeTransactionType.InAppPayment,
+                    amount: amount,
+                    requestId: null,
+                    operatorId: null,
+                    paymentGatewayId: null,
+                    refrenceNumber: razorpayPaymentId,
+                    description: 'Razorpay wallet top-up',
+                    giftCardId: null
+                });
+            } finally{
+                await lockRunner.query('SELECT RELEASE_LOCK(?)', [
+                    lockName
+                ]);
+            }
+        } finally{
+            await lockRunner.release();
         }
-        amount = Number(rzpOrder.amount_paid) / 100;
-        await this.sharedDriverService.rechargeWallet({
-            status: _database.TransactionStatus.Done,
-            driverId: this.context.req.user.id,
-            currency: 'INR',
-            action: _database.TransactionAction.Recharge,
-            rechargeType: _database.DriverRechargeTransactionType.InAppPayment,
-            amount: amount,
-            requestId: null,
-            operatorId: null,
-            paymentGatewayId: null,
-            refrenceNumber: razorpayPaymentId,
-            description: 'Razorpay wallet top-up',
-            giftCardId: null
-        });
         return true;
     }
     async getStats(timeFrame) {

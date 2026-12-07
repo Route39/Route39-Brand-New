@@ -31,7 +31,7 @@ import { CustomerEntity } from '@ridy/database';
 import { RiderWalletDTO } from './dto/rider-wallet.dto';
 import { RiderTransactionDTO } from './dto/rider-transaction.dto';
 import { RazorpayService } from '@ridy/database';
-import { SharedOrderService } from '@ridy/database';
+// import { SharedOrderService } from '@ridy/database';
 import { RazorpayOrderDTO } from './dto/razorpay-order.dto';
 
 @UseGuards(GqlAuthGuard)
@@ -47,7 +47,7 @@ export class WalletResolver {
     private httpService: HttpService,
     private walletService: WalletService,
     private razorpayService: RazorpayService,
-    private sharedOrderService: SharedOrderService,
+    // private sharedOrderService: SharedOrderService,
   ) {}
 
   @Mutation(() => TopUpWalletResponse)
@@ -120,28 +120,28 @@ async createRazorpayWalletOrder(
   };
 }
 
-  @Mutation(() => Boolean, { name: 'verifyRazorpayRidePaymentLegacy' })
-  async verifyRazorpayRidePaymentLegacy(
-    @Args('orderId', { type: () => ID }) orderId: number,
-    @Args('razorpayOrderId', { type: () => String }) razorpayOrderId: string,
-    @Args('razorpayPaymentId', { type: () => String }) razorpayPaymentId: string,
-    @Args('razorpaySignature', { type: () => String }) razorpaySignature: string,
-  ): Promise<boolean> {
-    const isValid = this.razorpayService.verifySignature(
-      razorpayOrderId,
-      razorpayPaymentId,
-      razorpaySignature,
-    );
-    if (!isValid) {
-      throw new Error('INVALID_PAYMENT_SIGNATURE');
-    }
-    const activeOrder = await this.orderRedisService.getActiveOrder(
-      orderId.toString(),
-    );
-    const amount = activeOrder?.costEstimateForRider ?? 0;
-    await this.sharedOrderService.finish(orderId, amount, false);
-    return true;
-  }
+  // @Mutation(() => Boolean, { name: 'verifyRazorpayRidePaymentLegacy' })
+  // async verifyRazorpayRidePaymentLegacy(
+  //   @Args('orderId', { type: () => ID }) orderId: number,
+  //   @Args('razorpayOrderId', { type: () => String }) razorpayOrderId: string,
+  //   @Args('razorpayPaymentId', { type: () => String }) razorpayPaymentId: string,
+  //   @Args('razorpaySignature', { type: () => String }) razorpaySignature: string,
+  // ): Promise<boolean> {
+  //   const isValid = this.razorpayService.verifySignature(
+  //     razorpayOrderId,
+  //     razorpayPaymentId,
+  //     razorpaySignature,
+  //   );
+  //   if (!isValid) {
+  //     throw new Error('INVALID_PAYMENT_SIGNATURE');
+  //   }
+  //   const activeOrder = await this.orderRedisService.getActiveOrder(
+  //     orderId.toString(),
+  //   );
+  //   const amount = activeOrder?.costEstimateForRider ?? 0;
+  //   await this.sharedOrderService.finish(orderId, amount, false);
+  //   return true;
+  // }
 
   @Query(() => [PaymentMethodBase])
   async paymentMethods(): Promise<PaymentMethodBase[]> {

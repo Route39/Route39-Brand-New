@@ -1274,11 +1274,19 @@ if (Math.abs(payment.amount - expectedAmount) > 0.01) {
   throw new ForbiddenError('PAYMENT_AMOUNT_MISMATCH');
 }
 
-    await this.paymentRepo.update(payment.id, {
-      status: PaymentStatus.Success,
-      transactionNumber: input.razorpayPaymentId,
-      externalReferenceNumber: input.razorpayOrderId,
-    });
+    // Atomic claim: only the request that flips Processing -> Success may credit the driver.
+    const claim = await this.paymentRepo.update(
+      { id: payment.id, status: PaymentStatus.Processing },
+      {
+        status: PaymentStatus.Success,
+        transactionNumber: input.razorpayPaymentId,
+        externalReferenceNumber: input.razorpayOrderId,
+      },
+    );
+    if (!claim.affected) {
+      // Another request already processed this payment.
+      return TopUpWalletStatus.OK;
+    }
 
     await this.driverService.rechargeWallet({
       action: TransactionAction.Recharge,

@@ -114,28 +114,48 @@ export class WalletResolver {
     if (rzpOrder.status !== 'paid') {
       throw new Error('ORDER_NOT_PAID');
     }
-    const alreadyCredited = await this.driverRepo.manager.findOne(
-      DriverTransactionEntity,
-      { where: { refrenceNumber: razorpayPaymentId } },
-    );
-    if (alreadyCredited) {
-      return true;
+    // Only one request at a time may process a given payment (MySQL named lock).
+    // No schema change; works across multiple server instances.
+    const lockName = `rzp_topup:${razorpayPaymentId}`.slice(0, 64);
+    const lockRunner = this.driverRepo.manager.connection.createQueryRunner();
+    await lockRunner.connect();
+    try {
+      const [lockRow] = await lockRunner.query(
+        'SELECT GET_LOCK(?, 15) AS locked',
+        [lockName],
+      );
+      if (Number(lockRow?.locked) !== 1) {
+        throw new Error('PAYMENT_BEING_PROCESSED');
+      }
+      try {
+        const alreadyCredited = await this.driverRepo.manager.findOne(
+          DriverTransactionEntity,
+          { where: { refrenceNumber: razorpayPaymentId } },
+        );
+        if (alreadyCredited) {
+          return true;
+        }
+        amount = Number(rzpOrder.amount_paid) / 100;
+        await this.sharedDriverService.rechargeWallet({
+          status: TransactionStatus.Done,
+          driverId: this.context.req.user.id,
+          currency: 'INR',
+          action: TransactionAction.Recharge,
+          rechargeType: DriverRechargeTransactionType.InAppPayment,
+          amount: amount,
+          requestId: null,
+          operatorId: null,
+          paymentGatewayId: null,
+          refrenceNumber: razorpayPaymentId,
+          description: 'Razorpay wallet top-up',
+          giftCardId: null,
+        });
+      } finally {
+        await lockRunner.query('SELECT RELEASE_LOCK(?)', [lockName]);
+      }
+    } finally {
+      await lockRunner.release();
     }
-    amount = Number(rzpOrder.amount_paid) / 100;
-    await this.sharedDriverService.rechargeWallet({
-      status: TransactionStatus.Done,
-      driverId: this.context.req.user.id,
-      currency: 'INR',
-      action: TransactionAction.Recharge,
-      rechargeType: DriverRechargeTransactionType.InAppPayment,
-      amount: amount,
-      requestId: null,
-      operatorId: null,
-      paymentGatewayId: null,
-      refrenceNumber: razorpayPaymentId,
-      description: 'Razorpay wallet top-up',
-      giftCardId: null,
-    });
     return true;
   }
 

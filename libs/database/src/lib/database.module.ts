@@ -184,7 +184,11 @@ import { AuthVerificationConfigEntity } from './entities/auth-verification-confi
           migrationsRun: false,
           synchronize:
             configService.get('NODE_ENV') === 'dev' ||
-            configService.get('FORCE_SYNC_DB', false) ||
+            ['true', '1', 'yes'].includes(
+              String(configService.get('FORCE_SYNC_DB', 'false'))
+                .trim()
+                .toLowerCase(),
+            ) ||
             currentTables[0].count < 10,
           // logging: configService.get('NODE_ENV') === 'dev',
           logging: false, // Enable logging by default

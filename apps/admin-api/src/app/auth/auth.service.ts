@@ -70,6 +70,15 @@ export class AuthService {
     let refreshTokenDecoded = this.jwtService.decode(refreshToken, {});
     Logger.log(refreshTokenDecoded, 'authService.refreshTokenDecoded');
     refreshTokenDecoded = refreshTokenDecoded as { id: number };
+    const activeSession = await this.adminService.sessionRepo.findOne({
+      where: {
+        operatorId: (refreshTokenDecoded as { id: number }).id,
+        sessionInfo: { token: refreshToken },
+      },
+    });
+    if (!activeSession) {
+      throw new ForbiddenError('Invalid Credentials');
+    }
     let accessToken = this.jwtService.sign(
       { id: refreshTokenDecoded.id },
       { expiresIn: '15m' },

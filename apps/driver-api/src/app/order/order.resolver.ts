@@ -31,15 +31,15 @@ export class OrderResolver {
     private orderRedisService: RideOfferRedisService,
   ) {}
 
-  @Query(() => String, {
-    nullable: true,
-    description: 'DEV ONLY - fetch pickup OTP for testing. Remove before production.',
-  })
-  async devGetPickupOtp(
-    @Args('orderId', { type: () => ID }) orderId: string,
-  ): Promise<string | null> {
-    return this.orderService.devGetPickupOtp(Number(orderId));
-  }
+  // @Query(() => String, {
+  //   nullable: true,
+  //   description: 'DEV ONLY - fetch pickup OTP for testing. Remove before production.',
+  // })
+  // async devGetPickupOtp(
+  //   @Args('orderId', { type: () => ID }) orderId: string,
+  // ): Promise<string | null> {
+  //   return this.orderService.devGetPickupOtp(Number(orderId));
+  // }
 
   @Query(() => PickupRouteDTO, {
     description: 'Real driving distance and time between two points',

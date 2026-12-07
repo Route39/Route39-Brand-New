@@ -27,9 +27,7 @@ query ActiveOrders {
   }
 }
 
-query DevGetPickupOtp($orderId: ID!) {
-  devGetPickupOtp(orderId: $orderId)
-}
+
 
 mutation UpdateDriverLocation($point: PointInput!) {
   updateDriverLocation(point: $point)

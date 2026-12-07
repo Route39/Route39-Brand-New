@@ -8,6 +8,7 @@ import { UpdatePasswordInput } from './input/update-password.input';
 import { OperatorService } from './operator.service';
 import { UpdateProfileInput } from './input/update-profile.input';
 import { OperatorSessionDTO } from './dto/operator-session.dto';
+import { hashPassword, isHashed, verifyPassword } from './password.util';
 
 @Resolver()
 @UseGuards(JwtAuthGuard)
@@ -27,13 +28,17 @@ export class OperatorResolver {
       throw new ForbiddenError('Action not allowed in demo mode.');
     }
     const operator = await this.service.getById(this.context.req.user.id);
-    if (operator.password != input.oldPassword) {
+    const oldPasswordMatches = isHashed(operator.password)
+      ? verifyPassword(input.oldPassword, operator.password)
+      : operator.password === input.oldPassword;
+    if (!oldPasswordMatches) {
       throw new ForbiddenError("Old password don't match");
     }
-    await this.service.repo.update(operator.id, {
-      password: input.newPassword,
-    });
-    operator.password = input.newPassword;
+    const newHash = hashPassword(input.newPassword);
+    await this.service.repo.update(operator.id, { password: newHash });
+    // Password changed: invalidate every existing login session of this operator.
+    await this.service.sessionRepo.delete({ operatorId: operator.id });
+    operator.password = newHash;
     return operator;
   }
 

@@ -339,6 +339,9 @@ export class OrderService {
     const order = await this.activeOrderRedisService.getActiveOrder(
       input.orderId.toString(),
     );
+    if (!order || order.driverId !== input.driverId.toString()) {
+      throw new ForbiddenError('NOT_YOUR_ORDER');
+    }
     const arrivedAt = new Date();
     await this.activeOrderRedisService.updateOrderStatus(
       input.orderId.toString(),
@@ -491,12 +494,12 @@ export class OrderService {
     return { distance: metrics.distance, duration: metrics.duration };
   }
 
-  async devGetPickupOtp(orderId: number): Promise<string | null> {
-    const orderEntity = await this.orderRepository.findOne({
-      where: { id: orderId },
-    });
-    return orderEntity?.pickupOtp ?? null;
-  }
+  // async devGetPickupOtp(orderId: number): Promise<string | null> {
+  //   const orderEntity = await this.orderRepository.findOne({
+  //     where: { id: orderId },
+  //   });
+  //   return orderEntity?.pickupOtp ?? null;
+  // }
 
   async verifyPickupOtp(input: {
     orderId: number;
@@ -1153,6 +1156,7 @@ export class OrderService {
     }
     if (status === OrderStatus.DriverCanceled) {
       await this.riderRedisService.createEphemeralMessage(order.riderId, {
+        messageId: `driver-canceled-${order.id}`,
         type: RiderEphemeralMessageType.DriverCanceled,
         orderId: parseInt(order.id),
         serviceImageUrl: order!.serviceImageAddress,
@@ -1299,6 +1303,10 @@ export class OrderService {
       throw new ForbiddenError(
         `Fee range not found for order ${input.orderId}. Cannot validate driver-entered fee.`,
       );
+    }
+
+    if (!Number.isFinite(input.fee) || input.fee < 0) {
+      throw new ForbiddenError('Fee must be a valid non-negative amount');
     }
 
     const isWithinRange =

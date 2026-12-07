@@ -1113,8 +1113,7 @@ type Query {
   callMaskingConfig: CallMaskingConfig
   lostPropertyEligibility(orderId: ID!): LostPropertyEligibility!
 
-  """DEV ONLY - fetch pickup OTP for testing. Remove before production."""
-  devGetPickupOtp(orderId: ID!): String
+
   activeOrders: [ActiveOrder!]!
 
   """Get all ride offers for the driver"""

@@ -19751,7 +19751,11 @@ DatabaseModule = database_module_ts_decorate([
                                             "" + __dirname + "/migration/*.js"
                                         ],
                                         migrationsRun: false,
-                                        synchronize: configService.get('NODE_ENV') === 'dev' || configService.get('FORCE_SYNC_DB', false) || currentTables[0].count < 10,
+                                        synchronize: configService.get('NODE_ENV') === 'dev' || [
+                                            'true',
+                                            '1',
+                                            'yes'
+                                        ].includes(String(configService.get('FORCE_SYNC_DB', 'false')).trim().toLowerCase()) || currentTables[0].count < 10,
                                         // logging: configService.get('NODE_ENV') === 'dev',
                                         logging: false
                                     };
@@ -51062,11 +51066,19 @@ let RiderOrderService = class RiderOrderService {
             });
             throw new _apollo.ForbiddenError('PAYMENT_AMOUNT_MISMATCH');
         }
-        await this.paymentRepo.update(payment.id, {
+        // Atomic claim: only the request that flips Processing -> Success may credit the driver.
+        const claim = await this.paymentRepo.update({
+            id: payment.id,
+            status: _database.PaymentStatus.Processing
+        }, {
             status: _database.PaymentStatus.Success,
             transactionNumber: input.razorpayPaymentId,
             externalReferenceNumber: input.razorpayOrderId
         });
+        if (!claim.affected) {
+            // Another request already processed this payment.
+            return _topupwalletinput.TopUpWalletStatus.OK;
+        }
         await this.driverService.rechargeWallet({
             action: _database.TransactionAction.Recharge,
             rechargeType: _database.DriverRechargeTransactionType.OrderFee,
@@ -53404,7 +53416,7 @@ const _riderwalletdto = __webpack_require__(102);
 const _ridertransactiondto = __webpack_require__(103);
 const _razorpayorderdto = __webpack_require__(104);
 let WalletResolver = class WalletResolver {
-    constructor(customerRepo, orderRedisService, cryptoService, commongGiftCardService, context, httpService, walletService, razorpayService, sharedOrderService){
+    constructor(customerRepo, orderRedisService, cryptoService, commongGiftCardService, context, httpService, walletService, razorpayService){
         this.customerRepo = customerRepo;
         this.orderRedisService = orderRedisService;
         this.cryptoService = cryptoService;
@@ -53413,7 +53425,6 @@ let WalletResolver = class WalletResolver {
         this.httpService = httpService;
         this.walletService = walletService;
         this.razorpayService = razorpayService;
-        this.sharedOrderService = sharedOrderService;
     }
     async topUpWallet(input, shouldPreauth) {
         let shouldPreauthValue = shouldPreauth ?? false;
@@ -53461,16 +53472,28 @@ let WalletResolver = class WalletResolver {
             keyId: process.env.RAZORPAY_KEY_ID
         };
     }
-    async verifyRazorpayRidePaymentLegacy(orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature) {
-        const isValid = this.razorpayService.verifySignature(razorpayOrderId, razorpayPaymentId, razorpaySignature);
-        if (!isValid) {
-            throw new Error('INVALID_PAYMENT_SIGNATURE');
-        }
-        const activeOrder = await this.orderRedisService.getActiveOrder(orderId.toString());
-        const amount = activeOrder?.costEstimateForRider ?? 0;
-        await this.sharedOrderService.finish(orderId, amount, false);
-        return true;
-    }
+    // @Mutation(() => Boolean, { name: 'verifyRazorpayRidePaymentLegacy' })
+    // async verifyRazorpayRidePaymentLegacy(
+    //   @Args('orderId', { type: () => ID }) orderId: number,
+    //   @Args('razorpayOrderId', { type: () => String }) razorpayOrderId: string,
+    //   @Args('razorpayPaymentId', { type: () => String }) razorpayPaymentId: string,
+    //   @Args('razorpaySignature', { type: () => String }) razorpaySignature: string,
+    // ): Promise<boolean> {
+    //   const isValid = this.razorpayService.verifySignature(
+    //     razorpayOrderId,
+    //     razorpayPaymentId,
+    //     razorpaySignature,
+    //   );
+    //   if (!isValid) {
+    //     throw new Error('INVALID_PAYMENT_SIGNATURE');
+    //   }
+    //   const activeOrder = await this.orderRedisService.getActiveOrder(
+    //     orderId.toString(),
+    //   );
+    //   const amount = activeOrder?.costEstimateForRider ?? 0;
+    //   await this.sharedOrderService.finish(orderId, amount, false);
+    //   return true;
+    // }
     async paymentMethods() {
         const savedMethods = await this.walletService.getPaymentMethodsForClient({
             userId: this.context.req.user.id
@@ -53562,31 +53585,6 @@ _ts_decorate._([
     _ts_metadata._("design:returntype", Promise)
 ], WalletResolver.prototype, "createRazorpayWalletOrder", null);
 _ts_decorate._([
-    (0, _graphql.Mutation)(()=>Boolean, {
-        name: 'verifyRazorpayRidePaymentLegacy'
-    }),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_param._(1, (0, _graphql.Args)('razorpayOrderId', {
-        type: ()=>String
-    })),
-    _ts_param._(2, (0, _graphql.Args)('razorpayPaymentId', {
-        type: ()=>String
-    })),
-    _ts_param._(3, (0, _graphql.Args)('razorpaySignature', {
-        type: ()=>String
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        String,
-        String,
-        String
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], WalletResolver.prototype, "verifyRazorpayRidePaymentLegacy", null);
-_ts_decorate._([
     (0, _graphql.Query)(()=>[
             _database.PaymentMethodBase
         ]),
@@ -53670,8 +53668,7 @@ WalletResolver = _ts_decorate._([
         typeof _authenticateduser.UserContext === "undefined" ? Object : _authenticateduser.UserContext,
         typeof _axios.HttpService === "undefined" ? Object : _axios.HttpService,
         typeof _walletservice.WalletService === "undefined" ? Object : _walletservice.WalletService,
-        typeof _database.RazorpayService === "undefined" ? Object : _database.RazorpayService,
-        typeof _database.SharedOrderService === "undefined" ? Object : _database.SharedOrderService
+        typeof _database.RazorpayService === "undefined" ? Object : _database.RazorpayService
     ])
 ], WalletResolver);
 

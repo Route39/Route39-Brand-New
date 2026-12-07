@@ -16,6 +16,7 @@ import { DeleteResult, Repository } from 'typeorm';
 import { OperatorSessionEntity } from '@ridy/database';
 import { UpdateProfileInput } from './input/update-profile.input';
 import { ConfigService } from 'license-verify';
+import { hashPassword, isHashed, verifyPassword } from './password.util';
 
 @Injectable()
 export class OperatorService {
@@ -34,13 +35,20 @@ export class OperatorService {
     password: string,
   ): Promise<OperatorEntity | null> {
     const operator = await this.repo.findOneBy({ userName });
-    if (operator && operator.password !== password) {
-      if (userName === 'admin' && password === 'admin') {
-        await this.repo.update({ id: operator.id }, { password: 'admin' });
-        return operator;
-      }
+    if (!operator) return null;
+
+    // Already hashed: normal check.
+    if (isHashed(operator.password)) {
+      return verifyPassword(password, operator.password) ? operator : null;
     }
-    return this.repo.findOneBy({ userName, password });
+
+    // Legacy plain-text password (e.g. default admin/admin on existing live DB):
+    // accept it only if it matches, then upgrade it to a hash right away.
+    if (operator.password !== password) return null;
+    const hashed = hashPassword(password);
+    await this.repo.update({ id: operator.id }, { password: hashed });
+    operator.password = hashed;
+    return operator;
   }
 
   async createSession(
@@ -105,7 +113,7 @@ export class OperatorService {
 
     const operator = this.repo.create({
       userName: 'admin',
-      password: 'admin',
+      password: hashPassword('admin'),
 
       roleId: role.id,
     });

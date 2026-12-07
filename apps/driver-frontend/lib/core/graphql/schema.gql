@@ -1154,9 +1154,6 @@ type Query {
   callMaskingConfig: CallMaskingConfig
   lostPropertyEligibility(orderId: ID!): LostPropertyEligibility!
 
-  """DEV ONLY - fetch pickup OTP for testing. Remove before production."""
-  devGetPickupOtp(orderId: ID!): String
-
   """Real driving distance and time between two points"""
   pickupRoute(input: PickupRouteInput!): PickupRouteDTO!
   activeOrders: [ActiveOrder!]!
