@@ -24,83 +24,104 @@ export class DriverSelectionService {
   async getRankedDrivers(input: {
     orderId: number;
     config: DispatchConfig;
+    radiusStep?: number;
   }): Promise<number[]> {
-    const { orderId, config } = input;
-    this.logger.debug(`Getting ranked drivers for order ${orderId}`);
+    const { orderId, config, radiusStep = 0 } = input;
+    this.logger.debug(`Getting ranked drivers for order ${orderId} (radiusStep=${radiusStep})`);
 
     const existingCandidates =
-      await this.rideOfferRedisService.getOrderCandidates(input.orderId);
+      await this.rideOfferRedisService.getOrderCandidates(orderId.toString());
     const orderMetadata = await this.orderRedisService.getRideOfferMetadata(
-      input.orderId,
+      orderId.toString(),
     );
 
-    if (existingCandidates.length > 0) {
+    if (existingCandidates.length > 0 && radiusStep === 0) {
       this.logger.debug(
         `Found ${existingCandidates.length} existing candidates for order ${orderId}`,
       );
-      return existingCandidates.map((driver) => driver.driverId);
+      return existingCandidates.map((driver) => Number(driver.driverId));
     }
-    this.logger.debug(orderMetadata);
+
+    if (!orderMetadata) {
+      this.logger.warn(`Order metadata not found for order ${orderId}`);
+      return existingCandidates.map((driver) => Number(driver.driverId));
+    }
 
     // Per-service "Notification radius" (admin panel -> Services). When it is
     // empty, fall back to the dispatch config's maxSearchRadiusMeters.
     const service = await this.serviceService.getWithId(
-      Number(orderMetadata!.serviceId),
+      Number(orderMetadata.serviceId),
     );
-    const searchRadiusMeters =
+    const baseSearchRadius =
       service?.notificationRadius && service.notificationRadius > 0
         ? service.notificationRadius
         : config.maxSearchRadiusMeters;
 
-    let drivers = await this.driverRedisService.getSuitableDriversForOrder({
-      point: orderMetadata!.pickupLocation,
-      distance: searchRadiusMeters,
-      serviceId: orderMetadata!.serviceId,
+    const extraMeters =
+      radiusStep > 0 && config.radiusExpansion?.enabled
+        ? radiusStep * (config.radiusExpansion.stepMeters ?? 0)
+        : 0;
+    const effectiveRadius = baseSearchRadius + extraMeters;
+
+    const rawDrivers = await this.driverRedisService.getSuitableDriversForOrder({
+      point: orderMetadata.pickupLocation,
+      distance: effectiveRadius,
+      serviceId: Number(orderMetadata.serviceId),
       maxCount: 30,
     });
     this.logger.debug(
-      `Found ${drivers.length} drivers within ${searchRadiusMeters}m for order ${orderId}`,
+      `Found ${rawDrivers.length} drivers within ${effectiveRadius}m for order ${orderId}`,
     );
 
-    const scoredDrivers = this.applyScoring(
-      orderMetadata!.pickupLocation,
-      drivers,
+    const existingIds = new Set(existingCandidates.map((c) => String(c.driverId)));
+    const newDrivers = rawDrivers.filter((d) => !existingIds.has(String(d.id)));
+
+    let scoredDrivers = this.applyScoring(
+      orderMetadata.pickupLocation,
+      newDrivers,
       config.scoring,
     );
     this.logger.debug(
-      `Scored ${scoredDrivers.length} drivers for order ${orderId}`,
+      `Scored ${scoredDrivers.length} new drivers for order ${orderId}`,
     );
 
     if (config.radiusExpansion?.enabled) {
-      drivers = this.applyRadiusExpansion(
+      scoredDrivers = this.applyRadiusExpansion(
         scoredDrivers,
         config.radiusExpansion,
+        effectiveRadius,
+        orderMetadata.pickupLocation,
       );
       this.logger.debug(
-        `Applied radius expansion, ${drivers.length} drivers remaining for order ${orderId}`,
+        `Applied radius expansion (${effectiveRadius}m), ${scoredDrivers.length} drivers remaining for order ${orderId}`,
       );
     }
 
-    await this.rideOfferRedisService.addOrderCandidates(
-      orderId,
-      scoredDrivers.map((d) => {
-        const distance = calculateHaversineDistance(
-          orderMetadata!.pickupLocation,
-          d.location,
-        );
-        return {
-          driverId: d.id,
-          distance: distance,
-          rejectedAt: undefined,
-          score: d.score,
-        };
-      }),
-    );
-    this.logger.debug(
-      `Added ${scoredDrivers.length} order candidates for order ${orderId}`,
-    );
+    const newCandidates = scoredDrivers.map((d) => {
+      const distance = calculateHaversineDistance(
+        orderMetadata.pickupLocation,
+        d.location,
+      );
+      return {
+        driverId: String(d.id),
+        distance,
+        rejectedAt: undefined,
+        score: d.score,
+      };
+    });
 
-    return scoredDrivers.map((d) => d.id);
+    const mergedCandidates = [...existingCandidates, ...newCandidates];
+    if (newCandidates.length > 0) {
+      await this.rideOfferRedisService.addOrderCandidates(
+        orderId.toString(),
+        mergedCandidates,
+      );
+      this.logger.debug(
+        `Added ${newCandidates.length} new order candidates for order ${orderId}`,
+      );
+    }
+
+    return mergedCandidates.map((d) => Number(d.driverId));
   }
 
   private applyScoring(
@@ -159,9 +180,16 @@ export class DriverSelectionService {
 
   private applyRadiusExpansion(
     drivers: (DriverRedisSnapshot & { score: number })[],
-    radius: RadiusExpansionConfig,
+    _radius: RadiusExpansionConfig,
+    effectiveRadiusMeters: number,
+    pickupLocation: Point,
   ): (DriverRedisSnapshot & { score: number })[] {
-    // implement H3 filtering or simple distance filter here if needed
-    return drivers; // placeholder
+    return drivers
+      .filter(
+        (d) =>
+          calculateHaversineDistance(d.location, pickupLocation) <=
+          effectiveRadiusMeters,
+      )
+      .sort((a, b) => b.score - a.score);
   }
 }

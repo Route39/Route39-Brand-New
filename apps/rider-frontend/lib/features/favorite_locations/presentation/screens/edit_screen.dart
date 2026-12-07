@@ -167,7 +167,10 @@ class _EditFavoriteLocationScreenState extends State<EditFavoriteLocationScreen>
                           const SizedBox(height: 16),
                           AppPhoneNumberTextField(
                             showCountryPicker: false, // locked to India (+91)
-                            initalValue: (CountryCode.parseByIso('IN')!, null),
+                            initalValue: (
+                              CountryCode.parseByIso('IN')!,
+                              widget.entity.phoneNumber?.number,
+                            ),
                             validator: (value) =>
                                 (value?.$2?.isEmpty ?? true) ? context.translate.fieldIsRequired : null,
                             onChanged: editBloc.updateAddressPhone,

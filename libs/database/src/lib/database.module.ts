@@ -207,6 +207,11 @@ export class DatabaseModule implements OnModuleInit {
   constructor(private dataSource: DataSource) {}
 
   async onModuleInit() {
+    if (process.env.RUN_MIGRATIONS === 'false') {
+      this.logger.log('Skipping migrations (RUN_MIGRATIONS=false)');
+      return;
+    }
+
     this.logger.log('Running database migrations...');
 
     // Run migrations on the injected DataSource

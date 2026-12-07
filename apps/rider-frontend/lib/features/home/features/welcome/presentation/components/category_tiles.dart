@@ -17,7 +17,6 @@ class _CategoryTilesState extends State<CategoryTiles> {
   static List<Query$ServiceCategories$serviceCategories>? _cache;
   List<Query$ServiceCategories$serviceCategories> _items = _cache ?? [];
   bool _loading = _cache == null;
-  bool _inBangalore = false;
   String? _lastLocKey;
 
   List<double>? _riderLatLng(dynamic state) {
@@ -39,33 +38,9 @@ class _CategoryTilesState extends State<CategoryTiles> {
     super.dispose();
   }
 
-  bool _isEv(Query$ServiceCategories$serviceCategories c) {
-    final n = c.name.toLowerCase();
-    return RegExp(r'\bev\b').hasMatch(n) && !n.contains('auto') && !_isCargo(c);
-  }
-
-  bool _computeBangalore(dynamic state) {
-    try {
-      final place = (state.waypoints as List).firstOrNull ?? state.currentLocationResponse.data;
-      if (place == null) return false;
-      final addr = (place.address ?? '').toString().toLowerCase();
-      if (addr.contains('bangalore') || addr.contains('bengaluru') || addr.contains('bengalooru')) return true;
-      final lat = place.latLng.latitude as double;
-      final lng = place.latLng.longitude as double;
-      return lat >= 12.8 && lat <= 13.2 && lng >= 77.4 && lng <= 77.8;
-    } catch (_) {
-      return false;
-    }
-  }
-
   void _updateCity(dynamic state) {
     final key = _locKey(_riderLatLng(state));
     if (_lastLocKey != null && key != _lastLocKey) _load();
-    final b = _computeBangalore(state);
-    if (b == _inBangalore) return;
-    _inBangalore = b;
-    if (mounted) setState(() {});
-    _enforce();
   }
 
   void _enforce() {

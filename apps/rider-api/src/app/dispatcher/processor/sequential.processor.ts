@@ -19,20 +19,50 @@ export class SequentialConsumer extends WorkerHost {
   }
 
   async process(job: Job<SequentialDispatchJobData, any, string>) {
-    const { orderId, config, retryCount, currentCandidateIndex } = job.data;
+    const { orderId, config, retryCount, currentCandidateIndex, radiusStep = 0 } = job.data;
 
     this.logger.debug(
-      `Processing sequential dispatch job for order ${orderId}, retry count: ${retryCount}`,
+      `Processing sequential dispatch job for order ${orderId}, retry count: ${retryCount}, radiusStep: ${radiusStep}`,
     );
 
     const rankedDriverIds = await this.driverSelectionService.getRankedDrivers({
       orderId,
       config,
+      radiusStep,
     });
 
     this.logger.debug(
       `Found ${rankedDriverIds.length} drivers for order ${orderId}`,
     );
+
+    if (
+      rankedDriverIds.length === 0 ||
+      currentCandidateIndex >= rankedDriverIds.length
+    ) {
+      if (
+        config.radiusExpansion?.enabled &&
+        radiusStep < (config.radiusExpansion.maxSteps ?? 0)
+      ) {
+        const nextStep = radiusStep + 1;
+        const delayMs = (config.radiusExpansion.intervalSeconds ?? 10) * 1000;
+        this.logger.debug(
+          `No candidate at index ${currentCandidateIndex} for order ${orderId}; scheduling radius expansion step ${nextStep} in ${delayMs}ms`,
+        );
+        await this.sequentialDispatchQueue.add(
+          'dispatch',
+          {
+            orderId,
+            config,
+            currentCandidateIndex: rankedDriverIds.length,
+            retryCount,
+            radiusStep: nextStep,
+          },
+          { delay: delayMs },
+        );
+      }
+      return;
+    }
+
     const driver = await this.driverRedisService.getOnlineDriverMetaData(
       rankedDriverIds[currentCandidateIndex].toString(),
     );
@@ -49,6 +79,7 @@ export class SequentialConsumer extends WorkerHost {
         currentCandidateIndex: isLastDriverInList
           ? 0
           : currentCandidateIndex + 1,
+        radiusStep,
       });
       return;
     }
@@ -81,6 +112,7 @@ export class SequentialConsumer extends WorkerHost {
           currentCandidateIndex: isLastDriverInList
             ? 0
             : currentCandidateIndex + 1,
+          radiusStep,
         },
         { delay },
       );
@@ -99,4 +131,5 @@ export interface SequentialDispatchJobData {
   config: DispatchConfig;
   retryCount: number;
   currentCandidateIndex: number;
+  radiusStep?: number;
 }

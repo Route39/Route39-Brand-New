@@ -1,8 +1,12 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:generic_map/interfaces/place.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
-/// Opens Google Maps turn-by-turn navigation to [place], then returns.
+/// Opens turn-by-turn navigation to [place] (Google Maps, with Apple Maps
+/// fallback on iOS), then returns.
 /// (In-app Navigation SDK removed: it clashes with google_maps_flutter on iOS.)
 class TurnByTurnNavigationScreen extends StatefulWidget {
   static bool isOpen = false;
@@ -22,9 +26,24 @@ class _TurnByTurnNavigationScreenState extends State<TurnByTurnNavigationScreen>
 
   Future<void> _open() async {
     final ll = widget.place.latLng;
-    final url = 'https://www.google.com/maps/dir/?api=1&destination=${ll.latitude},${ll.longitude}&travelmode=driving&dir_action=navigate';
+    final googleWebUrl =
+        'https://www.google.com/maps/dir/?api=1&destination=${ll.latitude},${ll.longitude}&travelmode=driving&dir_action=navigate';
     try {
-      await launchUrlString(url, mode: LaunchMode.externalApplication);
+      if (!kIsWeb && Platform.isIOS) {
+        final googleAppUrl =
+            'comgooglemaps://?daddr=${ll.latitude},${ll.longitude}&directionsmode=driving';
+        final appleMapsUrl =
+            'https://maps.apple.com/?daddr=${ll.latitude},${ll.longitude}&dirflg=d';
+        if (await canLaunchUrlString(googleAppUrl)) {
+          await launchUrlString(googleAppUrl, mode: LaunchMode.externalApplication);
+        } else if (await canLaunchUrlString(appleMapsUrl)) {
+          await launchUrlString(appleMapsUrl, mode: LaunchMode.externalApplication);
+        } else {
+          await launchUrlString(googleWebUrl, mode: LaunchMode.externalApplication);
+        }
+      } else {
+        await launchUrlString(googleWebUrl, mode: LaunchMode.externalApplication);
+      }
     } catch (_) {}
     if (mounted) Navigator.of(context).pop();
   }

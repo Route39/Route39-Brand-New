@@ -4,7 +4,16 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
+
+Future<File> _pendingOfferFile() async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    return File('${dir.path}/r39_pending_offer.json');
+  } catch (_) {
+    return File('/data/data/com.route39.pilot/files/r39_pending_offer.json');
+  }
+}
 
 /// Shows the top-half "new ride request" overlay while the driver app is
 /// backgrounded or fully closed.
@@ -18,6 +27,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// sound already take over - so simply being called from the background
 /// handler already satisfies "driver is online but outside the app".
 Future<void> showRideOfferOverlay(Map<String, dynamic> data) async {
+  if (!Platform.isAndroid) return;
+
   final hasOverlayPermission = await FlutterOverlayWindow.isPermissionGranted();
   print("R39_OVERLAY_PERMISSION $hasOverlayPermission");
   if (!hasOverlayPermission) {
@@ -51,10 +62,9 @@ Future<void> showRideOfferOverlay(Map<String, dynamic> data) async {
     await FlutterOverlayWindow.shareData(jsonEncode({"type": "none"}));
     await Future.delayed(const Duration(milliseconds: 50));
     await FlutterOverlayWindow.closeOverlay();
-    for (var i = 0; i < 15 && await FlutterOverlayWindow.isActive(); i++) {
-      await Future.delayed(const Duration(milliseconds: 200));
+    for (var i = 0; i < 10 && await FlutterOverlayWindow.isActive(); i++) {
+      await Future.delayed(const Duration(milliseconds: 100));
     }
-    await Future.delayed(const Duration(milliseconds: 500));
     print("R39_BUBBLE_CLOSED");
   }
   print("R39_OVERLAY_SHOWING");
@@ -67,7 +77,9 @@ Future<void> showRideOfferOverlay(Map<String, dynamic> data) async {
     enableDrag: false,
     overlayTitle: 'New ride request',
   );
-  await Future.delayed(const Duration(milliseconds: 800));
+  for (var i = 0; i < 5 && !await FlutterOverlayWindow.isActive(); i++) {
+    await Future.delayed(const Duration(milliseconds: 150));
+  }
   if (!await FlutterOverlayWindow.isActive()) {
     print("R39_OVERLAY_RETRY");
     await FlutterOverlayWindow.showOverlay(
@@ -116,14 +128,15 @@ Future<void> showRideOfferOverlay(Map<String, dynamic> data) async {
     'gqlUrl': '',
   };
   try {
-    final f = File('/data/data/com.route39.pilot/files/r39_pending_offer.json');
+    final f = await _pendingOfferFile();
     await f.parent.create(recursive: true);
     await f.writeAsString(jsonEncode({...payload, 'ts': DateTime.now().millisecondsSinceEpoch}), flush: true);
     print("R39_PENDING_SAVED");
   } catch (e) { print("R39_PENDING_SAVE_ERR $e"); }
-  // The overlay engine needs a moment to start listening - retry a few times.
-  for (var i = 0; i < 4; i++) {
-    await Future.delayed(const Duration(milliseconds: 700));
+  // Send immediately and retry briefly while the overlay isolate listener settles.
+  await FlutterOverlayWindow.shareData(jsonEncode(payload));
+  for (var i = 0; i < 2; i++) {
+    await Future.delayed(const Duration(milliseconds: 350));
     await FlutterOverlayWindow.shareData(jsonEncode(payload));
     print("R39_OVERLAY_DATA_SENT $i");
   }

@@ -648,6 +648,7 @@ __webpack_require__.d(__webpack_exports__, {
   WeekdayScheduleDTO: () => (/* reexport */ WeekdayScheduleDTO),
   ZonePriceCategoryEntity: () => (/* reexport */ ZonePriceCategoryEntity),
   ZonePriceEntity: () => (/* reexport */ ZonePriceEntity),
+  applyHttpHardening: () => (/* reexport */ applyHttpHardening),
   detectCity: () => (/* reexport */ detectCity),
   entities: () => (/* reexport */ entities),
   generateDriverCode: () => (/* reexport */ generateDriverCode),
@@ -19595,6 +19596,12 @@ var DatabaseModule = /*#__PURE__*/ function() {
             return _ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
+                        if (process.env.RUN_MIGRATIONS === 'false') {
+                            this.logger.log('Skipping migrations (RUN_MIGRATIONS=false)');
+                            return [
+                                2
+                            ];
+                        }
                         this.logger.log('Running database migrations...');
                         return [
                             4,
@@ -22219,45 +22226,41 @@ var DriverRedisService = /*#__PURE__*/ function() {
     var _proto = DriverRedisService.prototype;
     _proto.updateH3Clusters = function updateH3Clusters(driverId, point) {
         return driver_redis_service_async_to_generator(function() {
-            var pipe, member, _iterator, _step, res, h3Index, h3Key, old;
+            var member, updates, oldValues, pipe, i, _updates_i, res, h3Index, h3Key, old;
             return driver_redis_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
-                        pipe = this.redisClient.multi();
                         member = String(driverId);
-                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
-                        _state.label = 1;
-                    case 1:
-                        if (!!(_step = _iterator()).done) return [
-                            3,
-                            4
-                        ];
-                        res = _step.value;
-                        h3Index = (0,external_h3_js_namespaceObject.latLngToCell)(point.lat, point.lng, res);
-                        h3Key = "driver:h3:" + res + ":" + driverId;
+                        updates = SUPPORTED_H3_RESOLUTIONS.map(function(res) {
+                            return {
+                                res: res,
+                                h3Index: (0,external_h3_js_namespaceObject.latLngToCell)(point.lat, point.lng, res),
+                                h3Key: "driver:h3:" + res + ":" + driverId
+                            };
+                        });
                         return [
                             4,
-                            this.redisClient.get(h3Key)
+                            this.redisClient.mGet(updates.map(function(u) {
+                                return u.h3Key;
+                            }))
                         ];
-                    case 2:
-                        old = _state.sent();
-                        if (old && old !== h3Index) {
-                            pipe.sRem("h3:cluster:" + res + ":" + old, member);
+                    case 1:
+                        oldValues = _state.sent();
+                        pipe = this.redisClient.multi();
+                        for(i = 0; i < updates.length; i++){
+                            _updates_i = updates[i], res = _updates_i.res, h3Index = _updates_i.h3Index, h3Key = _updates_i.h3Key;
+                            old = oldValues[i];
+                            if (old && old !== h3Index) {
+                                pipe.sRem("h3:cluster:" + res + ":" + old, member);
+                            }
+                            pipe.set(h3Key, h3Index);
+                            pipe.sAdd("h3:cluster:" + res + ":" + h3Index, member);
                         }
-                        pipe.set(h3Key, h3Index);
-                        pipe.sAdd("h3:cluster:" + res + ":" + h3Index, member);
-                        _state.label = 3;
-                    case 3:
-                        return [
-                            3,
-                            1
-                        ];
-                    case 4:
                         return [
                             4,
                             pipe.exec()
                         ];
-                    case 5:
+                    case 2:
                         _state.sent();
                         return [
                             2
@@ -22440,12 +22443,12 @@ var DriverRedisService = /*#__PURE__*/ function() {
                         driverMetadata = _state.sent();
                         if (!driverMetadata) return [
                             3,
-                            5
+                            6
                         ];
                         distance = Math.sqrt(Math.pow(driverMetadata.location.lat - point.lat, 2) + Math.pow(driverMetadata.location.lng - point.lng, 2));
                         if (!(distance < 0.0001)) return [
                             3,
-                            2
+                            3
                         ];
                         // ~11 meters, skip
                         pipeline1 = this.redisClient.multi();
@@ -22454,18 +22457,23 @@ var DriverRedisService = /*#__PURE__*/ function() {
                             value: driverId.toString(),
                             score: Date.now()
                         });
-                        pipeline1.exec();
+                        return [
+                            4,
+                            pipeline1.exec()
+                        ];
+                    case 2:
+                        _state.sent();
                         driverMetadata.locationTime = new Date();
                         return [
                             2,
                             driverMetadata
                         ];
-                    case 2:
+                    case 3:
                         return [
                             4,
                             this.updateH3Clusters(driverId, point)
                         ];
-                    case 3:
+                    case 4:
                         _state.sent();
                         pipeline = this.redisClient.multi();
                         key = "driver:" + driverId;
@@ -22482,13 +22490,13 @@ var DriverRedisService = /*#__PURE__*/ function() {
                             4,
                             pipeline.exec()
                         ];
-                    case 4:
+                    case 5:
                         _state.sent();
                         return [
                             2,
                             this.getOnlineDriverMetaData(driverId)
                         ];
-                    case 5:
+                    case 6:
                         common_.Logger.warn("Driver " + driverId + " location update skipped because makeOnline was not called first: " + JSON.stringify(point));
                         return [
                             2,
@@ -22663,7 +22671,7 @@ var DriverRedisService = /*#__PURE__*/ function() {
     };
     _proto.getDriverLocationsInBounds = function getDriverLocationsInBounds(bounds) {
         return driver_redis_service_async_to_generator(function() {
-            var resolution, polygon, h3IndexesInView, clusters, singles, _iterator, _step, h3Index, driverIds, _cellToLatLng, lat, lng, i, onlineDriver, totalCount, result;
+            var resolution, polygon, h3IndexesInView, clusters, singles, clusterPipe, _iterator, _step, h3Index, clusterResults, singleDriverIds, seenDriverIds, idx, h3Index1, _clusterResults_idx, driverIds, _cellToLatLng, lat, lng, _iterator1, _step1, id, key, driverPipe, _iterator2, _step2, id1, driverResults, i, raw, onlineDriver, _onlineDriver_activeOrderIds, totalCount, result;
             return driver_redis_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
@@ -22694,60 +22702,84 @@ var DriverRedisService = /*#__PURE__*/ function() {
                         h3IndexesInView = (0,external_h3_js_namespaceObject.polygonToCells)(polygon, resolution);
                         clusters = [];
                         singles = [];
-                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(h3IndexesInView);
-                        _state.label = 1;
-                    case 1:
-                        if (!!(_step = _iterator()).done) return [
-                            3,
-                            8
-                        ];
-                        h3Index = _step.value;
+                        if (h3IndexesInView.length === 0) {
+                            return [
+                                2,
+                                {
+                                    clusters: clusters,
+                                    singles: singles,
+                                    h3IndexesInView: h3IndexesInView,
+                                    totalCount: 0,
+                                    h3Resolution: resolution
+                                }
+                            ];
+                        }
+                        clusterPipe = this.redisClient.multi();
+                        for(_iterator = driver_redis_service_create_for_of_iterator_helper_loose(h3IndexesInView); !(_step = _iterator()).done;){
+                            h3Index = _step.value;
+                            clusterPipe.sMembers("h3:cluster:" + resolution + ":" + h3Index);
+                        }
                         return [
                             4,
-                            this.redisClient.sMembers("h3:cluster:" + resolution + ":" + h3Index)
+                            clusterPipe.exec()
                         ];
-                    case 2:
-                        driverIds = _state.sent();
-                        if (!(driverIds.length >= 20)) return [
+                    case 1:
+                        clusterResults = _state.sent();
+                        singleDriverIds = [];
+                        seenDriverIds = new Set();
+                        for(idx = 0; idx < h3IndexesInView.length; idx++){
+                            h3Index1 = h3IndexesInView[idx];
+                            ;
+                            driverIds = (_clusterResults_idx = clusterResults[idx]) != null ? _clusterResults_idx : [];
+                            if (driverIds.length >= 20) {
+                                _cellToLatLng = (0,external_h3_js_namespaceObject.cellToLatLng)(h3Index1), lat = _cellToLatLng[0], lng = _cellToLatLng[1];
+                                clusters.push({
+                                    h3Index: h3Index1,
+                                    location: {
+                                        lat: parseFloat(lat.toFixed(6)),
+                                        lng: parseFloat(lng.toFixed(6))
+                                    },
+                                    count: driverIds.length
+                                });
+                            } else if (driverIds.length > 0) {
+                                for(_iterator1 = driver_redis_service_create_for_of_iterator_helper_loose(driverIds); !(_step1 = _iterator1()).done;){
+                                    id = _step1.value;
+                                    key = String(id);
+                                    if (!seenDriverIds.has(key)) {
+                                        seenDriverIds.add(key);
+                                        singleDriverIds.push(key);
+                                    }
+                                }
+                            }
+                        }
+                        if (!(singleDriverIds.length > 0)) return [
                             3,
                             3
                         ];
-                        _cellToLatLng = (0,external_h3_js_namespaceObject.cellToLatLng)(h3Index), lat = _cellToLatLng[0], lng = _cellToLatLng[1];
-                        clusters.push({
-                            h3Index: h3Index,
-                            location: {
-                                lat: parseFloat(lat.toFixed(6)),
-                                lng: parseFloat(lng.toFixed(6))
-                            },
-                            count: driverIds.length
-                        });
-                        return [
-                            3,
-                            7
-                        ];
-                    case 3:
-                        if (!(driverIds.length > 0)) return [
-                            3,
-                            7
-                        ];
-                        i = 0;
-                        _state.label = 4;
-                    case 4:
-                        if (!(i < driverIds.length)) return [
-                            3,
-                            7
-                        ];
+                        driverPipe = this.redisClient.multi();
+                        for(_iterator2 = driver_redis_service_create_for_of_iterator_helper_loose(singleDriverIds); !(_step2 = _iterator2()).done;){
+                            id1 = _step2.value;
+                            driverPipe.json.get("driver:" + id1);
+                        }
                         return [
                             4,
-                            this.getOnlineDriverMetaData(driverIds[i].toString())
+                            driverPipe.exec()
                         ];
-                    case 5:
-                        onlineDriver = _state.sent();
-                        if (onlineDriver) {
+                    case 2:
+                        driverResults = _state.sent();
+                        for(i = 0; i < singleDriverIds.length; i++){
+                            raw = driverResults[i];
+                            if (raw == null || typeof raw === 'string' && Object.keys(JSON.parse(raw)).length === 0) {
+                                continue;
+                            }
+                            onlineDriver = (0,external_class_transformer_.plainToInstance)(DriverRedisSnapshot, raw);
+                            if (!(onlineDriver == null ? void 0 : onlineDriver.location)) continue;
+                            onlineDriver.location.heading = onlineDriver.heading;
+                            ;
                             singles.push({
-                                driverId: parseInt(driverIds[i]),
-                                orderIds: onlineDriver.activeOrderIds.map(function(id) {
-                                    return parseInt(id);
+                                driverId: parseInt(singleDriverIds[i], 10),
+                                orderIds: ((_onlineDriver_activeOrderIds = onlineDriver.activeOrderIds) != null ? _onlineDriver_activeOrderIds : []).map(function(id) {
+                                    return parseInt(id, 10);
                                 }),
                                 lastUpdatedAt: onlineDriver.locationTime,
                                 point: driver_redis_service_extends({}, onlineDriver.location, {
@@ -22755,19 +22787,8 @@ var DriverRedisService = /*#__PURE__*/ function() {
                                 })
                             });
                         }
-                        _state.label = 6;
-                    case 6:
-                        i++;
-                        return [
-                            3,
-                            4
-                        ];
-                    case 7:
-                        return [
-                            3,
-                            1
-                        ];
-                    case 8:
+                        _state.label = 3;
+                    case 3:
                         totalCount = clusters.reduce(function(sum, cluster) {
                             return sum + cluster.count;
                         }, 0) + singles.length;
@@ -22857,56 +22878,52 @@ var DriverRedisService = /*#__PURE__*/ function() {
     };
     _proto.expire = function expire(userId) {
         return driver_redis_service_async_to_generator(function() {
-            var pipeline, _iterator, _step, id, _iterator1, _step1, res, h3Index;
+            var entries, _iterator, _step, id, _iterator1, _step1, res, h3Values, pipeline, _iterator2, _step2, id1, i, h3Index, _entries_i, id2, res1, h3Key;
             return driver_redis_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
-                        pipeline = this.redisClient.multi();
-                        _iterator = driver_redis_service_create_for_of_iterator_helper_loose(userId);
-                        _state.label = 1;
-                    case 1:
-                        if (!!(_step = _iterator()).done) return [
-                            3,
-                            6
-                        ];
-                        id = _step.value;
-                        pipeline.del("driver:" + id);
-                        pipeline.zRem('driver:lastSeen', id.toString());
-                        _iterator1 = driver_redis_service_create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS);
-                        _state.label = 2;
-                    case 2:
-                        if (!!(_step1 = _iterator1()).done) return [
-                            3,
-                            5
-                        ];
-                        res = _step1.value;
-                        return [
-                            4,
-                            this.redisClient.get("driver:h3:" + res + ":" + id)
-                        ];
-                    case 3:
-                        h3Index = _state.sent();
-                        if (h3Index) {
-                            pipeline.sRem("h3:cluster:" + res + ":" + h3Index, id.toString());
-                            pipeline.del("driver:h3:" + res + ":" + id);
-                        }
-                        _state.label = 4;
-                    case 4:
-                        return [
-                            3,
+                        if (userId.length === 0) return [
                             2
                         ];
-                    case 5:
+                        entries = [];
+                        for(_iterator = driver_redis_service_create_for_of_iterator_helper_loose(userId); !(_step = _iterator()).done;){
+                            id = _step.value;
+                            for(_iterator1 = driver_redis_service_create_for_of_iterator_helper_loose(SUPPORTED_H3_RESOLUTIONS); !(_step1 = _iterator1()).done;){
+                                res = _step1.value;
+                                entries.push({
+                                    id: id,
+                                    res: res,
+                                    h3Key: "driver:h3:" + res + ":" + id
+                                });
+                            }
+                        }
                         return [
-                            3,
-                            1
+                            4,
+                            this.redisClient.mGet(entries.map(function(e) {
+                                return e.h3Key;
+                            }))
                         ];
-                    case 6:
+                    case 1:
+                        h3Values = _state.sent();
+                        pipeline = this.redisClient.multi();
+                        for(_iterator2 = driver_redis_service_create_for_of_iterator_helper_loose(userId); !(_step2 = _iterator2()).done;){
+                            id1 = _step2.value;
+                            pipeline.del("driver:" + id1);
+                            pipeline.zRem('driver:lastSeen', id1.toString());
+                        }
+                        for(i = 0; i < entries.length; i++){
+                            h3Index = h3Values[i];
+                            if (h3Index) {
+                                _entries_i = entries[i], id2 = _entries_i.id, res1 = _entries_i.res, h3Key = _entries_i.h3Key;
+                                pipeline.sRem("h3:cluster:" + res1 + ":" + h3Index, id2.toString());
+                                pipeline.del(h3Key);
+                            }
+                        }
                         return [
                             4,
                             pipeline.exec()
                         ];
-                    case 7:
+                    case 2:
                         _state.sent();
                         return [
                             2
@@ -42230,7 +42247,121 @@ function generateDriverCode(driverRepository, city) {
     })();
 }
 
+;// ../../libs/database/src/lib/utils/http-hardening.util.ts
+function http_hardening_util_array_like_to_array(arr, len) {
+    if (len == null || len > arr.length) len = arr.length;
+    for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+    return arr2;
+}
+function http_hardening_util_unsupported_iterable_to_array(o, minLen) {
+    if (!o) return;
+    if (typeof o === "string") return http_hardening_util_array_like_to_array(o, minLen);
+    var n = Object.prototype.toString.call(o).slice(8, -1);
+    if (n === "Object" && o.constructor) n = o.constructor.name;
+    if (n === "Map" || n === "Set") return Array.from(n);
+    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return http_hardening_util_array_like_to_array(o, minLen);
+}
+function http_hardening_util_create_for_of_iterator_helper_loose(o, allowArrayLike) {
+    var it = typeof Symbol !== "undefined" && o[Symbol.iterator] || o["@@iterator"];
+    if (it) return (it = it.call(o)).next.bind(it);
+    if (Array.isArray(o) || (it = http_hardening_util_unsupported_iterable_to_array(o)) || allowArrayLike && o && typeof o.length === "number") {
+        if (it) o = it;
+        var i = 0;
+        return function() {
+            if (i >= o.length) {
+                return {
+                    done: true
+                };
+            }
+            return {
+                done: false,
+                value: o[i++]
+            };
+        };
+    }
+    throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+}
+
+/**
+ * Applies shared HTTP security headers, configurable CORS, per-IP rate
+ * limiting, and unhandledRejection logging across Route39 API services.
+ */ function applyHttpHardening(app, serviceName) {
+    var _app_getHttpAdapter_getInstance_disable, _app_getHttpAdapter_getInstance, _app_getHttpAdapter_getInstance1, _app_getHttpAdapter;
+    if (process.listenerCount('unhandledRejection') === 0) {
+        process.on('unhandledRejection', function(reason) {
+            common_.Logger.error('Unhandled promise rejection (process kept alive)', reason, serviceName);
+        });
+    }
+    app.getHttpAdapter == null ? void 0 : (_app_getHttpAdapter = app.getHttpAdapter.call(app)) == null ? void 0 : (_app_getHttpAdapter_getInstance1 = _app_getHttpAdapter.getInstance) == null ? void 0 : (_app_getHttpAdapter_getInstance = _app_getHttpAdapter_getInstance1.call(_app_getHttpAdapter)) == null ? void 0 : (_app_getHttpAdapter_getInstance_disable = _app_getHttpAdapter_getInstance.disable) == null ? void 0 : _app_getHttpAdapter_getInstance_disable.call(_app_getHttpAdapter_getInstance, 'x-powered-by');
+    var isProd = process.env.NODE_ENV === 'prod' || process.env.NODE_ENV === 'production';
+    var windowMs = Math.max(1000, parseInt(process.env.RATE_LIMIT_WINDOW_MS || '60000', 10) || 60000);
+    var maxRequests = Math.max(10, parseInt(process.env.RATE_LIMIT_MAX || '600', 10) || 600);
+    var maxBuckets = 50000;
+    var buckets = new Map();
+    var pruneTimer = setInterval(function() {
+        var now = Date.now();
+        for(var _iterator = http_hardening_util_create_for_of_iterator_helper_loose(buckets), _step; !(_step = _iterator()).done;){
+            var _step_value = _step.value, key = _step_value[0], entry = _step_value[1];
+            if (entry.resetAt <= now) {
+                buckets.delete(key);
+            }
+        }
+    }, windowMs);
+    pruneTimer.unref == null ? void 0 : pruneTimer.unref.call(pruneTimer);
+    app.use(function(req, res, next) {
+        var _req_headers, _req_headers1, _req_socket;
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        if (isProd) {
+            res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+        if (req.method === 'OPTIONS') {
+            next();
+            return;
+        }
+        var cfIp = (_req_headers = req.headers) == null ? void 0 : _req_headers['cf-connecting-ip'];
+        var forwarded = (_req_headers1 = req.headers) == null ? void 0 : _req_headers1['x-forwarded-for'];
+        var clientIp = typeof cfIp === 'string' && cfIp.trim() || typeof forwarded === 'string' && forwarded.split(',')[0].trim() || req.ip || ((_req_socket = req.socket) == null ? void 0 : _req_socket.remoteAddress) || 'unknown';
+        var now = Date.now();
+        var bucket = buckets.get(clientIp);
+        if (!bucket || bucket.resetAt <= now) {
+            if (!bucket && buckets.size >= maxBuckets) {
+                var oldestKey = buckets.keys().next().value;
+                if (oldestKey !== undefined) {
+                    buckets.delete(oldestKey);
+                }
+            }
+            bucket = {
+                count: 0,
+                resetAt: now + windowMs
+            };
+            buckets.set(clientIp, bucket);
+        }
+        bucket.count += 1;
+        res.setHeader('X-RateLimit-Limit', String(maxRequests));
+        res.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxRequests - bucket.count)));
+        if (bucket.count > maxRequests) {
+            res.status(429).json({
+                statusCode: 429,
+                message: 'Too Many Requests'
+            });
+            return;
+        }
+        next();
+    });
+    var _process_env_CORS_ORIGINS;
+    var corsOrigins = ((_process_env_CORS_ORIGINS = process.env.CORS_ORIGINS) != null ? _process_env_CORS_ORIGINS : '').split(',').map(function(origin) {
+        return origin.trim();
+    }).filter(Boolean);
+    app.enableCors({
+        origin: corsOrigins.length > 0 ? corsOrigins : true,
+        credentials: true
+    });
+}
+
 ;// ../../libs/database/src/lib/utils/index.ts
+
 
 
 
@@ -51396,19 +51527,24 @@ let DispatchPubSubService = class DispatchPubSubService {
     /**
    * Broadcast mode: Notify multiple drivers at once
    */ async broadcastOrder(orderId, driverIds, expireInSeconds) {
-        // Filter out drivers who already have pending offers or active orders
-        const availableDriverIds = [];
-        for (const driverId of driverIds){
-            const driver = await this.driverRedisService.getOnlineDriverMetaData(driverId.toString());
-            const hasPendingOffers = driver?.rideOfferIds && driver.rideOfferIds.length > 0;
-            const hasActiveOrders = driver?.activeOrderIds && driver.activeOrderIds.length > 0;
-            if (driver && await this.isAvailable(driver, orderId)) {
-                availableDriverIds.push(driverId);
+        // Filter out drivers who already have pending offers or active orders,
+        // and reuse the fetched Redis snapshot to avoid a second lookup per driver.
+        const availableDrivers = new Map();
+        const snapshots = await Promise.all(driverIds.map(async (driverId)=>({
+                driverId,
+                driver: await this.driverRedisService.getOnlineDriverMetaData(driverId.toString())
+            })));
+        for (const { driverId, driver } of snapshots){
+            if (!driver) continue;
+            const hasPendingOffers = driver.rideOfferIds && driver.rideOfferIds.length > 0;
+            if (!hasPendingOffers && await this.isAvailable(driver, orderId)) {
+                availableDrivers.set(driverId, driver);
             }
         }
-        if (availableDriverIds.length === 0) {
+        if (availableDrivers.size === 0) {
             return; // No available drivers in this wave
         }
+        const availableDriverIds = Array.from(availableDrivers.keys());
         // Update Redis with only available drivers
         await this.orderRedisService.offerRide({
             orderId: orderId.toString(),
@@ -51418,44 +51554,38 @@ let DispatchPubSubService = class DispatchPubSubService {
         // Then fetch the updated payload to send to drivers
         const order = await this.buildOrderPayload(orderId);
         const pushData = this.buildPushNotificationData(order);
-        // Road distance for every driver, fetched in parallel so one slow call
-        // does not hold up the others.
-        const roadByDriver = await Promise.all(availableDriverIds.map(async (id)=>{
-            const d = await this.driverRedisService.getOnlineDriverMetaData(id.toString());
-            return this.roadPickupFields(d?.location, order);
-        }));
-        for(let index = 0; index < availableDriverIds.length; index++){
-            const driverId = availableDriverIds[index];
-            const driver = await this.driverRedisService.getOnlineDriverMetaData(driverId.toString());
-            this.driverNotificationService.requests(driver?.fcmTokens || [], orderId, {
+        const riderFullName = order.passenger ? [
+            order.passenger.firstName,
+            order.passenger.lastName
+        ].filter(Boolean).join(' ') || null : null;
+        await Promise.all(Array.from(availableDrivers.entries()).map(async ([driverId, driver])=>{
+            const roadFields = await this.roadPickupFields(driver.location, order);
+            Promise.resolve(this.driverNotificationService.requests(driver.fcmTokens || [], orderId, {
                 ...pushData,
-                ...this.buildPickupLegData(order, driver?.location),
-                ...roadByDriver[index]
-            });
+                ...this.buildPickupLegData(order, driver.location),
+                ...roadFields
+            })).catch((err)=>_common.Logger.warn(`Failed to send push notification to driver ${driverId} for order ${orderId}`, err));
             await this.driverRedisService.createEphemeralMessage(driverId.toString(), {
                 messageId: `${orderId}-${driverId}-${Date.now()}`,
                 type: _database.DriverEphemeralMessageType.RideReceived,
                 orderId,
                 createdAt: new Date(),
                 expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-                riderFullName: order.passenger ? [
-                    order.passenger.firstName,
-                    order.passenger.lastName
-                ].filter(Boolean).join(' ') || null : null,
+                riderFullName,
                 riderProfileUrl: order.passenger?.profilePicture ?? null,
                 serviceName: order.serviceName ?? null,
                 serviceImageUrl: order.serviceImageAddress ?? null,
                 amount: order.fareEstimate ?? null
             });
-            this.pubsubService.publish('driver.event', {
+            await this.pubsubService.publish('driver.event', {
                 driverId
             }, {
                 type: _database.DriverEventType.RideOfferReceived,
                 rideOffer: order,
-                driverId: driverId,
-                orderId: orderId
+                driverId,
+                orderId
             });
-        }
+        }));
     }
     /**
    * Sequential mode: Notify one driver at a time per attempt
@@ -51725,7 +51855,7 @@ let MainConsumer = class MainConsumer extends _bullmq.WorkerHost {
             expiresAt: new Date(Date.now() + 12 * 60 * 60 * 1000)
         });
         // Clean up Redis
-        this.orderRedisService.rideOfferExpired({
+        await this.orderRedisService.rideOfferExpired({
             orderId: orderId.toString()
         });
         // Notify rider that no driver was found
@@ -51752,15 +51882,13 @@ let MainConsumer = class MainConsumer extends _bullmq.WorkerHost {
             }
         });
         // Notify drivers that the offer was revoked
-        for (const driverId of orderMetaData?.offeredToDriverIds || []){
-            this.pubsub.publish('driver.event', {
+        await Promise.all((orderMetaData?.offeredToDriverIds || []).map((driverId)=>this.pubsub.publish('driver.event', {
                 driverId: parseInt(driverId)
             }, {
                 type: _database.DriverEventType.RideOfferRevoked,
                 orderId,
                 driverId: parseInt(driverId)
-            });
-        }
+            })));
     }
     async dispatchOrder(job) {
         const { orderId } = job.data;
@@ -51785,7 +51913,7 @@ let MainConsumer = class MainConsumer extends _bullmq.WorkerHost {
         switch(config.strategy){
             case _database.DispatchStrategy.Broadcast:
                 this.logger.debug(`Adding broadcast dispatch job for order ${orderId}`);
-                this.broadcastDispatchQueue.add('dispatch', {
+                await this.broadcastDispatchQueue.add('dispatch', {
                     orderId,
                     config,
                     wave: 1
@@ -51795,7 +51923,7 @@ let MainConsumer = class MainConsumer extends _bullmq.WorkerHost {
                 break;
             case _database.DispatchStrategy.Sequential:
                 this.logger.debug(`Adding sequential dispatch job for order ${orderId}`);
-                this.sequentialDispatchQueue.add('dispatch', {
+                await this.sequentialDispatchQueue.add('dispatch', {
                     orderId,
                     config,
                     currentCandidateIndex: 0,
@@ -51804,7 +51932,7 @@ let MainConsumer = class MainConsumer extends _bullmq.WorkerHost {
                     jobId: `dispatch:${orderId}`
                 });
         }
-        this.mainQueue.add(`expire-order`, {
+        await this.mainQueue.add(`expire-order`, {
             orderId
         }, {
             removeOnComplete: true,
@@ -51864,13 +51992,31 @@ let SequentialConsumer = class SequentialConsumer extends _bullmq.WorkerHost {
         super(), this.pubsub = pubsub, this.sequentialDispatchQueue = sequentialDispatchQueue, this.driverSelectionService = driverSelectionService, this.driverRedisService = driverRedisService, this.logger = new _common.Logger(SequentialConsumer.name);
     }
     async process(job) {
-        const { orderId, config, retryCount, currentCandidateIndex } = job.data;
-        this.logger.debug(`Processing sequential dispatch job for order ${orderId}, retry count: ${retryCount}`);
+        const { orderId, config, retryCount, currentCandidateIndex, radiusStep = 0 } = job.data;
+        this.logger.debug(`Processing sequential dispatch job for order ${orderId}, retry count: ${retryCount}, radiusStep: ${radiusStep}`);
         const rankedDriverIds = await this.driverSelectionService.getRankedDrivers({
             orderId,
-            config
+            config,
+            radiusStep
         });
         this.logger.debug(`Found ${rankedDriverIds.length} drivers for order ${orderId}`);
+        if (rankedDriverIds.length === 0 || currentCandidateIndex >= rankedDriverIds.length) {
+            if (config.radiusExpansion?.enabled && radiusStep < (config.radiusExpansion.maxSteps ?? 0)) {
+                const nextStep = radiusStep + 1;
+                const delayMs = (config.radiusExpansion.intervalSeconds ?? 10) * 1000;
+                this.logger.debug(`No candidate at index ${currentCandidateIndex} for order ${orderId}; scheduling radius expansion step ${nextStep} in ${delayMs}ms`);
+                await this.sequentialDispatchQueue.add('dispatch', {
+                    orderId,
+                    config,
+                    currentCandidateIndex: rankedDriverIds.length,
+                    retryCount,
+                    radiusStep: nextStep
+                }, {
+                    delay: delayMs
+                });
+            }
+            return;
+        }
         const driver = await this.driverRedisService.getOnlineDriverMetaData(rankedDriverIds[currentCandidateIndex].toString());
         if (!driver) {
             this.logger.debug(`Driver ${rankedDriverIds[currentCandidateIndex]} is no longer online, skipping`);
@@ -51879,7 +52025,8 @@ let SequentialConsumer = class SequentialConsumer extends _bullmq.WorkerHost {
                 orderId,
                 config,
                 retryCount: isLastDriverInList ? retryCount + 1 : retryCount,
-                currentCandidateIndex: isLastDriverInList ? 0 : currentCandidateIndex + 1
+                currentCandidateIndex: isLastDriverInList ? 0 : currentCandidateIndex + 1,
+                radiusStep
             });
             return;
         }
@@ -51894,7 +52041,8 @@ let SequentialConsumer = class SequentialConsumer extends _bullmq.WorkerHost {
                 orderId,
                 config,
                 retryCount: isLastDriverInList ? retryCount + 1 : retryCount,
-                currentCandidateIndex: isLastDriverInList ? 0 : currentCandidateIndex + 1
+                currentCandidateIndex: isLastDriverInList ? 0 : currentCandidateIndex + 1,
+                radiusStep
             }, {
                 delay
             });
@@ -51943,43 +52091,57 @@ let DriverSelectionService = class DriverSelectionService {
         this.logger = new _common.Logger(DriverSelectionService.name);
     }
     async getRankedDrivers(input) {
-        const { orderId, config } = input;
-        this.logger.debug(`Getting ranked drivers for order ${orderId}`);
-        const existingCandidates = await this.rideOfferRedisService.getOrderCandidates(input.orderId);
-        const orderMetadata = await this.orderRedisService.getRideOfferMetadata(input.orderId);
-        if (existingCandidates.length > 0) {
+        const { orderId, config, radiusStep = 0 } = input;
+        this.logger.debug(`Getting ranked drivers for order ${orderId} (radiusStep=${radiusStep})`);
+        const existingCandidates = await this.rideOfferRedisService.getOrderCandidates(orderId.toString());
+        const orderMetadata = await this.orderRedisService.getRideOfferMetadata(orderId.toString());
+        if (existingCandidates.length > 0 && radiusStep === 0) {
             this.logger.debug(`Found ${existingCandidates.length} existing candidates for order ${orderId}`);
-            return existingCandidates.map((driver)=>driver.driverId);
+            return existingCandidates.map((driver)=>Number(driver.driverId));
         }
-        this.logger.debug(orderMetadata);
+        if (!orderMetadata) {
+            this.logger.warn(`Order metadata not found for order ${orderId}`);
+            return existingCandidates.map((driver)=>Number(driver.driverId));
+        }
         // Per-service "Notification radius" (admin panel -> Services). When it is
         // empty, fall back to the dispatch config's maxSearchRadiusMeters.
         const service = await this.serviceService.getWithId(Number(orderMetadata.serviceId));
-        const searchRadiusMeters = service?.notificationRadius && service.notificationRadius > 0 ? service.notificationRadius : config.maxSearchRadiusMeters;
-        let drivers = await this.driverRedisService.getSuitableDriversForOrder({
+        const baseSearchRadius = service?.notificationRadius && service.notificationRadius > 0 ? service.notificationRadius : config.maxSearchRadiusMeters;
+        const extraMeters = radiusStep > 0 && config.radiusExpansion?.enabled ? radiusStep * (config.radiusExpansion.stepMeters ?? 0) : 0;
+        const effectiveRadius = baseSearchRadius + extraMeters;
+        const rawDrivers = await this.driverRedisService.getSuitableDriversForOrder({
             point: orderMetadata.pickupLocation,
-            distance: searchRadiusMeters,
-            serviceId: orderMetadata.serviceId,
+            distance: effectiveRadius,
+            serviceId: Number(orderMetadata.serviceId),
             maxCount: 30
         });
-        this.logger.debug(`Found ${drivers.length} drivers within ${searchRadiusMeters}m for order ${orderId}`);
-        const scoredDrivers = this.applyScoring(orderMetadata.pickupLocation, drivers, config.scoring);
-        this.logger.debug(`Scored ${scoredDrivers.length} drivers for order ${orderId}`);
+        this.logger.debug(`Found ${rawDrivers.length} drivers within ${effectiveRadius}m for order ${orderId}`);
+        const existingIds = new Set(existingCandidates.map((c)=>String(c.driverId)));
+        const newDrivers = rawDrivers.filter((d)=>!existingIds.has(String(d.id)));
+        let scoredDrivers = this.applyScoring(orderMetadata.pickupLocation, newDrivers, config.scoring);
+        this.logger.debug(`Scored ${scoredDrivers.length} new drivers for order ${orderId}`);
         if (config.radiusExpansion?.enabled) {
-            drivers = this.applyRadiusExpansion(scoredDrivers, config.radiusExpansion);
-            this.logger.debug(`Applied radius expansion, ${drivers.length} drivers remaining for order ${orderId}`);
+            scoredDrivers = this.applyRadiusExpansion(scoredDrivers, config.radiusExpansion, effectiveRadius, orderMetadata.pickupLocation);
+            this.logger.debug(`Applied radius expansion (${effectiveRadius}m), ${scoredDrivers.length} drivers remaining for order ${orderId}`);
         }
-        await this.rideOfferRedisService.addOrderCandidates(orderId, scoredDrivers.map((d)=>{
+        const newCandidates = scoredDrivers.map((d)=>{
             const distance = (0, _driverprofileservice.calculateHaversineDistance)(orderMetadata.pickupLocation, d.location);
             return {
-                driverId: d.id,
-                distance: distance,
+                driverId: String(d.id),
+                distance,
                 rejectedAt: undefined,
                 score: d.score
             };
-        }));
-        this.logger.debug(`Added ${scoredDrivers.length} order candidates for order ${orderId}`);
-        return scoredDrivers.map((d)=>d.id);
+        });
+        const mergedCandidates = [
+            ...existingCandidates,
+            ...newCandidates
+        ];
+        if (newCandidates.length > 0) {
+            await this.rideOfferRedisService.addOrderCandidates(orderId.toString(), mergedCandidates);
+            this.logger.debug(`Added ${newCandidates.length} new order candidates for order ${orderId}`);
+        }
+        return mergedCandidates.map((d)=>Number(d.driverId));
     }
     applyScoring(pickupLocation, drivers, scoring) {
         if (!scoring) return drivers.map((d)=>({
@@ -52012,9 +52174,8 @@ let DriverSelectionService = class DriverSelectionService {
         if (scoring.topN) scored = scored.slice(0, scoring.topN);
         return scored;
     }
-    applyRadiusExpansion(drivers, radius) {
-        // implement H3 filtering or simple distance filter here if needed
-        return drivers; // placeholder
+    applyRadiusExpansion(drivers, _radius, effectiveRadiusMeters, pickupLocation) {
+        return drivers.filter((d)=>(0, _driverprofileservice.calculateHaversineDistance)(d.location, pickupLocation) <= effectiveRadiusMeters).sort((a, b)=>b.score - a.score);
     }
 };
 DriverSelectionService = _ts_decorate._([
@@ -52064,11 +52225,12 @@ let BroadcastConsumer = class BroadcastConsumer extends _bullmq.WorkerHost {
         super(), this.pubsub = pubsub, this.attemptQueue = attemptQueue, this.driverSelectionService = driverSelectionService;
     }
     async process(job) {
-        const { orderId, config, wave } = job.data;
-        _common.Logger.debug(`Processing broadcast dispatch job for order ${orderId}, wave: ${wave}`, 'BroadcastConsumer');
+        const { orderId, config, wave, radiusStep = 0 } = job.data;
+        _common.Logger.debug(`Processing broadcast dispatch job for order ${orderId}, wave: ${wave}, radiusStep: ${radiusStep}`, 'BroadcastConsumer');
         const drivers = await this.driverSelectionService.getRankedDrivers({
             orderId,
-            config
+            config,
+            radiusStep
         });
         _common.Logger.debug(`Found ${drivers.length} drivers for order ${orderId}`, 'BroadcastConsumer');
         // Calculate the slice of drivers for this wave based on waveSize
@@ -52079,36 +52241,35 @@ let BroadcastConsumer = class BroadcastConsumer extends _bullmq.WorkerHost {
         _common.Logger.debug(`Wave ${wave}: Sending to ${driversForThisWave.length} drivers (indices ${startIndex}-${endIndex - 1})`, 'BroadcastConsumer');
         if (driversForThisWave.length === 0) {
             _common.Logger.debug(`No drivers available for wave ${wave}, order ${orderId}`, 'BroadcastConsumer');
+            if (config.radiusExpansion?.enabled && radiusStep < (config.radiusExpansion.maxSteps ?? 0)) {
+                const nextStep = radiusStep + 1;
+                const delayMs = (config.radiusExpansion.intervalSeconds ?? 10) * 1000;
+                _common.Logger.debug(`Scheduling radius expansion step ${nextStep} for order ${orderId} in ${delayMs}ms`, 'BroadcastConsumer');
+                await this.attemptQueue.add('dispatch', {
+                    orderId,
+                    config,
+                    wave,
+                    radiusStep: nextStep
+                }, {
+                    delay: delayMs,
+                    jobId: `dispatch:${orderId}:radius:${nextStep}`
+                });
+            }
             return;
         }
-        this.pubsub.broadcastOrder(orderId, driversForThisWave, config.requestTimeoutSeconds);
+        await this.pubsub.broadcastOrder(orderId, driversForThisWave, config.requestTimeoutSeconds);
         if (config.broadcastConfig?.waveIntervalSeconds && wave < (config.broadcastConfig?.maxWaves || 1)) {
             _common.Logger.debug(`Scheduling wave ${wave + 1} for order ${orderId} with delay ${config.broadcastConfig.waveIntervalSeconds * 1000}ms`, 'BroadcastConsumer');
-            this.attemptQueue.add('dispatch', {
+            await this.attemptQueue.add('dispatch', {
                 orderId,
                 config,
-                wave: wave + 1
+                wave: wave + 1,
+                radiusStep
             }, {
                 delay: config.broadcastConfig.waveIntervalSeconds * 1000,
                 jobId: `dispatch:${orderId}:wave:${wave + 1}`
             });
         }
-    // if (
-    //   config.radiusExpansion?.enabled &&
-    //   retryCount < config.radiusExpansion.maxSteps
-    // ) {
-    //   Logger.debug(
-    //     `Scheduling retry ${retryCount + 1} for order ${orderId} with delay ${config.radiusExpansion.stepMeters * 1000}ms`,
-    //     'BroadcastConsumer',
-    //   );
-    //   this.attemptQueue.add(
-    //     'dispatch',
-    //     { orderId, config, wave: 1 },
-    //     { delay: config.radiusExpansion.stepMeters * 1000 },
-    //   );
-    // } else {
-    //   Logger.debug(`Invalidating order ${orderId} after broadcast dispatch`);
-    // }
     }
 };
 BroadcastConsumer = _ts_decorate._([
@@ -56311,9 +56472,6 @@ const _database = __webpack_require__(12);
 const _dotenv = __webpack_require__(147);
 __webpack_require__(148);
 const _licenseverify = __webpack_require__(15);
-process.on('unhandledRejection', (reason)=>{
-    _common.Logger.error('Unhandled promise rejection (process kept alive)', reason, 'Rider API');
-});
 async function bootstrap() {
     // Load the monorepo root .env for local development before initializing services.
     (0, _dotenv.config)({
@@ -56332,7 +56490,7 @@ async function bootstrap() {
     }));
     const port = parseInt(process.env.RIDER_API_PORT || '3000', 10);
     app.enableShutdownHooks();
-    app.enableCors();
+    (0, _database.applyHttpHardening)(app, 'Rider API');
     const config = await (0, _licenseverify.getConfig)(process.env.NODE_ENV ?? 'production').catch((e)=>{
         _common.Logger.warn('License server unreachable, using local Firebase key: ' + e?.message, 'Bootstrap');
         return {

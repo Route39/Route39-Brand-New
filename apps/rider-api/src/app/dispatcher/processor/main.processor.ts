@@ -86,7 +86,7 @@ export class MainConsumer extends WorkerHost {
     });
 
     // Clean up Redis
-    this.orderRedisService.rideOfferExpired({
+    await this.orderRedisService.rideOfferExpired({
       orderId: orderId.toString(),
     });
 
@@ -124,19 +124,21 @@ export class MainConsumer extends WorkerHost {
     );
 
     // Notify drivers that the offer was revoked
-    for (const driverId of orderMetaData?.offeredToDriverIds || []) {
-      this.pubsub.publish(
-        'driver.event',
-        {
-          driverId: parseInt(driverId),
-        },
-        {
-          type: DriverEventType.RideOfferRevoked,
-          orderId,
-          driverId: parseInt(driverId),
-        },
-      );
-    }
+    await Promise.all(
+      (orderMetaData?.offeredToDriverIds || []).map((driverId) =>
+        this.pubsub.publish(
+          'driver.event',
+          {
+            driverId: parseInt(driverId),
+          },
+          {
+            type: DriverEventType.RideOfferRevoked,
+            orderId,
+            driverId: parseInt(driverId),
+          },
+        ),
+      ),
+    );
   }
 
   async dispatchOrder(job: Job<DispatchMainJobData>) {
@@ -165,7 +167,7 @@ export class MainConsumer extends WorkerHost {
     switch (config.strategy) {
       case DispatchStrategy.Broadcast:
         this.logger.debug(`Adding broadcast dispatch job for order ${orderId}`);
-        this.broadcastDispatchQueue.add(
+        await this.broadcastDispatchQueue.add(
           'dispatch',
           {
             orderId,
@@ -181,7 +183,7 @@ export class MainConsumer extends WorkerHost {
         this.logger.debug(
           `Adding sequential dispatch job for order ${orderId}`,
         );
-        this.sequentialDispatchQueue.add(
+        await this.sequentialDispatchQueue.add(
           'dispatch',
           {
             orderId,
@@ -195,7 +197,7 @@ export class MainConsumer extends WorkerHost {
         );
     }
 
-    this.mainQueue.add(
+    await this.mainQueue.add(
       `expire-order`,
       { orderId },
       {

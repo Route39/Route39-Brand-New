@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   DispatchConfig,
   RideOfferRedisService,
@@ -7,6 +7,7 @@ import {
   DriverEventType,
   DriverNotificationService,
   DriverRedisService,
+  DriverRedisSnapshot,
   DriverEphemeralMessageType,
   OrderStatus,
   ActiveOrderCommonRedisService,
@@ -74,22 +75,32 @@ export class DispatchPubSubService {
     driverIds: number[],
     expireInSeconds: number,
   ) {
-    // Filter out drivers who already have pending offers or active orders
-    const availableDriverIds: number[] = [];
-    for (const driverId of driverIds) {
-      const driver = await this.driverRedisService.getOnlineDriverMetaData(
-        driverId.toString(),
-      );
-      const hasPendingOffers = driver?.rideOfferIds && driver.rideOfferIds.length > 0;
-      const hasActiveOrders = driver?.activeOrderIds && driver.activeOrderIds.length > 0;
-      if (driver && (await this.isAvailable(driver, orderId))) {
-        availableDriverIds.push(driverId);
+    // Filter out drivers who already have pending offers or active orders,
+    // and reuse the fetched Redis snapshot to avoid a second lookup per driver.
+    const availableDrivers = new Map<number, DriverRedisSnapshot>();
+    const snapshots = await Promise.all(
+      driverIds.map(async (driverId) => ({
+        driverId,
+        driver: await this.driverRedisService.getOnlineDriverMetaData(
+          driverId.toString(),
+        ),
+      })),
+    );
+
+    for (const { driverId, driver } of snapshots) {
+      if (!driver) continue;
+      const hasPendingOffers =
+        driver.rideOfferIds && driver.rideOfferIds.length > 0;
+      if (!hasPendingOffers && (await this.isAvailable(driver, orderId))) {
+        availableDrivers.set(driverId, driver);
       }
     }
 
-    if (availableDriverIds.length === 0) {
+    if (availableDrivers.size === 0) {
       return; // No available drivers in this wave
     }
+
+    const availableDriverIds = Array.from(availableDrivers.keys());
 
     // Update Redis with only available drivers
     await this.orderRedisService.offerRide({
@@ -101,26 +112,31 @@ export class DispatchPubSubService {
     // Then fetch the updated payload to send to drivers
     const order = await this.buildOrderPayload(orderId);
     const pushData = this.buildPushNotificationData(order);
+    const riderFullName = order.passenger
+      ? [order.passenger.firstName, order.passenger.lastName]
+          .filter(Boolean)
+          .join(' ') || null
+      : null;
 
-    // Road distance for every driver, fetched in parallel so one slow call
-    // does not hold up the others.
-    const roadByDriver = await Promise.all(
-      availableDriverIds.map(async (id) => {
-        const d = await this.driverRedisService.getOnlineDriverMetaData(id.toString());
-        return this.roadPickupFields(d?.location, order);
-      }),
-    );
-
-    for (let index = 0; index < availableDriverIds.length; index++) {
-      const driverId = availableDriverIds[index];
-      const driver = await this.driverRedisService.getOnlineDriverMetaData(
-        driverId.toString(),
-      );
-      this.driverNotificationService.requests(
-        driver?.fcmTokens || [],
-        orderId,
-        { ...pushData, ...this.buildPickupLegData(order, driver?.location), ...roadByDriver[index] },
-      );
+    await Promise.all(
+      Array.from(availableDrivers.entries()).map(async ([driverId, driver]) => {
+        const roadFields = await this.roadPickupFields(driver.location, order);
+        Promise.resolve(
+          this.driverNotificationService.requests(
+            driver.fcmTokens || [],
+            orderId,
+            {
+              ...pushData,
+              ...this.buildPickupLegData(order, driver.location),
+              ...roadFields,
+            },
+          ),
+        ).catch((err) =>
+          Logger.warn(
+            `Failed to send push notification to driver ${driverId} for order ${orderId}`,
+            err,
+          ),
+        );
         await this.driverRedisService.createEphemeralMessage(
           driverId.toString(),
           {
@@ -129,12 +145,7 @@ export class DispatchPubSubService {
             orderId,
             createdAt: new Date(),
             expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-            riderFullName: order.passenger
-                ? [
-                    order.passenger.firstName,
-                    order.passenger.lastName,
-                  ].filter(Boolean).join(' ') || null
-                : null,
+            riderFullName,
             riderProfileUrl: order.passenger?.profilePicture ?? null,
             serviceName: order.serviceName ?? null,
             serviceImageUrl: order.serviceImageAddress ?? null,
@@ -142,19 +153,20 @@ export class DispatchPubSubService {
           },
         );
 
-      this.pubsubService.publish(
-        'driver.event',
-        {
-          driverId,
-        },
-        {
-          type: DriverEventType.RideOfferReceived,
-          rideOffer: order,
-          driverId: driverId,
-          orderId: orderId,
-        },
-      );
-    }
+        await this.pubsubService.publish(
+          'driver.event',
+          {
+            driverId,
+          },
+          {
+            type: DriverEventType.RideOfferReceived,
+            rideOffer: order,
+            driverId,
+            orderId,
+          },
+        );
+      }),
+    );
   }
 
   /**

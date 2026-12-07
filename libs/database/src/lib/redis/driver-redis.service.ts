@@ -22,13 +22,19 @@ export class DriverRedisService {
     driverId: string,
     point: Point,
   ): Promise<void> {
-    const pipe = this.redisClient.multi();
     const member = String(driverId);
+    const updates = SUPPORTED_H3_RESOLUTIONS.map((res) => ({
+      res,
+      h3Index: latLngToCell(point.lat, point.lng, res),
+      h3Key: `driver:h3:${res}:${driverId}`,
+    }));
 
-    for (const res of SUPPORTED_H3_RESOLUTIONS) {
-      const h3Index = latLngToCell(point.lat, point.lng, res);
-      const h3Key = `driver:h3:${res}:${driverId}`;
-      const old = await this.redisClient.get(h3Key);
+    const oldValues = await this.redisClient.mGet(updates.map((u) => u.h3Key));
+    const pipe = this.redisClient.multi();
+
+    for (let i = 0; i < updates.length; i++) {
+      const { res, h3Index, h3Key } = updates[i];
+      const old = oldValues[i];
 
       if (old && old !== h3Index) {
         pipe.sRem(`h3:cluster:${res}:${old}`, member);
@@ -145,7 +151,7 @@ export class DriverRedisService {
           score: Date.now(),
         });
 
-        pipeline1.exec();
+        await pipeline1.exec();
         driverMetadata.locationTime = new Date();
         return driverMetadata;
       } else {
@@ -347,10 +353,28 @@ export class DriverRedisService {
     const clusters: ClusteredLocation[] = [];
     const singles: DriverLocationUpdate[] = [];
 
+    if (h3IndexesInView.length === 0) {
+      return {
+        clusters,
+        singles,
+        h3IndexesInView,
+        totalCount: 0,
+        h3Resolution: resolution,
+      };
+    }
+
+    const clusterPipe = this.redisClient.multi();
     for (const h3Index of h3IndexesInView) {
-      const driverIds = await this.redisClient.sMembers(
-        `h3:cluster:${resolution}:${h3Index}`,
-      );
+      clusterPipe.sMembers(`h3:cluster:${resolution}:${h3Index}`);
+    }
+    const clusterResults = await clusterPipe.exec();
+
+    const singleDriverIds: string[] = [];
+    const seenDriverIds = new Set<string>();
+
+    for (let idx = 0; idx < h3IndexesInView.length; idx++) {
+      const h3Index = h3IndexesInView[idx];
+      const driverIds = (clusterResults[idx] as unknown as string[]) ?? [];
       if (driverIds.length >= 20) {
         const [lat, lng] = cellToLatLng(h3Index);
         clusters.push({
@@ -362,23 +386,45 @@ export class DriverRedisService {
           count: driverIds.length,
         });
       } else if (driverIds.length > 0) {
-        // Fetch location + heading per driver
-        for (let i = 0; i < driverIds.length; i++) {
-          const onlineDriver = await this.getOnlineDriverMetaData(
-            driverIds[i].toString(),
-          );
-          if (onlineDriver) {
-            singles.push({
-              driverId: parseInt(driverIds[i]),
-              orderIds: onlineDriver.activeOrderIds.map((id) => parseInt(id)),
-              lastUpdatedAt: onlineDriver.locationTime,
-              point: {
-                ...onlineDriver.location,
-                heading: onlineDriver.heading,
-              },
-            });
+        for (const id of driverIds) {
+          const key = String(id);
+          if (!seenDriverIds.has(key)) {
+            seenDriverIds.add(key);
+            singleDriverIds.push(key);
           }
         }
+      }
+    }
+
+    if (singleDriverIds.length > 0) {
+      const driverPipe = this.redisClient.multi();
+      for (const id of singleDriverIds) {
+        driverPipe.json.get(`driver:${id}`);
+      }
+      const driverResults = await driverPipe.exec();
+      for (let i = 0; i < singleDriverIds.length; i++) {
+        const raw = driverResults[i];
+        if (
+          raw == null ||
+          (typeof raw === 'string' &&
+            Object.keys(JSON.parse(raw)).length === 0)
+        ) {
+          continue;
+        }
+        const onlineDriver = plainToInstance(DriverRedisSnapshot, raw as any);
+        if (!onlineDriver?.location) continue;
+        onlineDriver.location.heading = onlineDriver.heading;
+        singles.push({
+          driverId: parseInt(singleDriverIds[i], 10),
+          orderIds: (onlineDriver.activeOrderIds ?? []).map((id) =>
+            parseInt(id, 10),
+          ),
+          lastUpdatedAt: onlineDriver.locationTime,
+          point: {
+            ...onlineDriver.location,
+            heading: onlineDriver.heading,
+          },
+        });
       }
     }
     const totalCount =
@@ -447,17 +493,29 @@ export class DriverRedisService {
   }
 
   async expire(userId: number[]) {
+    if (userId.length === 0) return;
+
+    const entries: { id: number; res: number; h3Key: string }[] = [];
+    for (const id of userId) {
+      for (const res of SUPPORTED_H3_RESOLUTIONS) {
+        entries.push({ id, res, h3Key: `driver:h3:${res}:${id}` });
+      }
+    }
+
+    const h3Values = await this.redisClient.mGet(entries.map((e) => e.h3Key));
     const pipeline = this.redisClient.multi();
 
     for (const id of userId) {
       pipeline.del(`driver:${id}`);
       pipeline.zRem('driver:lastSeen', id.toString());
-      for (const res of SUPPORTED_H3_RESOLUTIONS) {
-        const h3Index = await this.redisClient.get(`driver:h3:${res}:${id}`);
-        if (h3Index) {
-          pipeline.sRem(`h3:cluster:${res}:${h3Index}`, id.toString());
-          pipeline.del(`driver:h3:${res}:${id}`);
-        }
+    }
+
+    for (let i = 0; i < entries.length; i++) {
+      const h3Index = h3Values[i];
+      if (h3Index) {
+        const { id, res, h3Key } = entries[i];
+        pipeline.sRem(`h3:cluster:${res}:${h3Index}`, id.toString());
+        pipeline.del(h3Key);
       }
     }
 

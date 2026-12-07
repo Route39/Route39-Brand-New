@@ -4,15 +4,11 @@ import * as express from 'express';
 import { RiderAPIModule } from './app/rider-api.module';
 import { credential } from 'firebase-admin';
 import { initializeApp } from 'firebase-admin/app';
-import { loadSecrets } from '@ridy/database';
+import { applyHttpHardening, loadSecrets } from '@ridy/database';
 import { config as dotenvConfig } from 'dotenv';
 
 import './instrument';
 import { getConfig } from 'license-verify';
-
-process.on('unhandledRejection', (reason) => {
-  Logger.error('Unhandled promise rejection (process kept alive)', reason as any, 'Rider API');
-});
 
 async function bootstrap() {
   // Load the monorepo root .env for local development before initializing services.
@@ -28,7 +24,7 @@ async function bootstrap() {
 
   const port = parseInt(process.env.RIDER_API_PORT || '3000', 10);
   app.enableShutdownHooks();
-  app.enableCors();
+  applyHttpHardening(app, 'Rider API');
   const config = await getConfig(process.env.NODE_ENV ?? 'production').catch((e: any) => { Logger.warn('License server unreachable, using local Firebase key: ' + e?.message, 'Bootstrap'); return { firebaseProjectPrivateKey: 'firebase-adminsdk.json' } as any; });
   if (config && config.firebaseProjectPrivateKey != null) {
     initializeApp({

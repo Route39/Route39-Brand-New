@@ -7,8 +7,17 @@ import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
+Future<File> _pendingOfferFile() async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    return File('${dir.path}/r39_pending_offer.json');
+  } catch (_) {
+    return File('/data/data/com.route39.pilot/files/r39_pending_offer.json');
+  }
+}
 
 @pragma('vm:entry-point')
 void overlayMain() {
@@ -45,7 +54,7 @@ class _RideRequestOverlayCardState extends State<RideRequestOverlayCard> {
 
   Future<void> _checkPending() async {
     try {
-      final f = File('/data/data/com.route39.pilot/files/r39_pending_offer.json');
+      final f = await _pendingOfferFile();
       if (!await f.exists()) return;
       final raw = await f.readAsString();
       if (raw.isEmpty) return;
@@ -72,7 +81,7 @@ class _RideRequestOverlayCardState extends State<RideRequestOverlayCard> {
   void _stopSound() { try { _player.stop(); } catch (_) {} }
 
   Future<void> _clearPending() async {
-    try { final f = File('/data/data/com.route39.pilot/files/r39_pending_offer.json'); if (await f.exists()) await f.delete(); } catch (_) {}
+    try { final f = await _pendingOfferFile(); if (await f.exists()) await f.delete(); } catch (_) {}
   }
 
   @override
@@ -124,17 +133,18 @@ class _RideRequestOverlayCardState extends State<RideRequestOverlayCard> {
     try {
       FlutterOverlayWindow.shareData(jsonEncode({'action': action}));
       debugPrint('R39_OVERLAY_SENT $action');
+      final info = await PackageInfo.fromPlatform();
       await AndroidIntent(
         action: 'android.intent.action.MAIN',
         category: 'android.intent.category.LAUNCHER',
-        package: 'com.route39.pilot',
+        package: info.packageName,
         componentName: 'com.ridy.taxi.driver_flutter.MainActivity',
         flags: [0x10000000, 0x04000000],
       ).launch();
       debugPrint('R39_OVERLAY_LAUNCHED');
       await Future.delayed(const Duration(milliseconds: 300));
     } catch (e) {
-      debugPrint('R39_OVERLAY_SEND_ERROR: \$e');
+      debugPrint('R39_OVERLAY_SEND_ERROR: $e');
     } finally {
       await FlutterOverlayWindow.closeOverlay();
     }

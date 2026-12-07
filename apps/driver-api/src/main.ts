@@ -5,7 +5,7 @@ import * as express from 'express';
 import { DriverAPIModule } from './app/driver-api.module';
 import { initializeApp } from 'firebase-admin/app';
 import { credential } from 'firebase-admin';
-import { loadSecrets } from '@ridy/database';
+import { applyHttpHardening, loadSecrets } from '@ridy/database';
 
 import './instrument';
 import { getConfig } from 'license-verify';
@@ -20,7 +20,7 @@ async function bootstrap() {
 
   const port = parseInt(process.env.DRIVER_API_PORT || '3000', 10);
   app.enableShutdownHooks();
-  app.enableCors();
+  applyHttpHardening(app, 'Driver API');
   const config = await getConfig(process.env.NODE_ENV ?? 'production').catch((e: any) => { Logger.warn('License server unreachable, using local Firebase key: ' + e?.message, 'Bootstrap'); return { firebaseProjectPrivateKey: 'firebase-adminsdk.json' } as any; });
   if (config != null && config.firebaseProjectPrivateKey != null) {
     initializeApp({

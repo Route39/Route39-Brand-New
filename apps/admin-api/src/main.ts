@@ -8,7 +8,7 @@ import { AdminAPIModule } from './app/admin-api.module';
 import { getConfig } from 'license-verify';
 import { initializeApp } from 'firebase-admin/app';
 import { credential } from 'firebase-admin';
-import { loadSecrets } from '@ridy/database';
+import { applyHttpHardening, loadSecrets } from '@ridy/database';
 
 async function bootstrap() {
   await loadSecrets();
@@ -29,7 +29,7 @@ async function bootstrap() {
 
   const port = parseInt(process.env.ADMIN_API_PORT || '3000', 10);
   app.enableShutdownHooks();
-  app.enableCors();
+  applyHttpHardening(app, 'Admin API');
 
   const config = await getConfig(process.env.NODE_ENV ?? 'production').catch((e: any) => { Logger.warn('License server unreachable, using local Firebase key: ' + e?.message, 'Bootstrap'); return { firebaseProjectPrivateKey: 'firebase-adminsdk.json' } as any; });
   if (config != null && config.firebaseProjectPrivateKey != null) {

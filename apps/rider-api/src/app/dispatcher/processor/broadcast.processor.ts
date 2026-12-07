@@ -17,16 +17,17 @@ export class BroadcastConsumer extends WorkerHost {
   }
 
   async process(job: Job<BroadcastDispatchJobData, any, string>) {
-    const { orderId, config, wave } = job.data;
+    const { orderId, config, wave, radiusStep = 0 } = job.data;
 
     Logger.debug(
-      `Processing broadcast dispatch job for order ${orderId}, wave: ${wave}`,
+      `Processing broadcast dispatch job for order ${orderId}, wave: ${wave}, radiusStep: ${radiusStep}`,
       'BroadcastConsumer',
     );
 
     const drivers = await this.driverSelectionService.getRankedDrivers({
       orderId,
       config,
+      radiusStep,
     });
 
     Logger.debug(
@@ -50,10 +51,29 @@ export class BroadcastConsumer extends WorkerHost {
         `No drivers available for wave ${wave}, order ${orderId}`,
         'BroadcastConsumer',
       );
+      if (
+        config.radiusExpansion?.enabled &&
+        radiusStep < (config.radiusExpansion.maxSteps ?? 0)
+      ) {
+        const nextStep = radiusStep + 1;
+        const delayMs = (config.radiusExpansion.intervalSeconds ?? 10) * 1000;
+        Logger.debug(
+          `Scheduling radius expansion step ${nextStep} for order ${orderId} in ${delayMs}ms`,
+          'BroadcastConsumer',
+        );
+        await this.attemptQueue.add(
+          'dispatch',
+          { orderId, config, wave, radiusStep: nextStep },
+          {
+            delay: delayMs,
+            jobId: `dispatch:${orderId}:radius:${nextStep}`,
+          },
+        );
+      }
       return;
     }
 
-    this.pubsub.broadcastOrder(
+    await this.pubsub.broadcastOrder(
       orderId,
       driversForThisWave,
       config.requestTimeoutSeconds,
@@ -67,37 +87,20 @@ export class BroadcastConsumer extends WorkerHost {
         `Scheduling wave ${wave + 1} for order ${orderId} with delay ${config.broadcastConfig!.waveIntervalSeconds * 1000}ms`,
         'BroadcastConsumer',
       );
-      this.attemptQueue.add(
+      await this.attemptQueue.add(
         'dispatch',
-        { orderId, config, wave: wave + 1 },
+        { orderId, config, wave: wave + 1, radiusStep },
         {
           delay: config.broadcastConfig!.waveIntervalSeconds * 1000,
           jobId: `dispatch:${orderId}:wave:${wave + 1}`,
         },
       );
     }
-
-    // if (
-    //   config.radiusExpansion?.enabled &&
-    //   retryCount < config.radiusExpansion.maxSteps
-    // ) {
-    //   Logger.debug(
-    //     `Scheduling retry ${retryCount + 1} for order ${orderId} with delay ${config.radiusExpansion.stepMeters * 1000}ms`,
-    //     'BroadcastConsumer',
-    //   );
-
-    //   this.attemptQueue.add(
-    //     'dispatch',
-    //     { orderId, config, wave: 1 },
-    //     { delay: config.radiusExpansion.stepMeters * 1000 },
-    //   );
-    // } else {
-    //   Logger.debug(`Invalidating order ${orderId} after broadcast dispatch`);
-    // }
   }
 }
 export class BroadcastDispatchJobData {
   orderId!: number;
   config!: DispatchConfig;
   wave!: number;
+  radiusStep?: number;
 }
