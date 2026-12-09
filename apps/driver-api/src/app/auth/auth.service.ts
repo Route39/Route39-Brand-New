@@ -1,3 +1,4 @@
+import { hashPassword, isHashed, verifyPassword } from './password.util';
 import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
@@ -82,9 +83,9 @@ export class AuthService {
   }): Promise<{ hash: string }> {
     const code =
       input.mobileNumber === '447700900000'
-        ? '839274'
+        ? (process.env.REVIEW_OTP_TEST ?? (() => { throw new Error('Review login disabled'); })())
         : input.mobileNumber === '911234567890'
-          ? '123456'
+          ? (process.env.REVIEW_OTP_REVIEW ?? (() => { throw new Error('Review login disabled'); })())
         : process.env.DEMO_MODE?.toLowerCase() == 'true'
           ? '123456'
           : await this.smsService.sendVerificationCodeSms(input.mobileNumber);
@@ -171,7 +172,7 @@ export class AuthService {
     }
     const isDemoMode =
       process.env.DEMO_MODE?.toLowerCase() == 'true' ||
-      driver.mobileNumber === '911234567890';
+      (driver.mobileNumber === '911234567890' && !!process.env.REVIEW_OTP_REVIEW);
     const {
       firstName,
       lastName,
@@ -457,6 +458,16 @@ export class AuthService {
     };
   }
 
+  async checkDriverPassword(driver: DriverEntity, password: string): Promise<boolean> {
+    if (!driver.password) return false;
+    if (isHashed(driver.password)) return verifyPassword(password, driver.password);
+    if (driver.password !== password) return false;
+    const hashed = hashPassword(password);
+    await this.driverRepository.update({ id: driver.id }, { password: hashed });
+    driver.password = hashed;
+    return true;
+  }
+
   /**
    * Login with email and password
    */
@@ -475,7 +486,7 @@ export class AuthService {
       const driver = await this.driverRepository.findOne({
         where: { email: email.toLowerCase() },
       });
-      if (driver && driver.password === password) {
+      if (driver && (await this.checkDriverPassword(driver, password))) {
         return driver;
       }
       return null;
@@ -485,7 +496,7 @@ export class AuthService {
       where: { id: userId },
     });
 
-    if (!driver || driver.password !== password) {
+    if (!driver || !(await this.checkDriverPassword(driver, password))) {
       return null;
     }
 

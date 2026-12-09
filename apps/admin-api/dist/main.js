@@ -42427,7 +42427,7 @@ function http_hardening_util_create_for_of_iterator_helper_loose(o, allowArrayLi
     }, windowMs);
     pruneTimer.unref == null ? void 0 : pruneTimer.unref.call(pruneTimer);
     app.use(function(req, res, next) {
-        var _req_headers, _req_headers1, _req_socket;
+        var _req_headers, _forwarded_split_pop, _req_socket;
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('X-Frame-Options', 'DENY');
         res.setHeader('Referrer-Policy', 'no-referrer');
@@ -42438,9 +42438,8 @@ function http_hardening_util_create_for_of_iterator_helper_loose(o, allowArrayLi
             next();
             return;
         }
-        var cfIp = (_req_headers = req.headers) == null ? void 0 : _req_headers['cf-connecting-ip'];
-        var forwarded = (_req_headers1 = req.headers) == null ? void 0 : _req_headers1['x-forwarded-for'];
-        var clientIp = typeof cfIp === 'string' && cfIp.trim() || typeof forwarded === 'string' && forwarded.split(',')[0].trim() || req.ip || ((_req_socket = req.socket) == null ? void 0 : _req_socket.remoteAddress) || 'unknown';
+        var forwarded = (_req_headers = req.headers) == null ? void 0 : _req_headers['x-forwarded-for'];
+        var clientIp = typeof forwarded === 'string' && ((_forwarded_split_pop = forwarded.split(',').pop()) == null ? void 0 : _forwarded_split_pop.trim()) || req.ip || ((_req_socket = req.socket) == null ? void 0 : _req_socket.remoteAddress) || 'unknown';
         var now = Date.now();
         var bucket = buckets.get(clientIp);
         if (!bucket || bucket.resetAt <= now) {
@@ -46566,7 +46565,10 @@ var RazorpayService = /*#__PURE__*/ function() {
     };
     _proto.verifySignature = function verifySignature(orderId, paymentId, signature) {
         var generated = external_crypto_.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(orderId + "|" + paymentId).digest('hex');
-        return generated === signature;
+        if (!signature) return false;
+        var expected = Buffer.from(generated, 'hex');
+        var received = Buffer.from(signature, 'hex');
+        return expected.length === received.length && external_crypto_.timingSafeEqual(expected, received);
     };
     return RazorpayService;
 }();
@@ -54078,7 +54080,7 @@ AuthModule = _ts_decorate._([
             _operatormodule.OperatorModule,
             _passport.PassportModule,
             _jwt.JwtModule.register({
-                secret: 'secret'
+                secret: process.env.ADMIN_JWT_SECRET
             })
         ],
         providers: [
@@ -55188,15 +55190,22 @@ let AuthService = class AuthService {
         };
     }
     async refreshToken(refreshToken) {
-        let refreshTokenDecoded = this.jwtService.decode(refreshToken, {});
-        _common.Logger.log(refreshTokenDecoded, 'authService.refreshTokenDecoded');
-        refreshTokenDecoded = refreshTokenDecoded;
+        let refreshTokenDecoded;
+        try {
+            refreshTokenDecoded = this.jwtService.verify(refreshToken);
+        } catch  {
+            throw new _apollo.ForbiddenError('Invalid Credentials');
+        }
+        if (!refreshTokenDecoded?.id) {
+            throw new _apollo.ForbiddenError('Invalid Credentials');
+        }
         const activeSession = await this.adminService.sessionRepo.findOne({
             where: {
                 operatorId: refreshTokenDecoded.id,
                 sessionInfo: {
                     token: refreshToken
-                }
+                },
+                isTerminated: false
             }
         });
         if (!activeSession) {
@@ -55309,7 +55318,7 @@ let JwtStrategy = class JwtStrategy extends (0, _passport.PassportStrategy)(_pas
         super({
             jwtFromRequest: _passportjwt.ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
-            secretOrKey: 'secret'
+            secretOrKey: process.env.ADMIN_JWT_SECRET
         });
     }
     async validate(payload) {

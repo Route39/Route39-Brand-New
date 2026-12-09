@@ -1,3 +1,4 @@
+import { hashPassword } from '../auth/password.util';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   ActiveOrderCommonRedisService,
@@ -93,7 +94,7 @@ export class DriverService {
     password: string;
   }): Promise<DriverEntity> {
     await this.driverRepository.update(input.driverId, {
-      password: input.password,
+      password: hashPassword(input.password),
     });
     return this.driverRepository.findOneOrFail({
       where: { id: input.driverId },

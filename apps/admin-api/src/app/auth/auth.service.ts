@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { DevicePlatform, DeviceType, OperatorEntity } from '@ridy/database';
 import { ForbiddenError } from '@nestjs/apollo';
@@ -67,13 +67,20 @@ export class AuthService {
   }
 
   async refreshToken(refreshToken: string): Promise<string> {
-    let refreshTokenDecoded = this.jwtService.decode(refreshToken, {});
-    Logger.log(refreshTokenDecoded, 'authService.refreshTokenDecoded');
-    refreshTokenDecoded = refreshTokenDecoded as { id: number };
+    let refreshTokenDecoded: { id: number };
+    try {
+      refreshTokenDecoded = this.jwtService.verify<{ id: number }>(refreshToken);
+    } catch {
+      throw new ForbiddenError('Invalid Credentials');
+    }
+    if (!refreshTokenDecoded?.id) {
+      throw new ForbiddenError('Invalid Credentials');
+    }
     const activeSession = await this.adminService.sessionRepo.findOne({
       where: {
-        operatorId: (refreshTokenDecoded as { id: number }).id,
+        operatorId: refreshTokenDecoded.id,
         sessionInfo: { token: refreshToken },
+        isTerminated: false,
       },
     });
     if (!activeSession) {

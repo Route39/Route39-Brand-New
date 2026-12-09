@@ -63,11 +63,9 @@ export function applyHttpHardening(app: HardeningApp, serviceName: string): void
       return;
     }
 
-    const cfIp = req.headers?.['cf-connecting-ip'];
     const forwarded = req.headers?.['x-forwarded-for'];
     const clientIp =
-      (typeof cfIp === 'string' && cfIp.trim()) ||
-      (typeof forwarded === 'string' && forwarded.split(',')[0].trim()) ||
+      (typeof forwarded === 'string' && forwarded.split(',').pop()?.trim()) ||
       req.ip ||
       req.socket?.remoteAddress ||
       'unknown';

@@ -28,7 +28,7 @@ export class AuthModule {
       SharedAuthModule,
       TypeOrmModule.forFeature([CustomerSessionEntity]),
       JwtModule.register({
-        secret: 'secret_rider',
+        secret: process.env.RIDER_JWT_SECRET!,
       }),
     ];
     let providers: Provider[] = [];

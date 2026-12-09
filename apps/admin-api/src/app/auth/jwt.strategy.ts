@@ -10,7 +10,7 @@ export class JwtStrategy extends PassportStrategy(JwtBaseStrategy, 'jwt') {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: 'secret', // **IMPORTANT: In a real application, NEVER hardcode your secret. Use environment variables.**
+      secretOrKey: process.env.ADMIN_JWT_SECRET!, // **IMPORTANT: In a real application, NEVER hardcode your secret. Use environment variables.**
     });
   }
 

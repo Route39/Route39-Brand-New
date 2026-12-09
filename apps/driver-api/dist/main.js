@@ -52,24 +52,24 @@ const _setup = __webpack_require__(26);
 const _apollo = __webpack_require__(17);
 const _announcementsmodule = __webpack_require__(27);
 const _authmodule = __webpack_require__(32);
-const _jwtstrategy = __webpack_require__(75);
-const _chatmodule = __webpack_require__(78);
-const _complaintmodule = __webpack_require__(81);
-const _driverapisetupnotfoundcontroller = __webpack_require__(84);
-const _driverapicontroller = __webpack_require__(85);
+const _jwtstrategy = __webpack_require__(76);
+const _chatmodule = __webpack_require__(79);
+const _complaintmodule = __webpack_require__(82);
+const _driverapisetupnotfoundcontroller = __webpack_require__(85);
+const _driverapicontroller = __webpack_require__(86);
 const _drivermodule = __webpack_require__(35);
-const _feedbacksmodule = __webpack_require__(89);
-const _ordermodule = __webpack_require__(51);
-const _payoutmodule = __webpack_require__(94);
-const _sosmodule = __webpack_require__(114);
-const _uploadmodule = __webpack_require__(38);
-const _walletmodule = __webpack_require__(105);
+const _feedbacksmodule = __webpack_require__(90);
+const _ordermodule = __webpack_require__(52);
+const _payoutmodule = __webpack_require__(95);
+const _sosmodule = __webpack_require__(115);
+const _uploadmodule = __webpack_require__(39);
+const _walletmodule = __webpack_require__(106);
 const _core = __webpack_require__(3);
-const _nestjsprometheus = __webpack_require__(118);
+const _nestjsprometheus = __webpack_require__(119);
 const _licenseverify = __webpack_require__(15);
-const _notificationmodule = __webpack_require__(119);
-const _ephemeralmessagesmodule = __webpack_require__(122);
-const _supportmodule = __webpack_require__(126);
+const _notificationmodule = __webpack_require__(120);
+const _ephemeralmessagesmodule = __webpack_require__(123);
+const _supportmodule = __webpack_require__(127);
 let DriverAPIModule = class DriverAPIModule {
     constructor(licenseService){
         this.licenseService = licenseService;
@@ -42286,7 +42286,7 @@ function http_hardening_util_create_for_of_iterator_helper_loose(o, allowArrayLi
     }, windowMs);
     pruneTimer.unref == null ? void 0 : pruneTimer.unref.call(pruneTimer);
     app.use(function(req, res, next) {
-        var _req_headers, _req_headers1, _req_socket;
+        var _req_headers, _forwarded_split_pop, _req_socket;
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('X-Frame-Options', 'DENY');
         res.setHeader('Referrer-Policy', 'no-referrer');
@@ -42297,9 +42297,8 @@ function http_hardening_util_create_for_of_iterator_helper_loose(o, allowArrayLi
             next();
             return;
         }
-        var cfIp = (_req_headers = req.headers) == null ? void 0 : _req_headers['cf-connecting-ip'];
-        var forwarded = (_req_headers1 = req.headers) == null ? void 0 : _req_headers1['x-forwarded-for'];
-        var clientIp = typeof cfIp === 'string' && cfIp.trim() || typeof forwarded === 'string' && forwarded.split(',')[0].trim() || req.ip || ((_req_socket = req.socket) == null ? void 0 : _req_socket.remoteAddress) || 'unknown';
+        var forwarded = (_req_headers = req.headers) == null ? void 0 : _req_headers['x-forwarded-for'];
+        var clientIp = typeof forwarded === 'string' && ((_forwarded_split_pop = forwarded.split(',').pop()) == null ? void 0 : _forwarded_split_pop.trim()) || req.ip || ((_req_socket = req.socket) == null ? void 0 : _req_socket.remoteAddress) || 'unknown';
         var now = Date.now();
         var bucket = buckets.get(clientIp);
         if (!bucket || bucket.resetAt <= now) {
@@ -46425,7 +46424,10 @@ var RazorpayService = /*#__PURE__*/ function() {
     };
     _proto.verifySignature = function verifySignature(orderId, paymentId, signature) {
         var generated = external_crypto_.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(orderId + "|" + paymentId).digest('hex');
-        return generated === signature;
+        if (!signature) return false;
+        var expected = Buffer.from(generated, 'hex');
+        var received = Buffer.from(signature, 'hex');
+        return expected.length === received.length && external_crypto_.timingSafeEqual(expected, received);
     };
     return RazorpayService;
 }();
@@ -46805,10 +46807,10 @@ const _common = __webpack_require__(2);
 const _jwt = __webpack_require__(33);
 const _passport = __webpack_require__(34);
 const _drivermodule = __webpack_require__(35);
-const _ordermodule = __webpack_require__(51);
-const _authresolver = __webpack_require__(61);
-const _authservice = __webpack_require__(68);
-const _jwtstrategy = __webpack_require__(75);
+const _ordermodule = __webpack_require__(52);
+const _authresolver = __webpack_require__(62);
+const _authservice = __webpack_require__(69);
+const _jwtstrategy = __webpack_require__(76);
 const _database = __webpack_require__(12);
 const _licenseverify = __webpack_require__(15);
 const _typeorm = __webpack_require__(11);
@@ -46834,7 +46836,10 @@ let AuthModule = class AuthModule {
             _database.EmailModule,
             _database.SharedAuthModule,
             _jwt.JwtModule.register({
-                secret: 'secret_driver'
+                secret: process.env.DRIVER_JWT_SECRET,
+                signOptions: {
+                    expiresIn: '30d'
+                }
             })
         ];
         let providers = [];
@@ -46889,10 +46894,10 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _driverservice = __webpack_require__(36);
-const _uploadmodule = __webpack_require__(38);
-const _timesheetmodule = __webpack_require__(41);
-const _driverresolver = __webpack_require__(42);
-const _cronjobservice = __webpack_require__(50);
+const _uploadmodule = __webpack_require__(39);
+const _timesheetmodule = __webpack_require__(42);
+const _driverresolver = __webpack_require__(43);
+const _cronjobservice = __webpack_require__(51);
 let DriverModule = class DriverModule {
 };
 DriverModule = _ts_decorate._([
@@ -46939,11 +46944,12 @@ Object.defineProperty(exports, "DriverService", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
+const _passwordutil = __webpack_require__(37);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
 const _typeorm = __webpack_require__(13);
 const _typeorm1 = __webpack_require__(11);
-const _timesheetservice = __webpack_require__(37);
+const _timesheetservice = __webpack_require__(38);
 const _apollo = __webpack_require__(17);
 let DriverService = class DriverService {
     constructor(driverRepository, taxiOrderRepository, activeOrderRedisService, driverRedisService, serviceRedisService, timesheetService, pubsub, rideOfferRedisService, googleServices, driverToDriverDocumentRepository){
@@ -47001,7 +47007,7 @@ let DriverService = class DriverService {
     }
     async setPassword(input) {
         await this.driverRepository.update(input.driverId, {
-            password: input.password
+            password: (0, _passwordutil.hashPassword)(input.password)
         });
         return this.driverRepository.findOneOrFail({
             where: {
@@ -47504,6 +47510,51 @@ DriverService = _ts_decorate._([
 Object.defineProperty(exports, "__esModule", ({
     value: true
 }));
+function _export(target, all) {
+    for(var name in all)Object.defineProperty(target, name, {
+        enumerable: true,
+        get: Object.getOwnPropertyDescriptor(all, name).get
+    });
+}
+_export(exports, {
+    get hashPassword () {
+        return hashPassword;
+    },
+    get isHashed () {
+        return isHashed;
+    },
+    get verifyPassword () {
+        return verifyPassword;
+    }
+});
+const _crypto = __webpack_require__(24);
+const PREFIX = 'scrypt$';
+function isHashed(stored) {
+    return typeof stored === 'string' && stored.startsWith(PREFIX);
+}
+function hashPassword(plain) {
+    const salt = (0, _crypto.randomBytes)(16).toString('hex');
+    const hash = (0, _crypto.scryptSync)(plain, salt, 64).toString('hex');
+    return `${PREFIX}${salt}$${hash}`;
+}
+function verifyPassword(plain, stored) {
+    if (!isHashed(stored)) return false;
+    const [, salt, hash] = stored.split('$');
+    if (!salt || !hash) return false;
+    const expected = Buffer.from(hash, 'hex');
+    const actual = (0, _crypto.scryptSync)(plain, salt, expected.length);
+    return expected.length === actual.length && (0, _crypto.timingSafeEqual)(expected, actual);
+}
+
+
+/***/ }),
+/* 38 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
 Object.defineProperty(exports, "TimesheetService", ({
     enumerable: true,
     get: function() {
@@ -47556,7 +47607,7 @@ TimesheetService = _ts_decorate._([
 
 
 /***/ }),
-/* 38 */
+/* 39 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -47571,10 +47622,10 @@ Object.defineProperty(exports, "UploadModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _nestjsquerygraphql = __webpack_require__(16);
-const _nestjsquerytypeorm = __webpack_require__(39);
+const _nestjsquerytypeorm = __webpack_require__(40);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _mediadto = __webpack_require__(40);
+const _mediadto = __webpack_require__(41);
 let UploadModule = class UploadModule {
 };
 UploadModule = _ts_decorate._([
@@ -47616,13 +47667,13 @@ UploadModule = _ts_decorate._([
 
 
 /***/ }),
-/* 39 */
+/* 40 */
 /***/ ((module) => {
 
 module.exports = require("@ptc-org/nestjs-query-typeorm");
 
 /***/ }),
-/* 40 */
+/* 41 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -47661,7 +47712,7 @@ MediaDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 41 */
+/* 42 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -47678,7 +47729,7 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _timesheetservice = __webpack_require__(37);
+const _timesheetservice = __webpack_require__(38);
 let TimesheetModule = class TimesheetModule {
 };
 TimesheetModule = _ts_decorate._([
@@ -47699,7 +47750,7 @@ TimesheetModule = _ts_decorate._([
 
 
 /***/ }),
-/* 42 */
+/* 43 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -47719,15 +47770,15 @@ const _graphql = __webpack_require__(9);
 const _database = __webpack_require__(12);
 const _driverservice = __webpack_require__(36);
 const _common = __webpack_require__(2);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _authenticateduser = __webpack_require__(44);
-const _driverperformancedto = __webpack_require__(45);
-const _driverdto = __webpack_require__(46);
-const _updatedriverofferfilterinput = __webpack_require__(47);
-const _servicedto = __webpack_require__(48);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _authenticateduser = __webpack_require__(45);
+const _driverperformancedto = __webpack_require__(46);
+const _driverdto = __webpack_require__(47);
+const _updatedriverofferfilterinput = __webpack_require__(48);
+const _servicedto = __webpack_require__(49);
 const _typeorm = __webpack_require__(11);
 const _typeorm1 = __webpack_require__(13);
-const _surgezonelivedto = __webpack_require__(49);
+const _surgezonelivedto = __webpack_require__(50);
 // Rain lookup via Open-Meteo (no API key). Cached 10 min per ~1 km cell.
 // Module-level on purpose: the resolver is request-scoped, so an instance cache would never hit.
 const rainCache = new Map();
@@ -47986,7 +48037,7 @@ DriverResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 43 */
+/* 44 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48043,7 +48094,7 @@ GqlAuthGuard = _ts_decorate._([
 
 
 /***/ }),
-/* 44 */
+/* 45 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48066,7 +48117,7 @@ AuthenticatedDriverDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 45 */
+/* 46 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48110,7 +48161,7 @@ DriverPerformanceDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 46 */
+/* 47 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48246,7 +48297,7 @@ DriverDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 47 */
+/* 48 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48284,7 +48335,7 @@ UpdateDriverOfferFilterInput = _ts_decorate._([
 
 
 /***/ }),
-/* 48 */
+/* 49 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48325,7 +48376,7 @@ ServiceDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 49 */
+/* 50 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48387,7 +48438,7 @@ LiveSurgeZoneDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 50 */
+/* 51 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48445,7 +48496,7 @@ CronJobService = _ts_decorate._([
 
 
 /***/ }),
-/* 51 */
+/* 52 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48462,10 +48513,10 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _orderresolver = __webpack_require__(52);
+const _orderresolver = __webpack_require__(53);
 const _drivermodule = __webpack_require__(35);
-const _orderservice = __webpack_require__(53);
-const _ordersubscriptionservice = __webpack_require__(60);
+const _orderservice = __webpack_require__(54);
+const _ordersubscriptionservice = __webpack_require__(61);
 const _axios = __webpack_require__(18);
 let OrderModule = class OrderModule {
 };
@@ -48518,7 +48569,7 @@ OrderModule = _ts_decorate._([
 
 
 /***/ }),
-/* 52 */
+/* 53 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -48537,15 +48588,15 @@ const _ts_param = __webpack_require__(29);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(9);
 const _database = __webpack_require__(12);
-const _authenticateduser = __webpack_require__(44);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _orderservice = __webpack_require__(53);
-const _riderreviewinput = __webpack_require__(54);
-const _updatestatusdto = __webpack_require__(55);
-const _activeorderdto = __webpack_require__(56);
-const _pastorderdto = __webpack_require__(57);
-const _cancelreasondto = __webpack_require__(58);
-const _pickuproutedto = __webpack_require__(59);
+const _authenticateduser = __webpack_require__(45);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _orderservice = __webpack_require__(54);
+const _riderreviewinput = __webpack_require__(55);
+const _updatestatusdto = __webpack_require__(56);
+const _activeorderdto = __webpack_require__(57);
+const _pastorderdto = __webpack_require__(58);
+const _cancelreasondto = __webpack_require__(59);
+const _pickuproutedto = __webpack_require__(60);
 const _apollo = __webpack_require__(17);
 let OrderResolver = class OrderResolver {
     constructor(context, orderService, driverRedisService, orderRedisService){
@@ -48894,7 +48945,7 @@ OrderResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 53 */
+/* 54 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50021,7 +50072,7 @@ OrderService = _ts_decorate._([
 
 
 /***/ }),
-/* 54 */
+/* 55 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50061,7 +50112,7 @@ RiderReviewInput = _ts_decorate._([
 
 
 /***/ }),
-/* 55 */
+/* 56 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50120,7 +50171,7 @@ UpdateStatusDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 56 */
+/* 57 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50390,7 +50441,7 @@ ActiveOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 57 */
+/* 58 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50553,7 +50604,7 @@ PastOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 58 */
+/* 59 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50585,7 +50636,7 @@ OrderCancelReasonDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 59 */
+/* 60 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50650,7 +50701,7 @@ PickupRouteDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 60 */
+/* 61 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50721,7 +50772,7 @@ OrderSubscriptionService = _ts_decorate._([
 
 
 /***/ }),
-/* 61 */
+/* 62 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50740,29 +50791,29 @@ const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
 const _jwt = __webpack_require__(33);
 const _driverservice = __webpack_require__(36);
-const _logindto = __webpack_require__(62);
-const _logininput = __webpack_require__(63);
+const _logindto = __webpack_require__(63);
+const _logininput = __webpack_require__(64);
 const _database = __webpack_require__(12);
-const _driverdto = __webpack_require__(46);
+const _driverdto = __webpack_require__(47);
 const _common = __webpack_require__(2);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _authenticateduser = __webpack_require__(44);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _authenticateduser = __webpack_require__(45);
 const _apollo = __webpack_require__(17);
 const _firebaseadmin = __webpack_require__(22);
-const _verificationdto = __webpack_require__(64);
-const _verifynumberdto = __webpack_require__(65);
-const _sendemailverificationdto = __webpack_require__(66);
-const _verifyemaildto = __webpack_require__(67);
-const _authservice = __webpack_require__(68);
-const _driverdocumentdto = __webpack_require__(69);
+const _verificationdto = __webpack_require__(65);
+const _verifynumberdto = __webpack_require__(66);
+const _sendemailverificationdto = __webpack_require__(67);
+const _verifyemaildto = __webpack_require__(68);
+const _authservice = __webpack_require__(69);
+const _driverdocumentdto = __webpack_require__(70);
 const _typeorm = __webpack_require__(13);
 const _typeorm1 = __webpack_require__(11);
-const _carmodeldto = __webpack_require__(70);
-const _saveregistrationprogressinput = __webpack_require__(71);
-const _carcolordto = __webpack_require__(72);
-const _servicedto = __webpack_require__(48);
-const _completeregistrationinput = __webpack_require__(73);
-const _googlelibphonenumber = __webpack_require__(74);
+const _carmodeldto = __webpack_require__(71);
+const _saveregistrationprogressinput = __webpack_require__(72);
+const _carcolordto = __webpack_require__(73);
+const _servicedto = __webpack_require__(49);
+const _completeregistrationinput = __webpack_require__(74);
+const _googlelibphonenumber = __webpack_require__(75);
 let AuthResolver = class AuthResolver {
     constructor(driverService, sharedDriverService, driverDocumentRepository, carModelRepository, carColorRepository, jwtService, userContext, authService, sharedPasskeyService){
         this.driverService = driverService;
@@ -50865,7 +50916,7 @@ let AuthResolver = class AuthResolver {
         const driver = await this.driverService.findWithDeleted({
             mobileNumber
         });
-        if (driver == null || driver.password !== password) {
+        if (driver == null || !await this.authService.checkDriverPassword(driver, password)) {
             throw new _apollo.ForbiddenError('Wrong password');
         }
         if (driver?.deletedAt != null) {
@@ -51331,7 +51382,7 @@ AuthResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 62 */
+/* 63 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51361,7 +51412,7 @@ LoginDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 63 */
+/* 64 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51389,7 +51440,7 @@ LoginInput = _ts_decorate._([
 
 
 /***/ }),
-/* 64 */
+/* 65 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51405,7 +51456,7 @@ Object.defineProperty(exports, "VerificationDto", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(9);
-const _driverdto = __webpack_require__(46);
+const _driverdto = __webpack_require__(47);
 let VerificationDto = class VerificationDto {
 };
 _ts_decorate._([
@@ -51438,7 +51489,7 @@ VerificationDto = _ts_decorate._([
 
 
 /***/ }),
-/* 65 */
+/* 66 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51482,7 +51533,7 @@ VerifyNumberDto = _ts_decorate._([
 
 
 /***/ }),
-/* 66 */
+/* 67 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51525,7 +51576,7 @@ SendEmailVerificationDto = _ts_decorate._([
 
 
 /***/ }),
-/* 67 */
+/* 68 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51541,7 +51592,7 @@ Object.defineProperty(exports, "VerifyEmailDto", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(9);
-const _driverdto = __webpack_require__(46);
+const _driverdto = __webpack_require__(47);
 let VerifyEmailDto = class VerifyEmailDto {
 };
 _ts_decorate._([
@@ -51590,7 +51641,7 @@ VerifyEmailDto = _ts_decorate._([
 
 
 /***/ }),
-/* 68 */
+/* 69 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51606,6 +51657,7 @@ Object.defineProperty(exports, "AuthService", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
+const _passwordutil = __webpack_require__(37);
 const _common = __webpack_require__(2);
 const _jwt = __webpack_require__(33);
 const _database = __webpack_require__(12);
@@ -51650,7 +51702,11 @@ let AuthService = class AuthService {
         };
     }
     async sendVerificationCode(input) {
-        const code = input.mobileNumber === '447700900000' ? '839274' : input.mobileNumber === '911234567890' ? '123456' : process.env.DEMO_MODE?.toLowerCase() == 'true' ? '123456' : await this.smsService.sendVerificationCodeSms(input.mobileNumber);
+        const code = input.mobileNumber === '447700900000' ? process.env.REVIEW_OTP_TEST ?? (()=>{
+            throw new Error('Review login disabled');
+        })() : input.mobileNumber === '911234567890' ? process.env.REVIEW_OTP_REVIEW ?? (()=>{
+            throw new Error('Review login disabled');
+        })() : process.env.DEMO_MODE?.toLowerCase() == 'true' ? '123456' : await this.smsService.sendVerificationCodeSms(input.mobileNumber);
         const hash = await this.authRedisService.createVerificationCode({
             ...input,
             code
@@ -51709,7 +51765,7 @@ let AuthService = class AuthService {
         if (!driver) {
             throw new Error('Driver not found');
         }
-        const isDemoMode = process.env.DEMO_MODE?.toLowerCase() == 'true' || driver.mobileNumber === '911234567890';
+        const isDemoMode = process.env.DEMO_MODE?.toLowerCase() == 'true' || driver.mobileNumber === '911234567890' && !!process.env.REVIEW_OTP_REVIEW;
         const { firstName, lastName, certificateNumber, email, carProductionYear, carPlate, profilePictureId, gender, address, city, vehicleOwnership, aadhaarNumber, panNumber, dob, carId, carColorId, canDeliver, documentPairs } = input.input;
         let selectedServiceId = null;
         if (input.input.serviceId != null) {
@@ -51912,6 +51968,19 @@ let AuthService = class AuthService {
             requiresPhoneVerification: true
         };
     }
+    async checkDriverPassword(driver, password) {
+        if (!driver.password) return false;
+        if ((0, _passwordutil.isHashed)(driver.password)) return (0, _passwordutil.verifyPassword)(password, driver.password);
+        if (driver.password !== password) return false;
+        const hashed = (0, _passwordutil.hashPassword)(password);
+        await this.driverRepository.update({
+            id: driver.id
+        }, {
+            password: hashed
+        });
+        driver.password = hashed;
+        return true;
+    }
     /**
    * Login with email and password
    */ async loginWithEmail(email, password) {
@@ -51924,7 +51993,7 @@ let AuthService = class AuthService {
                     email: email.toLowerCase()
                 }
             });
-            if (driver && driver.password === password) {
+            if (driver && await this.checkDriverPassword(driver, password)) {
                 return driver;
             }
             return null;
@@ -51934,7 +52003,7 @@ let AuthService = class AuthService {
                 id: userId
             }
         });
-        if (!driver || driver.password !== password) {
+        if (!driver || !await this.checkDriverPassword(driver, password)) {
             return null;
         }
         // Update last used timestamp for the auth method
@@ -51992,7 +52061,7 @@ AuthService = _ts_decorate._([
 
 
 /***/ }),
-/* 69 */
+/* 70 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52045,7 +52114,7 @@ DriverDocumentDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 70 */
+/* 71 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52078,7 +52147,7 @@ CarModelDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 71 */
+/* 72 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52156,7 +52225,7 @@ SaveRegistrationProgressInput = _ts_decorate._([
 
 
 /***/ }),
-/* 72 */
+/* 73 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52191,7 +52260,7 @@ CarColorDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 73 */
+/* 74 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52351,13 +52420,13 @@ CompleteRegistrationInput = _ts_decorate._([
 
 
 /***/ }),
-/* 74 */
+/* 75 */
 /***/ ((module) => {
 
 module.exports = require("google-libphonenumber");
 
 /***/ }),
-/* 75 */
+/* 76 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52380,16 +52449,16 @@ _export(exports, {
 });
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
-const _passportjwt = __webpack_require__(76);
+const _passportjwt = __webpack_require__(77);
 const _passport = __webpack_require__(34);
 const _common = __webpack_require__(2);
-const _jwtdecode = __webpack_require__(77);
+const _jwtdecode = __webpack_require__(78);
 let JwtStrategy = class JwtStrategy extends (0, _passport.PassportStrategy)(_passportjwt.Strategy, 'jwt') {
     constructor(){
         super({
             jwtFromRequest: _passportjwt.ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
-            secretOrKey: 'secret_driver'
+            secretOrKey: process.env.DRIVER_JWT_SECRET
         });
     }
     async validate(payload) {
@@ -52413,19 +52482,19 @@ async function validateToken(token) {
 
 
 /***/ }),
-/* 76 */
+/* 77 */
 /***/ ((module) => {
 
 module.exports = require("passport-jwt");
 
 /***/ }),
-/* 77 */
+/* 78 */
 /***/ ((module) => {
 
 module.exports = require("jwt-decode");
 
 /***/ }),
-/* 78 */
+/* 79 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52441,8 +52510,8 @@ Object.defineProperty(exports, "ChatModule", ({
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _chatresolver = __webpack_require__(79);
-const _chatservice = __webpack_require__(80);
+const _chatresolver = __webpack_require__(80);
+const _chatservice = __webpack_require__(81);
 let ChatModule = class ChatModule {
 };
 ChatModule = _ts_decorate._([
@@ -52460,7 +52529,7 @@ ChatModule = _ts_decorate._([
 
 
 /***/ }),
-/* 79 */
+/* 80 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52477,7 +52546,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
-const _chatservice = __webpack_require__(80);
+const _chatservice = __webpack_require__(81);
 const _database = __webpack_require__(12);
 let ChatResolver = class ChatResolver {
     constructor(chatService){
@@ -52527,7 +52596,7 @@ ChatResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 80 */
+/* 81 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52602,7 +52671,7 @@ ChatService = _ts_decorate._([
 
 
 /***/ }),
-/* 81 */
+/* 82 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52617,12 +52686,12 @@ Object.defineProperty(exports, "ComplaintModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _nestjsquerygraphql = __webpack_require__(16);
-const _nestjsquerytypeorm = __webpack_require__(39);
+const _nestjsquerytypeorm = __webpack_require__(40);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _complaintdto = __webpack_require__(82);
-const _complaintinput = __webpack_require__(83);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _complaintdto = __webpack_require__(83);
+const _complaintinput = __webpack_require__(84);
 let ComplaintModule = class ComplaintModule {
 };
 ComplaintModule = _ts_decorate._([
@@ -52665,7 +52734,7 @@ ComplaintModule = _ts_decorate._([
 
 
 /***/ }),
-/* 82 */
+/* 83 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52713,7 +52782,7 @@ ComplaintDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 83 */
+/* 84 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52764,7 +52833,7 @@ ComplaintInput = _ts_decorate._([
 
 
 /***/ }),
-/* 84 */
+/* 85 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52815,7 +52884,7 @@ DriverApiSetupNotFoundController = _ts_decorate._([
 
 
 /***/ }),
-/* 85 */
+/* 86 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52828,18 +52897,18 @@ Object.defineProperty(exports, "DriverAPIController", ({
         return DriverAPIController;
     }
 }));
-const _interop_require_default = __webpack_require__(86);
+const _interop_require_default = __webpack_require__(87);
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _common = __webpack_require__(2);
-const _restjwtauthguard = __webpack_require__(87);
+const _restjwtauthguard = __webpack_require__(88);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _typeorm1 = __webpack_require__(13);
 const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(14));
 const _express = __webpack_require__(4);
-const _packagejson = __webpack_require__(88);
+const _packagejson = __webpack_require__(89);
 let DriverAPIController = class DriverAPIController {
     constructor(mediaRepository, driverDocumentRepository, driverRepository, paymentRepository, cryptoService, sharedDriverService){
         this.mediaRepository = mediaRepository;
@@ -53030,13 +53099,13 @@ DriverAPIController = _ts_decorate._([
 
 
 /***/ }),
-/* 86 */
+/* 87 */
 /***/ ((module) => {
 
 module.exports = require("@swc/helpers/_/_interop_require_default");
 
 /***/ }),
-/* 87 */
+/* 88 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53069,13 +53138,13 @@ RestJwtAuthGuard = _ts_decorate._([
 
 
 /***/ }),
-/* 88 */
+/* 89 */
 /***/ ((module) => {
 
 module.exports = /*#__PURE__*/JSON.parse('{"name":"bettersuite","version":"5.3.2","license":"MIT","scripts":{"ng":"nx","nx":"nx","start":"ts-node src/index.ts","build":"ng build","test":"ng test","lint":"nx workspace-lint && ng lint","e2e":"ng e2e","affected:apps":"nx affected:apps","affected:libs":"nx affected:libs","affected:build":"nx affected:build","affected:e2e":"nx affected:e2e","affected:test":"nx affected:test","affected:lint":"nx affected:lint","affected:dep-graph":"nx affected:dep-graph","affected":"nx affected","format":"nx format:write","format:write":"nx format:write","format:check":"nx format:check","update":"nx migrate latest","workspace-generator":"nx workspace-generator","dep-graph":"nx dep-graph","help":"nx help","lint:fix":"eslint \'./**/*.{ts,tsx}\' --fix","i18n:extract":"ngx-translate-extract --input ./apps/admin-panel/src --output ./apps/admin-panel/src/assets/i18n/{en,es,bn,de,hi,ko,id,ja,pt,ru,ur,zh,fr,ar,hy}.json --clean --format namespaced-json","typeorm":"node --require ts-node/register ./node_modules/typeorm/cli.js","semantic-release":"semantic-release","publish-frontend":"bash scripts/docker-frontend-publish.sh","publish-backend":"bash scripts/docker-backend-publish.sh","inject-google-maps-key":"bash scripts/inject-google-maps-key.sh","client-setup":"bash scripts/client_setup/client-setup.sh","build-apks":"bash scripts/build-apks.sh","smoke-test":"bash scripts/backend-smoke-test.sh","gql-stats":"bash scripts/gql-stats.sh","load-test:seed":"node tools/load-tests/scripts/seed-database.js","load-test:seed:clean":"node tools/load-tests/scripts/seed-database.js --clean","load-test":"bash tools/load-tests/scripts/run-load-test.sh","load-test:rider":"bash tools/load-tests/scripts/run-load-test.sh rider","load-test:driver":"bash tools/load-tests/scripts/run-load-test.sh driver"},"private":true,"dependencies":{"@angular/animations":"20.1.4","@angular/cdk":"20.1.4","@angular/common":"20.1.4","@angular/compiler":"20.1.4","@angular/core":"20.1.4","@angular/forms":"20.1.4","@angular/google-maps":"20.1.4","@angular/platform-browser":"20.1.4","@angular/platform-browser-dynamic":"20.1.4","@angular/router":"20.1.4","@angular/service-worker":"20.1.4","@ant-design/icons-angular":"^20.0.0","@antv/g2":"^4.2.10","@apollo/client":"^3.13.8","@apollo/server":"^4.12.2","@aws-sdk/client-s3":"^3.886.0","@aws-sdk/client-secrets-manager":"^3.974.0","@bull-board/api":"^6.12.0","@bull-board/express":"^6.12.0","@bull-board/nestjs":"^6.12.0","@ctrl/tinycolor":"^4.1.0","@googlemaps/google-maps-services-js":"^3.4.2","@googlemaps/places":"^2.0.1","@googlemaps/routing":"^2.0.1","@ingameltd/payu":"^1.0.5","@nestjs/apollo":"^13.1.0","@nestjs/axios":"^4.0.1","@nestjs/bullmq":"^11.0.3","@nestjs/common":"11.1.5","@nestjs/config":"^4.0.2","@nestjs/core":"11.1.5","@nestjs/graphql":"^13.1.0","@nestjs/jwt":"^11.0.0","@nestjs/passport":"^11.0.5","@nestjs/platform-express":"^11.1.5","@nestjs/schedule":"^6.0.0","@nestjs/serve-static":"^5.0.3","@nestjs/typeorm":"11.0.0","@nestjs/websockets":"^11.1.3","@nx/angular":"21.3.10","@nx/web":"21.3.10","@paypal/checkout-server-sdk":"^1.0.3","@ptc-org/nestjs-query-core":"^9.1.0","@ptc-org/nestjs-query-graphql":"^9.1.0","@ptc-org/nestjs-query-typeorm":"^9.1.0","@redis/client":"^6.2.1","@redis/json":"^6.2.1","@redis/search":"^6.2.1","@sentry/cli":"^2.50.2","@sentry/nestjs":"^10.0.0","@sentry/profiling-node":"10.0.0","@simplewebauthn/server":"^13.0.0","@simplewebauthn/types":"^12.0.0","@willsoto/nestjs-prometheus":"^6.0.2","apollo-angular":"^11.0.0","autoprefixer":"^10.4.21","bullmq":"^5.56.9","class-transformer":"0.5.1","class-validator":"0.14.2","core-js":"^3.42.0","dataloader":"^2.2.3","dotenv":"16.5.0","firebase-admin":"^13.4.0","google-libphonenumber":"^3.2.43","graphql":"^16.11.0","graphql-redis-subscriptions":"^2.7.0","graphql-relay":"^0.10.2","graphql-subscriptions":"^3.0.0","graphql-tools":"^9.0.20","graphql-ws":"^6.0.6","h3-js":"^4.2.1","instamojo-payment-nodejs":"^3.0.0","ioredis":"^5.7.0","json-2-csv":"^4.0.0","jwt-decode":"^4.0.0","license-verify":"0.1.5","mercadopago":"^1.5.17","multer":"^2.0.0","mysql2":"^3.14.3","ng-zorro-antd":"^20.1.0","ngx-timeago":"^3.0.0","node-rsa":"^1.1.1","overshom-wayforpay":"^1.1.0","passport":"^0.7.0","passport-jwt":"^4.0.1","passport-local":"^1.0.0","paystack-node":"^0.3.0","paytmchecksum":"^1.5.1","pdfkit":"^0.17.1","pdfkit-table":"^0.1.99","plivo":"^4.70.0","prom-client":"^15.1.3","proper-url-join":"^2.1.2","razorpay":"^2.9.8","redis":"^6.2.1","reflect-metadata":"^0.2.2","rxjs":"7.8.2","sberbank-acquiring":"^1.2.2","sharp":"^0.34.3","stripe":"^18.4.0","tslib":"^2.6.1","twilio":"^5.6.1","typeorm":"0.3.26","uuid":"^11.1.0","zone.js":"0.15.1"},"devDependencies":{"@angular-devkit/build-angular":"20.1.4","@angular-devkit/core":"20.1.4","@angular-devkit/schematics":"20.1.4","@angular-eslint/eslint-plugin":"20.1.0","@angular-eslint/eslint-plugin-template":"20.1.0","@angular-eslint/template-parser":"20.1.0","@angular/cli":"~20.1.0","@angular/compiler-cli":"20.1.4","@angular/language-service":"20.1.4","@bartholomej/ngx-translate-extract":"^8.0.2","@graphql-codegen/cli":"^5.0.7","@graphql-codegen/introspection":"^4.0.3","@graphql-codegen/typescript":"^4.1.6","@graphql-codegen/typescript-apollo-angular":"^4.0.1","@graphql-codegen/typescript-operations":"^4.6.1","@monodon/rust":"^2.3.0","@nestjs/cli":"^11.0.10","@nestjs/schematics":"11.0.5","@nestjs/testing":"11.1.3","@ngx-translate/core":"^17.0.0","@ngx-translate/http-loader":"^17.0.0","@nx/eslint":"21.3.10","@nx/eslint-plugin":"21.3.10","@nx/jest":"21.3.10","@nx/js":"21.3.10","@nx/node":"21.3.10","@nx/webpack":"21.3.10","@nxrocks/nx-flutter":"^10.0.1","@schematics/angular":"20.1.4","@semantic-release/changelog":"^6.0.3","@semantic-release/commit-analyzer":"^13.0.1","@semantic-release/git":"^10.0.1","@semantic-release/npm":"^12.0.1","@semantic-release/release-notes-generator":"^14.0.3","@swc-node/register":"1.10.10","@swc/cli":"^0.7.8","@swc/core":"1.13.3","@swc/helpers":"0.5.17","@swc/jest":"0.2.39","@tailwindcss/forms":"^0.5.4","@tailwindcss/typography":"^0.5.9","@testcontainers/mysql":"^11.5.1","@testcontainers/redis":"^11.5.1","@types/busboy":"^1.5.0","@types/cron":"^2.0.1","@types/estree":"1.0.1","@types/google-libphonenumber":"^7.4.30","@types/jest":"^29.5.0","@types/multer":"^1.4.12","@types/node":"^24.0.10","@types/passport-jwt":"^4.0.1","@types/paypal__checkout-server-sdk":"^1.0.5","@types/pdfkit":"^0.17.0","@types/proper-url-join":"^2.1.5","@types/supertest":"^6.0.3","conventional-changelog-conventionalcommits":"^9.0.0","eslint":"^9.28.0","eslint-config-prettier":"10.1.5","eslint-plugin-unused-imports":"^4.1.4","jest":"^29.7.0","jest-environment-jsdom":"^29.7.0","jest-util":"^29.7.0","jsonc-eslint-parser":"^2.1.0","ng-packagr":"20.1.0","nx":"21.3.10","postcss":"^8.4.27","postcss-import":"15.1.0","postcss-preset-env":"9.1.0","postcss-url":"10.1.3","prettier":"^3.5.3","supertest":"^7.1.4","swc-loader":"^0.2.6","tailwindcss":"^3.3.3","testcontainers":"^11.5.1","ts-jest":"29.4.0","ts-node":"10.9.2","tslib":"^2.3.0","typescript":"5.8.3","typescript-eslint":"^8.33.0","webpack-cli":"^5.1.4"},"workspaces":["libs/*","apps/*"],"overrides":{"typescript":"5.8.3","eslint":"^9.28.0","rxjs":"7.8.2","typeorm":{"redis":"^5.8.2"}},"repository":{"type":"git","url":"https://github.com/ridyio/ridy-monorepo.git"},"publishConfig":{"access":"restricted"},"allowScripts":{"cpu-features@0.0.10":true,"core-js@3.43.0":true,"lmdb@3.4.1":true,"msgpackr-extract@3.0.3":true,"nx@21.3.10":true,"protobufjs@7.5.3":true,"sharp@0.34.3":true,"ssh2@1.16.0":true,"unrs-resolver@1.11.1":true,"@apollo/protobufjs@1.2.7":true,"@firebase/util@1.12.1":true,"@nestjs/core@11.1.5":true,"@parcel/watcher@2.6.0":true,"@sentry/cli@2.50.2":true,"@sentry-internal/node-cpu-profiler@2.2.0":true,"@swc/core@1.13.3":true,"fsevents@2.3.3":true,"esbuild@0.25.5":true}}');
 
 /***/ }),
-/* 89 */
+/* 90 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53092,8 +53161,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _feedbacksservice = __webpack_require__(90);
-const _feedbacksresolver = __webpack_require__(91);
+const _feedbacksservice = __webpack_require__(91);
+const _feedbacksresolver = __webpack_require__(92);
 let FeedbacksModule = class FeedbacksModule {
 };
 FeedbacksModule = _ts_decorate._([
@@ -53114,7 +53183,7 @@ FeedbacksModule = _ts_decorate._([
 
 
 /***/ }),
-/* 90 */
+/* 91 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53202,7 +53271,7 @@ FeedbacksService = _ts_decorate._([
 
 
 /***/ }),
-/* 91 */
+/* 92 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53219,11 +53288,11 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
-const _feedbacksservice = __webpack_require__(90);
-const _feedbackssummarydto = __webpack_require__(92);
+const _feedbacksservice = __webpack_require__(91);
+const _feedbackssummarydto = __webpack_require__(93);
 const _common = __webpack_require__(2);
-const _authenticateduser = __webpack_require__(44);
-const _jwtgqlauthguard = __webpack_require__(43);
+const _authenticateduser = __webpack_require__(45);
+const _jwtgqlauthguard = __webpack_require__(44);
 let FeedbacksResolver = class FeedbacksResolver {
     constructor(feedbacksService, userContext){
         this.feedbacksService = feedbacksService;
@@ -53254,7 +53323,7 @@ FeedbacksResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 92 */
+/* 93 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53270,7 +53339,7 @@ Object.defineProperty(exports, "FeedbacksSummaryDTO", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(9);
-const _reviewdto = __webpack_require__(93);
+const _reviewdto = __webpack_require__(94);
 let FeedbacksSummaryDTO = class FeedbacksSummaryDTO {
 };
 _ts_decorate._([
@@ -53309,7 +53378,7 @@ FeedbacksSummaryDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 93 */
+/* 94 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53359,7 +53428,7 @@ ReviewEntity = _ts_decorate._([
 
 
 /***/ }),
-/* 94 */
+/* 95 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53377,13 +53446,13 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _nestjsquerygraphql = __webpack_require__(16);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _payoutaccountdto = __webpack_require__(95);
-const _nestjsquerytypeorm = __webpack_require__(39);
-const _payoutservice = __webpack_require__(99);
-const _payoutresolver = __webpack_require__(100);
-const _walletmodule = __webpack_require__(105);
-const _payoutmethoddto = __webpack_require__(97);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _payoutaccountdto = __webpack_require__(96);
+const _nestjsquerytypeorm = __webpack_require__(40);
+const _payoutservice = __webpack_require__(100);
+const _payoutresolver = __webpack_require__(101);
+const _walletmodule = __webpack_require__(106);
+const _payoutmethoddto = __webpack_require__(98);
 const _axios = __webpack_require__(18);
 let PayoutModule = class PayoutModule {
 };
@@ -53466,7 +53535,7 @@ PayoutModule = _ts_decorate._([
 
 
 /***/ }),
-/* 95 */
+/* 96 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53483,10 +53552,10 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(9);
 const _nestjsquerygraphql = __webpack_require__(16);
-const _paymentgatewaydto = __webpack_require__(96);
+const _paymentgatewaydto = __webpack_require__(97);
 const _database = __webpack_require__(12);
-const _payoutmethoddto = __webpack_require__(97);
-const _drivertransactiondto = __webpack_require__(98);
+const _payoutmethoddto = __webpack_require__(98);
+const _drivertransactiondto = __webpack_require__(99);
 let PayoutAccountDTO = class PayoutAccountDTO {
 };
 _ts_decorate._([
@@ -53609,7 +53678,7 @@ PayoutAccountDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 96 */
+/* 97 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53627,7 +53696,7 @@ const _ts_metadata = __webpack_require__(7);
 const _nestjsquerygraphql = __webpack_require__(16);
 const _graphql = __webpack_require__(9);
 const _database = __webpack_require__(12);
-const _mediadto = __webpack_require__(40);
+const _mediadto = __webpack_require__(41);
 let PaymentGatewayDTO = class PaymentGatewayDTO {
 };
 _ts_decorate._([
@@ -53686,7 +53755,7 @@ PaymentGatewayDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 97 */
+/* 98 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53704,7 +53773,7 @@ const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(9);
 const _database = __webpack_require__(12);
 const _nestjsquerygraphql = __webpack_require__(16);
-const _mediadto = __webpack_require__(40);
+const _mediadto = __webpack_require__(41);
 let PayoutMethodDTO = class PayoutMethodDTO {
 };
 _ts_decorate._([
@@ -53760,7 +53829,7 @@ PayoutMethodDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 98 */
+/* 99 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53849,7 +53918,7 @@ DriverTransactionDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 99 */
+/* 100 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53869,7 +53938,7 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _typeorm1 = __webpack_require__(13);
-const _jwtgqlauthguard = __webpack_require__(43);
+const _jwtgqlauthguard = __webpack_require__(44);
 const _rxjs = __webpack_require__(21);
 const _axios = __webpack_require__(18);
 let PayoutService = class PayoutService {
@@ -53983,7 +54052,7 @@ PayoutService = _ts_decorate._([
 
 
 /***/ }),
-/* 100 */
+/* 101 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54008,16 +54077,16 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
-const _payoutservice = __webpack_require__(99);
-const _payoutaccountdto = __webpack_require__(95);
+const _payoutservice = __webpack_require__(100);
+const _payoutaccountdto = __webpack_require__(96);
 const _common = __webpack_require__(2);
-const _authenticateduser = __webpack_require__(44);
-const _payoutmethoddto = __webpack_require__(97);
-const _topupwalletinput = __webpack_require__(101);
-const _payoutaccountinput = __webpack_require__(102);
-const _getpayoutlinkurlinput = __webpack_require__(103);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _updatepayoutmethodinput = __webpack_require__(104);
+const _authenticateduser = __webpack_require__(45);
+const _payoutmethoddto = __webpack_require__(98);
+const _topupwalletinput = __webpack_require__(102);
+const _payoutaccountinput = __webpack_require__(103);
+const _getpayoutlinkurlinput = __webpack_require__(104);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _updatepayoutmethodinput = __webpack_require__(105);
 let PayoutResolver = class PayoutResolver {
     constructor(payoutService, context){
         this.payoutService = payoutService;
@@ -54141,7 +54210,7 @@ const IntentResultToTopUpWalletStatus = (status)=>{
 
 
 /***/ }),
-/* 101 */
+/* 102 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54255,7 +54324,7 @@ TopUpWalletResponse = _ts_decorate._([
 
 
 /***/ }),
-/* 102 */
+/* 103 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54369,7 +54438,7 @@ PayoutAccountInput = _ts_decorate._([
 
 
 /***/ }),
-/* 103 */
+/* 104 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54398,7 +54467,7 @@ GetPayoutLinkUrlInput = _ts_decorate._([
 
 
 /***/ }),
-/* 104 */
+/* 105 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54434,7 +54503,7 @@ UpdatePayoutMethodInput = _ts_decorate._([
 
 
 /***/ }),
-/* 105 */
+/* 106 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54449,17 +54518,17 @@ Object.defineProperty(exports, "WalletModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _nestjsquerygraphql = __webpack_require__(16);
-const _nestjsquerytypeorm = __webpack_require__(39);
+const _nestjsquerytypeorm = __webpack_require__(40);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _drivertransactiondto = __webpack_require__(98);
-const _driverwalletdto = __webpack_require__(106);
-const _earningsservice = __webpack_require__(107);
-const _walletresolver = __webpack_require__(109);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _drivertransactiondto = __webpack_require__(99);
+const _driverwalletdto = __webpack_require__(107);
+const _earningsservice = __webpack_require__(108);
+const _walletresolver = __webpack_require__(110);
 const _axios = __webpack_require__(18);
-const _walletservice = __webpack_require__(112);
+const _walletservice = __webpack_require__(113);
 let WalletModule = class WalletModule {
 };
 WalletModule = _ts_decorate._([
@@ -54548,7 +54617,7 @@ WalletModule = _ts_decorate._([
 
 
 /***/ }),
-/* 106 */
+/* 107 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54603,7 +54672,7 @@ DriverWalletDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 107 */
+/* 108 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54623,7 +54692,7 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _typeorm1 = __webpack_require__(13);
-const _earningsdto = __webpack_require__(108);
+const _earningsdto = __webpack_require__(109);
 let EarningsService = class EarningsService {
     constructor(requestRepository){
         this.requestRepository = requestRepository;
@@ -54818,7 +54887,7 @@ EarningsService = _ts_decorate._([
 
 
 /***/ }),
-/* 108 */
+/* 109 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54927,7 +54996,7 @@ Datapoint = _ts_decorate._([
 
 
 /***/ }),
-/* 109 */
+/* 110 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54948,17 +55017,17 @@ const _graphql = __webpack_require__(9);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _typeorm1 = __webpack_require__(13);
-const _authenticateduser = __webpack_require__(44);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _earningsdto = __webpack_require__(108);
-const _topupwalletinput = __webpack_require__(101);
-const _earningsservice = __webpack_require__(107);
-const _giftcarddto = __webpack_require__(110);
-const _setup_payment_methoddto = __webpack_require__(111);
+const _authenticateduser = __webpack_require__(45);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _earningsdto = __webpack_require__(109);
+const _topupwalletinput = __webpack_require__(102);
+const _earningsservice = __webpack_require__(108);
+const _giftcarddto = __webpack_require__(111);
+const _setup_payment_methoddto = __webpack_require__(112);
 const _rxjs = __webpack_require__(21);
 const _axios = __webpack_require__(18);
-const _walletservice = __webpack_require__(112);
-const _razorpayorderdto = __webpack_require__(113);
+const _walletservice = __webpack_require__(113);
+const _razorpayorderdto = __webpack_require__(114);
 let WalletResolver = class WalletResolver {
     constructor(gatewayRepo, driverRepo, context, earningsService, commonGiftCardService, httpService, cryptoService, walletService, razorpayService, sharedDriverService){
         this.gatewayRepo = gatewayRepo;
@@ -55268,7 +55337,7 @@ WalletResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 110 */
+/* 111 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55309,7 +55378,7 @@ GiftCardDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 111 */
+/* 112 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55339,7 +55408,7 @@ SetupPaymentMethodDto = _ts_decorate._([
 
 
 /***/ }),
-/* 112 */
+/* 113 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55437,7 +55506,7 @@ WalletService = _ts_decorate._([
 
 
 /***/ }),
-/* 113 */
+/* 114 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55477,7 +55546,7 @@ RazorpayOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 114 */
+/* 115 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55494,8 +55563,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _sosresolver = __webpack_require__(115);
-const _sosservice = __webpack_require__(117);
+const _sosresolver = __webpack_require__(116);
+const _sosservice = __webpack_require__(118);
 let SOSModule = class SOSModule {
 };
 SOSModule = _ts_decorate._([
@@ -55515,7 +55584,7 @@ SOSModule = _ts_decorate._([
 
 
 /***/ }),
-/* 115 */
+/* 116 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55534,9 +55603,9 @@ const _ts_param = __webpack_require__(29);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(9);
 const _database = __webpack_require__(12);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _sosdto = __webpack_require__(116);
-const _sosservice = __webpack_require__(117);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _sosdto = __webpack_require__(117);
+const _sosservice = __webpack_require__(118);
 let SOSResolver = class SOSResolver {
     constructor(sosService){
         this.sosService = sosService;
@@ -55575,7 +55644,7 @@ SOSResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 116 */
+/* 117 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55604,7 +55673,7 @@ SOSDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 117 */
+/* 118 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55675,13 +55744,13 @@ SOSService = _ts_decorate._([
 
 
 /***/ }),
-/* 118 */
+/* 119 */
 /***/ ((module) => {
 
 module.exports = require("@willsoto/nestjs-prometheus");
 
 /***/ }),
-/* 119 */
+/* 120 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55696,8 +55765,8 @@ Object.defineProperty(exports, "NotificationModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _notificationservice = __webpack_require__(120);
-const _notificationresolver = __webpack_require__(121);
+const _notificationservice = __webpack_require__(121);
+const _notificationresolver = __webpack_require__(122);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 let NotificationModule = class NotificationModule {
@@ -55720,7 +55789,7 @@ NotificationModule = _ts_decorate._([
 
 
 /***/ }),
-/* 120 */
+/* 121 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55773,7 +55842,7 @@ NotificationService = _ts_decorate._([
 
 
 /***/ }),
-/* 121 */
+/* 122 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55791,9 +55860,9 @@ const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(9);
-const _notificationservice = __webpack_require__(120);
-const _authenticateduser = __webpack_require__(44);
-const _jwtgqlauthguard = __webpack_require__(43);
+const _notificationservice = __webpack_require__(121);
+const _authenticateduser = __webpack_require__(45);
+const _jwtgqlauthguard = __webpack_require__(44);
 let NotificationResolver = class NotificationResolver {
     constructor(context, notificationService){
         this.context = context;
@@ -55829,7 +55898,7 @@ NotificationResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 122 */
+/* 123 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55845,9 +55914,9 @@ Object.defineProperty(exports, "EphemeralMessagesModule", ({
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _ephemeralmessagesservice = __webpack_require__(123);
-const _ephemeralmessagesresolver = __webpack_require__(124);
-const _ordermodule = __webpack_require__(51);
+const _ephemeralmessagesservice = __webpack_require__(124);
+const _ephemeralmessagesresolver = __webpack_require__(125);
+const _ordermodule = __webpack_require__(52);
 let EphemeralMessagesModule = class EphemeralMessagesModule {
 };
 EphemeralMessagesModule = _ts_decorate._([
@@ -55865,7 +55934,7 @@ EphemeralMessagesModule = _ts_decorate._([
 
 
 /***/ }),
-/* 123 */
+/* 124 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55919,7 +55988,7 @@ EphemeralMessagesService = _ts_decorate._([
 
 
 /***/ }),
-/* 124 */
+/* 125 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55936,11 +56005,11 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
-const _ephemeralmessagesservice = __webpack_require__(123);
-const _ephemeralmessagedto = __webpack_require__(125);
+const _ephemeralmessagesservice = __webpack_require__(124);
+const _ephemeralmessagedto = __webpack_require__(126);
 const _common = __webpack_require__(2);
-const _authenticateduser = __webpack_require__(44);
-const _jwtgqlauthguard = __webpack_require__(43);
+const _authenticateduser = __webpack_require__(45);
+const _jwtgqlauthguard = __webpack_require__(44);
 let EphemeralMessagesResolver = class EphemeralMessagesResolver {
     constructor(ephemeralMessagesService, context){
         this.ephemeralMessagesService = ephemeralMessagesService;
@@ -55985,7 +56054,7 @@ EphemeralMessagesResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 125 */
+/* 126 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56063,7 +56132,7 @@ EphemeralMessageDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 126 */
+/* 127 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56078,8 +56147,8 @@ Object.defineProperty(exports, "SupportModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _supportservice = __webpack_require__(127);
-const _supportresolver = __webpack_require__(128);
+const _supportservice = __webpack_require__(128);
+const _supportresolver = __webpack_require__(129);
 let SupportModule = class SupportModule {
 };
 SupportModule = _ts_decorate._([
@@ -56096,7 +56165,7 @@ SupportModule = _ts_decorate._([
 
 
 /***/ }),
-/* 127 */
+/* 128 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56128,7 +56197,7 @@ SupportService = _ts_decorate._([
 
 
 /***/ }),
-/* 128 */
+/* 129 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56146,9 +56215,9 @@ const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(29);
 const _graphql = __webpack_require__(9);
 const _common = __webpack_require__(2);
-const _jwtgqlauthguard = __webpack_require__(43);
-const _authenticateduser = __webpack_require__(44);
-const _supportservice = __webpack_require__(127);
+const _jwtgqlauthguard = __webpack_require__(44);
+const _authenticateduser = __webpack_require__(45);
+const _supportservice = __webpack_require__(128);
 let SupportResolver = class SupportResolver {
     constructor(context, supportService){
         this.context = context;
@@ -56180,13 +56249,13 @@ SupportResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 129 */
+/* 130 */
 /***/ ((module) => {
 
 module.exports = require("firebase-admin/app");
 
 /***/ }),
-/* 130 */
+/* 131 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 // Import with `const Sentry = require("@sentry/nestjs");` if you are using CJS
@@ -56197,9 +56266,9 @@ Object.defineProperty(exports, "__esModule", ({
 const _interop_require_wildcard = __webpack_require__(1);
 const _apollo = __webpack_require__(17);
 const _common = __webpack_require__(2);
-const _nestjs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(131));
-const _profilingnode = __webpack_require__(132);
-const _dotenv = __webpack_require__(133);
+const _nestjs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(132));
+const _profilingnode = __webpack_require__(133);
+const _dotenv = __webpack_require__(134);
 (0, _dotenv.config)({
     path: __dirname + '/.env'
 });
@@ -56224,19 +56293,19 @@ _nestjs.init({
 
 
 /***/ }),
-/* 131 */
+/* 132 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/nestjs");
 
 /***/ }),
-/* 132 */
+/* 133 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/profiling-node");
 
 /***/ }),
-/* 133 */
+/* 134 */
 /***/ ((module) => {
 
 module.exports = require("dotenv");
@@ -56323,10 +56392,10 @@ const _common = __webpack_require__(2);
 const _core = __webpack_require__(3);
 const _express = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(4));
 const _driverapimodule = __webpack_require__(5);
-const _app = __webpack_require__(129);
+const _app = __webpack_require__(130);
 const _firebaseadmin = __webpack_require__(22);
 const _database = __webpack_require__(12);
-__webpack_require__(130);
+__webpack_require__(131);
 const _licenseverify = __webpack_require__(15);
 async function bootstrap() {
     await (0, _database.loadSecrets)();

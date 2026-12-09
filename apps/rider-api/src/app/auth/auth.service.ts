@@ -1,3 +1,4 @@
+import { hashPassword, isHashed, verifyPassword } from './password.util';
 import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
@@ -48,9 +49,9 @@ export class AuthService {
   }): Promise<{ hash: string; code: string }> {
     const code =
       input.phoneNumber === '447700900000'
-        ? '839274'
+        ? (process.env.REVIEW_OTP_TEST ?? (() => { throw new Error('Review login disabled'); })())
         : input.phoneNumber === '911234567890'
-          ? '123456'
+          ? (process.env.REVIEW_OTP_REVIEW ?? (() => { throw new Error('Review login disabled'); })())
         : process.env.DEMO_MODE?.toLowerCase() === 'true'
           ? Math.floor(100000 + Math.random() * 900000).toString()
           : await this.smsService.sendVerificationCodeSms(input.phoneNumber);
@@ -85,7 +86,7 @@ return {
     password: string;
   }): Promise<CustomerEntity> {
     await this.riderService.repo.update(input.riderId, {
-      password: input.password,
+      password: hashPassword(input.password),
     });
     return this.riderService.repo.findOneByOrFail({ id: input.riderId });
   }
@@ -226,6 +227,16 @@ return {
   /**
    * Login with email and password
    */
+  async checkCustomerPassword(customer: { id: number; password?: string | null }, password: string): Promise<boolean> {
+    if (!customer.password) return false;
+    if (isHashed(customer.password)) return verifyPassword(password, customer.password);
+    if (customer.password !== password) return false;
+    const hashed = hashPassword(password);
+    await this.riderService.repo.update({ id: customer.id }, { password: hashed });
+    customer.password = hashed;
+    return true;
+  }
+
   async loginWithEmail(
     email: string,
     password: string,
@@ -241,7 +252,7 @@ return {
       const customer = await this.riderService.repo.findOne({
         where: { email: email.toLowerCase() },
       });
-      if (customer && customer.password === password) {
+      if (customer && (await this.checkCustomerPassword(customer, password))) {
         return customer;
       }
       return null;
@@ -251,7 +262,7 @@ return {
       where: { id: userId },
     });
 
-    if (!customer || customer.password !== password) {
+    if (!customer || !(await this.checkCustomerPassword(customer, password))) {
       return null;
     }
 

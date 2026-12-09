@@ -217,7 +217,7 @@ return {
     if (user == null) {
       throw new ForbiddenError('User not found');
     }
-    if (user!.password !== password) {
+    if (!(await this.authService.checkCustomerPassword(user!, password))) {
       throw new ForbiddenError('Wrong password');
     }
     if (user?.deletedAt != null) {

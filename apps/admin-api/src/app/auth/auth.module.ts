@@ -13,7 +13,7 @@ import { JwtStrategy } from './jwt.strategy';
     OperatorModule,
     PassportModule,
     JwtModule.register({
-      secret: 'secret',
+      secret: process.env.ADMIN_JWT_SECRET!,
     }),
   ],
   providers: [JwtStrategy, AuthService, AuthResolver],

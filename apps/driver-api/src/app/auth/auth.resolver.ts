@@ -200,7 +200,7 @@ export class AuthResolver {
     @Args('password') password: string,
   ): Promise<VerificationDto> {
     const driver = await this.driverService.findWithDeleted({ mobileNumber });
-    if (driver == null || driver.password !== password) {
+    if (driver == null || !(await this.authService.checkDriverPassword(driver, password))) {
       throw new ForbiddenError('Wrong password');
     }
     if (driver?.deletedAt != null) {

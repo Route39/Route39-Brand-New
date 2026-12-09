@@ -48,7 +48,8 @@ export class AuthModule {
       EmailModule,
       SharedAuthModule,
       JwtModule.register({
-        secret: 'secret_driver',
+        secret: process.env.DRIVER_JWT_SECRET!,
+        signOptions: { expiresIn: '30d' },
       }),
     ];
     let providers: Provider[] = [];

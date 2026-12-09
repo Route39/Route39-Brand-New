@@ -31,6 +31,12 @@ export class RazorpayService {
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET!)
       .update(`${orderId}|${paymentId}`)
       .digest('hex');
-    return generated === signature;
+    if (!signature) return false;
+    const expected = Buffer.from(generated, 'hex');
+    const received = Buffer.from(signature, 'hex');
+    return (
+      expected.length === received.length &&
+      crypto.timingSafeEqual(expected, received)
+    );
   }
 }
