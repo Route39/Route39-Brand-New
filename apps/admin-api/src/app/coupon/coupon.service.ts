@@ -5,6 +5,7 @@ import { CampaignEntity } from '@ridy/database';
 import { Repository } from 'typeorm';
 import { CreateCampaignInput } from './dto/create-campaign.input';
 import { join } from 'path';
+import { randomBytes } from 'crypto';
 import { writeFile } from 'fs/promises';
 import { json2csv } from 'json-2-csv';
 
@@ -61,13 +62,11 @@ export class CouponService implements OnModuleInit {
     campaign.isFirstTravelOnly = input.isFirstTravelOnly;
     campaign.isEnabled = true;
     await this.campaignRepository.save(campaign);
-    Array.from({ length: input.codesCount }).map(async () => {
-      const code = Math.random().toString(36).substring(2, 15);
-      return await this.campaignCodeRepository.save({
-        code,
-        campaignId: campaign.id,
-      });
-    });
+    const codes = Array.from({ length: input.codesCount }).map(() => ({
+      code: randomBytes(6).toString('hex'),
+      campaignId: campaign.id,
+    }));
+    await this.campaignCodeRepository.save(codes, { chunk: 500 });
     return campaign;
   }
 

@@ -52,30 +52,30 @@ const _announcementmodule = __webpack_require__(25);
 const _authmodule = __webpack_require__(30);
 const _jwtstrategy = __webpack_require__(52);
 const _chatmodule = __webpack_require__(55);
-const _complaintmodule = __webpack_require__(108);
-const _couponmodule = __webpack_require__(95);
-const _driver_tendencymodule = __webpack_require__(113);
+const _complaintmodule = __webpack_require__(109);
+const _couponmodule = __webpack_require__(96);
+const _driver_tendencymodule = __webpack_require__(114);
 const _ordermodule = __webpack_require__(56);
-const _riderapisetupnotfoundcontroller = __webpack_require__(116);
-const _riderapicontroller = __webpack_require__(117);
+const _riderapisetupnotfoundcontroller = __webpack_require__(117);
+const _riderapicontroller = __webpack_require__(118);
 const _ridermodule = __webpack_require__(33);
-const _servicemodule = __webpack_require__(57);
-const _sosmodule = __webpack_require__(121);
-const _uploadmodule = __webpack_require__(58);
-const _walletmodule = __webpack_require__(100);
-const _setup = __webpack_require__(125);
+const _servicemodule = __webpack_require__(73);
+const _sosmodule = __webpack_require__(122);
+const _uploadmodule = __webpack_require__(74);
+const _walletmodule = __webpack_require__(101);
+const _setup = __webpack_require__(126);
 const _core = __webpack_require__(3);
-const _nestjsprometheus = __webpack_require__(126);
+const _nestjsprometheus = __webpack_require__(127);
 const _bullmq = __webpack_require__(20);
 const _licenseverify = __webpack_require__(15);
-const _express = __webpack_require__(127);
-const _nestjs = __webpack_require__(83);
-const _notificationmodule = __webpack_require__(128);
-const _dispatcher = __webpack_require__(73);
-const _ephemeralmessagesmodule = __webpack_require__(131);
-const _feedbackmodule = __webpack_require__(135);
-const _favoritelocationmodule = __webpack_require__(139);
-const _supportmodule = __webpack_require__(144);
+const _express = __webpack_require__(128);
+const _nestjs = __webpack_require__(69);
+const _notificationmodule = __webpack_require__(129);
+const _dispatcher = __webpack_require__(59);
+const _ephemeralmessagesmodule = __webpack_require__(132);
+const _feedbackmodule = __webpack_require__(136);
+const _favoritelocationmodule = __webpack_require__(140);
+const _supportmodule = __webpack_require__(145);
 let RiderAPIModule = class RiderAPIModule {
     constructor(licenseService){
         this.licenseService = licenseService;
@@ -48765,8 +48765,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
 const _ordermodule = __webpack_require__(56);
-const _chatservice = __webpack_require__(106);
-const _chatresolver = __webpack_require__(107);
+const _chatservice = __webpack_require__(107);
+const _chatresolver = __webpack_require__(108);
 let ChatModule = class ChatModule {
 };
 ChatModule = _ts_decorate._([
@@ -48802,16 +48802,17 @@ Object.defineProperty(exports, "OrderModule", ({
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
+const _razorpaywebhookcontroller = __webpack_require__(57);
 const _database = __webpack_require__(12);
 const _ridermodule = __webpack_require__(33);
-const _servicemodule = __webpack_require__(57);
-const _orderresolver = __webpack_require__(64);
-const _orderservice = __webpack_require__(72);
-const _ordersubscriptionservice = __webpack_require__(94);
-const _couponmodule = __webpack_require__(95);
+const _servicemodule = __webpack_require__(73);
+const _orderresolver = __webpack_require__(80);
+const _orderservice = __webpack_require__(58);
+const _ordersubscriptionservice = __webpack_require__(95);
+const _couponmodule = __webpack_require__(96);
 const _axios = __webpack_require__(16);
-const _dispatcher = __webpack_require__(73);
-const _walletmodule = __webpack_require__(100);
+const _dispatcher = __webpack_require__(59);
+const _walletmodule = __webpack_require__(101);
 let OrderModule = class OrderModule {
 };
 OrderModule = _ts_decorate._([
@@ -48854,6 +48855,9 @@ OrderModule = _ts_decorate._([
             _orderservice.RiderOrderService,
             _database.RiderNotificationService
         ],
+        controllers: [
+            _razorpaywebhookcontroller.RazorpayWebhookController
+        ],
         exports: []
     })
 ], OrderModule);
@@ -48867,1462 +48871,68 @@ OrderModule = _ts_decorate._([
 Object.defineProperty(exports, "__esModule", ({
     value: true
 }));
-Object.defineProperty(exports, "ServiceModule", ({
+Object.defineProperty(exports, "RazorpayWebhookController", ({
     enumerable: true,
     get: function() {
-        return ServiceModule;
+        return RazorpayWebhookController;
     }
 }));
+const _interop_require_wildcard = __webpack_require__(1);
 const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
-const _database = __webpack_require__(12);
-const _uploadmodule = __webpack_require__(58);
-const _typeorm = __webpack_require__(11);
-const _servicecategoryresolver = __webpack_require__(59);
-let ServiceModule = class ServiceModule {
+const _crypto = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(23));
+const _orderservice = __webpack_require__(58);
+let RazorpayWebhookController = class RazorpayWebhookController {
+    constructor(orderService){
+        this.orderService = orderService;
+        this.logger = new _common.Logger(RazorpayWebhookController.name);
+    }
+    async handle(req, signature) {
+        const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+        if (!secret || !signature || !req.rawBody) {
+            throw new _common.BadRequestException('WEBHOOK_NOT_CONFIGURED');
+        }
+        const expected = Buffer.from(_crypto.createHmac('sha256', secret).update(req.rawBody).digest('hex'));
+        const received = Buffer.from(signature);
+        if (expected.length !== received.length || !_crypto.timingSafeEqual(expected, received)) {
+            this.logger.warn('[RAZORPAY-WEBHOOK] invalid signature');
+            throw new _common.BadRequestException('INVALID_SIGNATURE');
+        }
+        const event = req.body?.event;
+        const entity = req.body?.payload?.payment?.entity;
+        if ((event === 'payment.captured' || event === 'order.paid') && entity?.order_id && entity?.id) {
+            await this.orderService.handleRazorpayWebhook(entity.order_id, entity.id);
+        }
+        return {
+            ok: true
+        };
+    }
 };
-ServiceModule = _ts_decorate._([
-    (0, _common.Module)({
-        imports: [
-            _uploadmodule.UploadModule,
-            _typeorm.TypeOrmModule.forFeature([
-                _database.ServiceEntity,
-                _database.ServiceCategoryEntity
-            ])
-        ],
-        providers: [
-            _database.ServiceService,
-            _servicecategoryresolver.ServiceCategoryResolver
-        ],
-        exports: [
-            _database.ServiceService
-        ]
-    })
-], ServiceModule);
+_ts_decorate._([
+    (0, _common.Post)('webhook'),
+    (0, _common.HttpCode)(200),
+    _ts_param._(0, (0, _common.Req)()),
+    _ts_param._(1, (0, _common.Headers)('x-razorpay-signature')),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Object,
+        String
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], RazorpayWebhookController.prototype, "handle", null);
+RazorpayWebhookController = _ts_decorate._([
+    (0, _common.Controller)('razorpay'),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _orderservice.RiderOrderService === "undefined" ? Object : _orderservice.RiderOrderService
+    ])
+], RazorpayWebhookController);
 
 
 /***/ }),
 /* 58 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "UploadModule", ({
-    enumerable: true,
-    get: function() {
-        return UploadModule;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _common = __webpack_require__(2);
-let UploadModule = class UploadModule {
-};
-UploadModule = _ts_decorate._([
-    (0, _common.Module)({
-        imports: [],
-        providers: [],
-        exports: []
-    })
-], UploadModule);
-
-
-/***/ }),
-/* 59 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "ServiceCategoryResolver", ({
-    enumerable: true,
-    get: function() {
-        return ServiceCategoryResolver;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _ts_param = __webpack_require__(27);
-const _graphql = __webpack_require__(10);
-const _typeorm = __webpack_require__(11);
-const _database = __webpack_require__(12);
-const _typeorm1 = __webpack_require__(13);
-const _servicecategorydto = __webpack_require__(60);
-let ServiceCategoryResolver = class ServiceCategoryResolver {
-    constructor(categoryRepository){
-        this.categoryRepository = categoryRepository;
-    }
-    async serviceCategories(lat, lng) {
-        const cats = await this.categoryRepository.find({
-            where: {
-                isEnabled: true
-            },
-            relations: {
-                media: true,
-                services: {
-                    media: true,
-                    regions: true
-                }
-            },
-            order: {
-                displayPriority: 'ASC',
-                id: 'ASC'
-            }
-        });
-        let regionId = null;
-        if (typeof lat === 'number' && typeof lng === 'number') {
-            const region = await this.categoryRepository.query(`SELECT id FROM region WHERE enabled=TRUE AND ST_Within(st_geomfromtext('POINT(? ?)'), location) ORDER BY ST_Area(location) ASC LIMIT 1`, [
-                lng,
-                lat
-            ]);
-            if (region.length > 0) regionId = Number(region[0].id);
-        }
-        const out = cats.map((c)=>{
-            const services = (c.services ?? []).filter((s)=>s.deletedAt == null).filter((s)=>regionId === null || (s.regions ?? []).some((r)=>Number(r.id) === regionId)).sort((a, b)=>(a.displayPriority ?? 0) - (b.displayPriority ?? 0) || a.id - b.id).map((s)=>({
-                    ...s,
-                    name: s.name ?? s.title,
-                    options: []
-                }));
-            return {
-                ...c,
-                services
-            };
-        });
-        if (typeof lat === 'number' && typeof lng === 'number' && regionId === null) return [];
-        return regionId === null ? out : out.filter((c)=>c.services.length > 0);
-    }
-};
-_ts_decorate._([
-    (0, _graphql.Query)(()=>[
-            _servicecategorydto.ServiceCategoryDTO
-        ]),
-    _ts_param._(0, (0, _graphql.Args)('lat', {
-        type: ()=>_graphql.Float,
-        nullable: true
-    })),
-    _ts_param._(1, (0, _graphql.Args)('lng', {
-        type: ()=>_graphql.Float,
-        nullable: true
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        Number
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], ServiceCategoryResolver.prototype, "serviceCategories", null);
-ServiceCategoryResolver = _ts_decorate._([
-    (0, _graphql.Resolver)(),
-    _ts_param._(0, (0, _typeorm.InjectRepository)(_database.ServiceCategoryEntity)),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        typeof _typeorm1.Repository === "undefined" ? Object : _typeorm1.Repository
-    ])
-], ServiceCategoryResolver);
-
-
-/***/ }),
-/* 60 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "ServiceCategoryDTO", ({
-    enumerable: true,
-    get: function() {
-        return ServiceCategoryDTO;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-const _mediadto = __webpack_require__(61);
-const _servicedto = __webpack_require__(62);
-let ServiceCategoryDTO = class ServiceCategoryDTO {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.ID),
-    _ts_metadata._("design:type", Number)
-], ServiceCategoryDTO.prototype, "id", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", String)
-], ServiceCategoryDTO.prototype, "name", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], ServiceCategoryDTO.prototype, "description", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceCategoryDTO.prototype, "displayPriority", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>Boolean, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Boolean)
-], ServiceCategoryDTO.prototype, "showLaunchingSoon", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_mediadto.MediaDTO, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", typeof _mediadto.MediaDTO === "undefined" ? Object : _mediadto.MediaDTO)
-], ServiceCategoryDTO.prototype, "media", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            _servicedto.ServiceDTO
-        ], {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Array)
-], ServiceCategoryDTO.prototype, "services", void 0);
-ServiceCategoryDTO = _ts_decorate._([
-    (0, _graphql.ObjectType)('ServiceCategory')
-], ServiceCategoryDTO);
-
-
-/***/ }),
-/* 61 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "MediaDTO", ({
-    enumerable: true,
-    get: function() {
-        return MediaDTO;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-let MediaDTO = class MediaDTO {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.ID),
-    _ts_metadata._("design:type", Number)
-], MediaDTO.prototype, "id", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String),
-    _ts_metadata._("design:type", String)
-], MediaDTO.prototype, "address", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], MediaDTO.prototype, "base64", void 0);
-MediaDTO = _ts_decorate._([
-    (0, _graphql.ObjectType)('Media')
-], MediaDTO);
-
-
-/***/ }),
-/* 62 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "ServiceDTO", ({
-    enumerable: true,
-    get: function() {
-        return ServiceDTO;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-const _database = __webpack_require__(12);
-const _mediadto = __webpack_require__(61);
-const _serviceoptiondto = __webpack_require__(63);
-let ServiceDTO = class ServiceDTO {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.ID),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "id", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", String)
-], ServiceDTO.prototype, "name", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], ServiceDTO.prototype, "description", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "personCapacity", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.ServicePaymentMethod, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", typeof _database.ServicePaymentMethod === "undefined" ? Object : _database.ServicePaymentMethod)
-], ServiceDTO.prototype, "paymentMethod", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: false,
-        deprecationReason: 'Use costResult instead for range pricing support'
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "cost", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.CostResultUnion, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Object)
-], ServiceDTO.prototype, "costResult", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "costAfterCoupon", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.CostResultUnion, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Object)
-], ServiceDTO.prototype, "discountedCostResult", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "cancellationTotalFee", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "gstPercent", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "platformFee", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "paymentGatewayFee", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "cargoWaitingTimeMinutes", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceDTO.prototype, "prepayPercent", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>Boolean, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Boolean)
-], ServiceDTO.prototype, "twoWayAvailable", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_mediadto.MediaDTO, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", typeof _mediadto.MediaDTO === "undefined" ? Object : _mediadto.MediaDTO)
-], ServiceDTO.prototype, "media", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            _serviceoptiondto.ServiceOptionDTO
-        ], {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Array)
-], ServiceDTO.prototype, "options", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.PricingMode, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", typeof _database.PricingMode === "undefined" ? Object : _database.PricingMode)
-], ServiceDTO.prototype, "pricingMode", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.RangePolicy, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", typeof _database.RangePolicy === "undefined" ? Object : _database.RangePolicy)
-], ServiceDTO.prototype, "rangePolicy", void 0);
-ServiceDTO = _ts_decorate._([
-    (0, _graphql.ObjectType)('Service')
-], ServiceDTO);
-
-
-/***/ }),
-/* 63 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "ServiceOptionDTO", ({
-    enumerable: true,
-    get: function() {
-        return ServiceOptionDTO;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-const _database = __webpack_require__(12);
-let ServiceOptionDTO = class ServiceOptionDTO {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.ID),
-    _ts_metadata._("design:type", Number)
-], ServiceOptionDTO.prototype, "id", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", String)
-], ServiceOptionDTO.prototype, "name", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], ServiceOptionDTO.prototype, "description", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.ServiceOptionType, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", typeof _database.ServiceOptionType === "undefined" ? Object : _database.ServiceOptionType)
-], ServiceOptionDTO.prototype, "type", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], ServiceOptionDTO.prototype, "additionalFee", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.ServiceOptionIcon, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", typeof _database.ServiceOptionIcon === "undefined" ? Object : _database.ServiceOptionIcon)
-], ServiceOptionDTO.prototype, "icon", void 0);
-ServiceOptionDTO = _ts_decorate._([
-    (0, _graphql.ObjectType)('ServiceOption')
-], ServiceOptionDTO);
-
-
-/***/ }),
-/* 64 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "OrderResolver", ({
-    enumerable: true,
-    get: function() {
-        return OrderResolver;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _ts_param = __webpack_require__(27);
-const _common = __webpack_require__(2);
-const _graphql = __webpack_require__(10);
-const _database = __webpack_require__(12);
-const _razorpayridedto = __webpack_require__(65);
-const _authenticateduser = __webpack_require__(37);
-const _accesstokenguard = __webpack_require__(41);
-const _calculatefaredto = __webpack_require__(66);
-const _calculatefareinput = __webpack_require__(67);
-const _getroutedistanceinput = __webpack_require__(68);
-const _routedistancedto = __webpack_require__(69);
-const _createorderinput = __webpack_require__(70);
-const _submitfeedbackinput = __webpack_require__(71);
-const _orderservice = __webpack_require__(72);
-const _activeorderdto = __webpack_require__(87);
-const _applycoupondto = __webpack_require__(88);
-const _availablecoupondto = __webpack_require__(89);
-const _updateorderwaittimeresponsedto = __webpack_require__(90);
-const _pastorderdto = __webpack_require__(91);
-const _cancelreasondto = __webpack_require__(93);
-const _topupwalletinput = __webpack_require__(85);
-let OrderResolver = class OrderResolver {
-    constructor(context, orderService, riderOrderService, driverRedisService, commonCouponService){
-        this.context = context;
-        this.orderService = orderService;
-        this.riderOrderService = riderOrderService;
-        this.driverRedisService = driverRedisService;
-        this.commonCouponService = commonCouponService;
-    }
-    async activeOrders() {
-        return this.riderOrderService.getActiveOrders(this.context.req.user.id);
-    }
-    async getFares(input) {
-        let coupon;
-        if (input.couponCode != null && this.context.req.user?.id != null && input.couponCode.length > 0) {
-            coupon = await this.commonCouponService.checkCoupon(input.couponCode);
-        }
-        return this.orderService.calculateFare({
-            points: input.points,
-            coupon: coupon,
-            riderId: this.context.req.user?.id,
-            twoWay: input.twoWay,
-            waitTime: input.waitTime,
-            selectedOptionIds: input.selectedOptionIds,
-            orderType: input.orderType
-        });
-    }
-    async getRouteDistance(input) {
-        return this.orderService.getRouteDistance(input.points);
-    }
-    async createOrder(input) {
-        await this.orderService.createOrder({
-            ...input,
-            type: input.orderType,
-            riderId: this.context.req.user.id,
-            optionIds: input.optionIds,
-            waitMinutes: input.waitTime ?? 0,
-            twoWay: input.twoWay,
-            paymentMode: input.paymentMode,
-            paymentMethodId: input.paymentMethodId
-        });
-        const activeOrders = await this.riderOrderService.getActiveOrders(this.context.req.user.id);
-        return activeOrders;
-    }
-    async initiateCall(orderId) {
-        return this.riderOrderService.initiateCall({
-            orderId: orderId,
-            riderId: this.context.req.user.id
-        });
-    }
-    async cancelOrder(orderId, cancelReasonId, cancelReasonNote) {
-        await this.riderOrderService.cancelOrder({
-            orderId: orderId,
-            reasonId: cancelReasonId,
-            reason: cancelReasonNote
-        });
-        return true;
-    }
-    async cancelBooking(id, cancelReasonId, cancelReasonNote) {
-        this.riderOrderService.cancelOrder({
-            orderId: id,
-            reasonId: cancelReasonId,
-            reason: cancelReasonNote
-        });
-        return true;
-    }
-    async driversAround(center) {
-        if (center == null) return [];
-        const closeDrivers = await this.driverRedisService.getCloseDrivers({
-            point: center,
-            maxCount: 5,
-            maxDistance: 10000
-        });
-        return closeDrivers;
-    }
-    async getDriversLocation(center) {
-        if (center == null) return [];
-        const closeDrivers = await this.driverRedisService.getCloseDrivers({
-            point: center,
-            maxCount: 5,
-            maxDistance: 10000
-        });
-        return closeDrivers;
-    }
-    async submitReview(review) {
-        await this.riderOrderService.submitReview(this.context.req.user.id, review);
-        return true;
-    }
-    async skipReview() {
-        return true;
-    }
-    async updateOrderWaitTime(orderId, waitTime) {
-        const response = await this.riderOrderService.updateOrderWaitTime(orderId, waitTime);
-        return {
-            waitTime: response.waitMinutes ?? 0,
-            totalCost: response.costEstimateForRider ?? 0
-        };
-    }
-    async applyCoupon(orderId, couponCode) {
-        const { costEstimateForRider, couponDiscount } = await this.riderOrderService.applyCoupon(orderId, couponCode);
-        return {
-            totalCost: costEstimateForRider - (couponDiscount ?? 0),
-            couponDiscount: couponDiscount
-        };
-    }
-    async availableCoupons() {
-        const coupons = await this.commonCouponService.getAvailableCoupons(this.context.req.user.id);
-        return coupons.map((c)=>({
-                id: c.id,
-                title: c.title,
-                code: c.code,
-                discountFlat: c.discountFlat,
-                discountPercent: c.discountPercent,
-                isFirstRide: _database.CommonCouponService.isFirstRideName(c.title),
-                expireAt: c.expireAt != null ? new Date(c.expireAt).toISOString() : undefined
-            }))// first-ride offer on top, newest first
-        .sort((a, b)=>Number(b.isFirstRide) - Number(a.isFirstRide) || Number(b.id) - Number(a.id));
-    }
-    async hasAvailableCoupon() {
-        return this.commonCouponService.hasAvailableCoupon(this.context.req.user.id);
-    }
-    // Public (no login needed): the welcome screen shows the current first-ride coupon.
-    async firstRideCoupon() {
-        const c = await this.commonCouponService.getFirstRideCoupon();
-        if (c == null) return null;
-        return {
-            id: c.id,
-            title: c.title,
-            code: c.code,
-            discountFlat: c.discountFlat,
-            discountPercent: c.discountPercent,
-            isFirstRide: true
-        };
-    }
-    async pastOrders() {
-        return this.riderOrderService.getPastOrders(this.context.req.user.id);
-    }
-    async cancelReasons() {
-        return this.riderOrderService.getCancelReasons();
-    }
-    async payForRide(orderId, paymentMethod) {
-        return this.riderOrderService.payForRide({
-            orderId,
-            paymentMethod
-        });
-    }
-    async setRideTip(orderId, tip) {
-        return this.riderOrderService.setRideTip({
-            orderId,
-            riderId: this.context.req.user.id,
-            tip
-        });
-    }
-    async createRazorpayRideOrder(orderId, tip) {
-        return this.riderOrderService.createRazorpayRideOrder({
-            orderId,
-            riderId: this.context.req.user.id,
-            tip: tip ?? 0
-        });
-    }
-    async verifyRazorpayRidePayment(orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature) {
-        await this.riderOrderService.verifyRazorpayRidePayment({
-            orderId,
-            riderId: this.context.req.user.id,
-            razorpayOrderId,
-            razorpayPaymentId,
-            razorpaySignature
-        });
-        return true;
-    }
-    async recentDestinations() {
-        return this.riderOrderService.getRecentPlaces(this.context.req.user.id);
-    }
-};
-_ts_decorate._([
-    (0, _graphql.Query)(()=>[
-            _activeorderdto.ActiveOrderDTO
-        ]),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", []),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "activeOrders", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>_calculatefaredto.CalculateFareDTO),
-    _ts_param._(0, (0, _graphql.Args)('input', {
-        type: ()=>_calculatefareinput.CalculateFareInput
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        typeof _calculatefareinput.CalculateFareInput === "undefined" ? Object : _calculatefareinput.CalculateFareInput
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "getFares", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>_routedistancedto.RouteDistanceDTO),
-    _ts_param._(0, (0, _graphql.Args)('input', {
-        type: ()=>_getroutedistanceinput.GetRouteDistanceInput
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        typeof _getroutedistanceinput.GetRouteDistanceInput === "undefined" ? Object : _getroutedistanceinput.GetRouteDistanceInput
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "getRouteDistance", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>[
-            _activeorderdto.ActiveOrderDTO
-        ]),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('input', {
-        type: ()=>_createorderinput.CreateOrderInput
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        typeof _createorderinput.CreateOrderInput === "undefined" ? Object : _createorderinput.CreateOrderInput
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "createOrder", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>Boolean),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID,
-        nullable: false
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "initiateCall", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>Boolean),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID,
-        nullable: false
-    })),
-    _ts_param._(1, (0, _graphql.Args)('cancelReasonId', {
-        type: ()=>_graphql.ID,
-        nullable: true
-    })),
-    _ts_param._(2, (0, _graphql.Args)('cancelReasonNote', {
-        type: ()=>String,
-        nullable: true
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        Number,
-        String
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "cancelOrder", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>Boolean),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('id', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_param._(1, (0, _graphql.Args)('cancelReasonId', {
-        type: ()=>_graphql.ID,
-        nullable: true
-    })),
-    _ts_param._(2, (0, _graphql.Args)('cancelReasonNote', {
-        type: ()=>String,
-        nullable: true
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        Number,
-        String
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "cancelBooking", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>[
-            _database.Point
-        ]),
-    _ts_param._(0, (0, _graphql.Args)('center', {
-        type: ()=>_database.Point,
-        nullable: true
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        typeof _database.Point === "undefined" ? Object : _database.Point
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "driversAround", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>[
-            _database.Point
-        ], {
-        deprecationReason: 'Use driversAround instead'
-    }),
-    _ts_param._(0, (0, _graphql.Args)('center', {
-        type: ()=>_database.Point,
-        nullable: true
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        typeof _database.Point === "undefined" ? Object : _database.Point
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "getDriversLocation", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>Boolean),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('review', {
-        type: ()=>_submitfeedbackinput.SubmitFeedbackInput
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        typeof _submitfeedbackinput.SubmitFeedbackInput === "undefined" ? Object : _submitfeedbackinput.SubmitFeedbackInput
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "submitReview", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>Boolean, {
-        deprecationReason: 'Not used anymore. epheremal messages expire on their own.'
-    }),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", []),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "skipReview", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>_updateorderwaittimeresponsedto.UpdateOrderWaitTimeResponseDTO),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_param._(1, (0, _graphql.Args)('waitTime', {
-        type: ()=>_graphql.Int,
-        description: 'New wait time in minutes'
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        Number
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "updateOrderWaitTime", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>_applycoupondto.ApplyCouponResponseDTO),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_param._(1, (0, _graphql.Args)('couponCode', {
-        type: ()=>String
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        String
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "applyCoupon", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>[
-            _availablecoupondto.AvailableCouponDTO
-        ]),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", []),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "availableCoupons", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>Boolean),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", []),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "hasAvailableCoupon", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>_availablecoupondto.AvailableCouponDTO, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", []),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "firstRideCoupon", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>[
-            _pastorderdto.PastOrderDTO
-        ]),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", []),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "pastOrders", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>[
-            _cancelreasondto.OrderCancelReasonDTO
-        ]),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", []),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "cancelReasons", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>_topupwalletinput.TopUpWalletResponse),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_param._(1, (0, _graphql.Args)('paymentMethod', {
-        type: ()=>_database.PaymentMethodInput
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        typeof _database.PaymentMethodInput === "undefined" ? Object : _database.PaymentMethodInput
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "payForRide", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>Boolean),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_param._(1, (0, _graphql.Args)('tip', {
-        type: ()=>_graphql.Float
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        Number
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "setRideTip", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>_razorpayridedto.RazorpayRideOrderDTO),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_param._(1, (0, _graphql.Args)('tip', {
-        type: ()=>_graphql.Float,
-        nullable: true
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        Number
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "createRazorpayRideOrder", null);
-_ts_decorate._([
-    (0, _graphql.Mutation)(()=>Boolean),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_param._(0, (0, _graphql.Args)('orderId', {
-        type: ()=>_graphql.ID
-    })),
-    _ts_param._(1, (0, _graphql.Args)('razorpayOrderId', {
-        type: ()=>String
-    })),
-    _ts_param._(2, (0, _graphql.Args)('razorpayPaymentId', {
-        type: ()=>String
-    })),
-    _ts_param._(3, (0, _graphql.Args)('razorpaySignature', {
-        type: ()=>String
-    })),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        Number,
-        String,
-        String,
-        String
-    ]),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "verifyRazorpayRidePayment", null);
-_ts_decorate._([
-    (0, _graphql.Query)(()=>[
-            _database.PlaceDTO
-        ]),
-    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", []),
-    _ts_metadata._("design:returntype", Promise)
-], OrderResolver.prototype, "recentDestinations", null);
-OrderResolver = _ts_decorate._([
-    (0, _graphql.Resolver)(),
-    _ts_param._(0, (0, _common.Inject)(_graphql.CONTEXT)),
-    _ts_metadata._("design:type", Function),
-    _ts_metadata._("design:paramtypes", [
-        typeof _authenticateduser.UserContextOptional === "undefined" ? Object : _authenticateduser.UserContextOptional,
-        typeof _database.SharedOrderService === "undefined" ? Object : _database.SharedOrderService,
-        typeof _orderservice.RiderOrderService === "undefined" ? Object : _orderservice.RiderOrderService,
-        typeof _database.DriverRedisService === "undefined" ? Object : _database.DriverRedisService,
-        typeof _database.CommonCouponService === "undefined" ? Object : _database.CommonCouponService
-    ])
-], OrderResolver);
-
-
-/***/ }),
-/* 65 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "RazorpayRideOrderDTO", ({
-    enumerable: true,
-    get: function() {
-        return RazorpayRideOrderDTO;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-let RazorpayRideOrderDTO = class RazorpayRideOrderDTO {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(),
-    _ts_metadata._("design:type", String)
-], RazorpayRideOrderDTO.prototype, "orderId", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float),
-    _ts_metadata._("design:type", Number)
-], RazorpayRideOrderDTO.prototype, "amount", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(),
-    _ts_metadata._("design:type", String)
-], RazorpayRideOrderDTO.prototype, "currency", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(),
-    _ts_metadata._("design:type", String)
-], RazorpayRideOrderDTO.prototype, "keyId", void 0);
-RazorpayRideOrderDTO = _ts_decorate._([
-    (0, _graphql.ObjectType)()
-], RazorpayRideOrderDTO);
-
-
-/***/ }),
-/* 66 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-function _export(target, all) {
-    for(var name in all)Object.defineProperty(target, name, {
-        enumerable: true,
-        get: Object.getOwnPropertyDescriptor(all, name).get
-    });
-}
-_export(exports, {
-    get CalculateFareDTO () {
-        return CalculateFareDTO;
-    },
-    get CalculateFareError () {
-        return CalculateFareError;
-    }
-});
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-const _database = __webpack_require__(12);
-const _servicecategorydto = __webpack_require__(60);
-var CalculateFareError = /*#__PURE__*/ function(CalculateFareError) {
-    CalculateFareError["RegionUnsupported"] = "REGION_UNSUPPORTED";
-    CalculateFareError["NoServiceInRegion"] = "NO_SERVICE_IN_REGION";
-    return CalculateFareError;
-}({});
-(0, _graphql.registerEnumType)(CalculateFareError, {
-    name: 'CalculateFareError'
-});
-let CalculateFareDTO = class CalculateFareDTO {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", String)
-], CalculateFareDTO.prototype, "currency", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Number)
-], CalculateFareDTO.prototype, "distance", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Number)
-], CalculateFareDTO.prototype, "duration", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            _database.Point
-        ], {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Array)
-], CalculateFareDTO.prototype, "directions", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            _servicecategorydto.ServiceCategoryDTO
-        ], {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Array)
-], CalculateFareDTO.prototype, "services", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>CalculateFareError, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], CalculateFareDTO.prototype, "error", void 0);
-CalculateFareDTO = _ts_decorate._([
-    (0, _graphql.ObjectType)()
-], CalculateFareDTO);
-
-
-/***/ }),
-/* 67 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "CalculateFareInput", ({
-    enumerable: true,
-    get: function() {
-        return CalculateFareInput;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-const _database = __webpack_require__(12);
-let CalculateFareInput = class CalculateFareInput {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            _database.Point
-        ], {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Array)
-], CalculateFareInput.prototype, "points", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.TaxiOrderType, {
-        defaultValue: _database.TaxiOrderType.Ride
-    }),
-    _ts_metadata._("design:type", typeof _database.TaxiOrderType === "undefined" ? Object : _database.TaxiOrderType)
-], CalculateFareInput.prototype, "orderType", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>Boolean, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Boolean)
-], CalculateFareInput.prototype, "twoWay", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], CalculateFareInput.prototype, "couponCode", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            String
-        ], {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Array)
-], CalculateFareInput.prototype, "selectedOptionIds", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], CalculateFareInput.prototype, "waitTime", void 0);
-CalculateFareInput = _ts_decorate._([
-    (0, _graphql.InputType)()
-], CalculateFareInput);
-
-
-/***/ }),
-/* 68 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "GetRouteDistanceInput", ({
-    enumerable: true,
-    get: function() {
-        return GetRouteDistanceInput;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-const _database = __webpack_require__(12);
-let GetRouteDistanceInput = class GetRouteDistanceInput {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            _database.Point
-        ]),
-    _ts_metadata._("design:type", Array)
-], GetRouteDistanceInput.prototype, "points", void 0);
-GetRouteDistanceInput = _ts_decorate._([
-    (0, _graphql.InputType)()
-], GetRouteDistanceInput);
-
-
-/***/ }),
-/* 69 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "RouteDistanceDTO", ({
-    enumerable: true,
-    get: function() {
-        return RouteDistanceDTO;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _database = __webpack_require__(12);
-const _graphql = __webpack_require__(10);
-let RouteDistanceDTO = class RouteDistanceDTO {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Float),
-    _ts_metadata._("design:type", Number)
-], RouteDistanceDTO.prototype, "distance", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int),
-    _ts_metadata._("design:type", Number)
-], RouteDistanceDTO.prototype, "duration", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            _database.Point
-        ], {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Array)
-], RouteDistanceDTO.prototype, "directions", void 0);
-RouteDistanceDTO = _ts_decorate._([
-    (0, _graphql.ObjectType)()
-], RouteDistanceDTO);
-
-
-/***/ }),
-/* 70 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-function _export(target, all) {
-    for(var name in all)Object.defineProperty(target, name, {
-        enumerable: true,
-        get: Object.getOwnPropertyDescriptor(all, name).get
-    });
-}
-_export(exports, {
-    get CreateOrderInput () {
-        return CreateOrderInput;
-    },
-    get WaypointInput () {
-        return WaypointInput;
-    }
-});
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-const _database = __webpack_require__(12);
-let WaypointInput = class WaypointInput {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.Point, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", typeof _database.Point === "undefined" ? Object : _database.Point)
-], WaypointInput.prototype, "point", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", String)
-], WaypointInput.prototype, "address", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.DeliveryContactDTO, {
-        nullable: true,
-        description: 'Contact information. Only applicable to Parcel Delivery Orders'
-    }),
-    _ts_metadata._("design:type", typeof _database.DeliveryContactDTO === "undefined" ? Object : _database.DeliveryContactDTO)
-], WaypointInput.prototype, "deliveryContact", void 0);
-WaypointInput = _ts_decorate._([
-    (0, _graphql.InputType)()
-], WaypointInput);
-let CreateOrderInput = class CreateOrderInput {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Number)
-], CreateOrderInput.prototype, "serviceId", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.TaxiOrderType, {
-        defaultValue: _database.TaxiOrderType.Ride
-    }),
-    _ts_metadata._("design:type", typeof _database.TaxiOrderType === "undefined" ? Object : _database.TaxiOrderType)
-], CreateOrderInput.prototype, "orderType", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            WaypointInput
-        ], {
-        nullable: false
-    }),
-    _ts_metadata._("design:type", Array)
-], CreateOrderInput.prototype, "waypoints", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], CreateOrderInput.prototype, "intervalMinutes", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>Boolean, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Boolean)
-], CreateOrderInput.prototype, "twoWay", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], CreateOrderInput.prototype, "waitTime", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            String
-        ], {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Array)
-], CreateOrderInput.prototype, "optionIds", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], CreateOrderInput.prototype, "couponCode", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_database.PaymentMode, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", typeof _database.PaymentMode === "undefined" ? Object : _database.PaymentMode)
-], CreateOrderInput.prototype, "paymentMode", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.ID, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Number)
-], CreateOrderInput.prototype, "paymentMethodId", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], CreateOrderInput.prototype, "passengerName", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], CreateOrderInput.prototype, "passengerMobileNumber", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>Boolean, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Boolean)
-], CreateOrderInput.prototype, "sendOtpToPassenger", void 0);
-CreateOrderInput = _ts_decorate._([
-    (0, _graphql.InputType)()
-], CreateOrderInput);
-
-
-/***/ }),
-/* 71 */
-/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
-
-
-Object.defineProperty(exports, "__esModule", ({
-    value: true
-}));
-Object.defineProperty(exports, "SubmitFeedbackInput", ({
-    enumerable: true,
-    get: function() {
-        return SubmitFeedbackInput;
-    }
-}));
-const _ts_decorate = __webpack_require__(6);
-const _ts_metadata = __webpack_require__(7);
-const _graphql = __webpack_require__(10);
-let SubmitFeedbackInput = class SubmitFeedbackInput {
-};
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.Int, {
-        description: 'Score, a value between 0 to 100'
-    }),
-    _ts_metadata._("design:type", Number)
-], SubmitFeedbackInput.prototype, "score", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>String, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", String)
-], SubmitFeedbackInput.prototype, "description", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>_graphql.ID),
-    _ts_metadata._("design:type", Number)
-], SubmitFeedbackInput.prototype, "requestId", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>[
-            _graphql.ID
-        ], {
-        defaultValue: []
-    }),
-    _ts_metadata._("design:type", Array)
-], SubmitFeedbackInput.prototype, "parameterIds", void 0);
-_ts_decorate._([
-    (0, _graphql.Field)(()=>Boolean, {
-        nullable: true
-    }),
-    _ts_metadata._("design:type", Boolean)
-], SubmitFeedbackInput.prototype, "addToFavorite", void 0);
-SubmitFeedbackInput = _ts_decorate._([
-    (0, _graphql.InputType)()
-], SubmitFeedbackInput);
-
-
-/***/ }),
-/* 72 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -50345,9 +48955,9 @@ const _database = __webpack_require__(12);
 const _apollo = __webpack_require__(8);
 const _rxjs = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(13);
-const _dispatcher = __webpack_require__(73);
-const _topupwalletinput = __webpack_require__(85);
-const _walletservice = __webpack_require__(86);
+const _dispatcher = __webpack_require__(59);
+const _topupwalletinput = __webpack_require__(71);
+const _walletservice = __webpack_require__(72);
 let RiderOrderService = class RiderOrderService {
     constructor(orderRepository, activityRepository, feedbackRepository, cancelReasonRepository, paymentRepo, fleetRepo, riderService, driverService, rideOfferRedisService, activeOrderRedisService, driverRedisService, riderRedisService, providerService, sharedOrderService, serviceRedisService, driverNotificationService, pubsub, dispatchService, httpService, customerWalletService, walletService, razorpayService){
         this.orderRepository = orderRepository;
@@ -51251,6 +49861,9 @@ let RiderOrderService = class RiderOrderService {
             });
             throw new _apollo.ForbiddenError('INVALID_RAZORPAY_SIGNATURE');
         }
+        return this.settleRazorpayRidePayment(payment, activeOrder, input.razorpayOrderId, input.razorpayPaymentId);
+    }
+    async settleRazorpayRidePayment(payment, activeOrder, razorpayOrderId, razorpayPaymentId) {
         const waitingChargeAmount = activeOrder.waitingChargeAmount ?? 0;
         const rideBalance = activeOrder.costEstimateForRider + waitingChargeAmount - activeOrder.totalPaid;
         const gatewayFeeAmount = rideBalance * (activeOrder.paymentGatewayFeePercent ?? 0) / 100;
@@ -51268,8 +49881,8 @@ let RiderOrderService = class RiderOrderService {
             status: _database.PaymentStatus.Processing
         }, {
             status: _database.PaymentStatus.Success,
-            transactionNumber: input.razorpayPaymentId,
-            externalReferenceNumber: input.razorpayOrderId
+            transactionNumber: razorpayPaymentId,
+            externalReferenceNumber: razorpayOrderId
         });
         if (!claim.affected) {
             // Another request already processed this payment.
@@ -51297,6 +49910,25 @@ let RiderOrderService = class RiderOrderService {
         }
         await this.finishOrderWithReview(activeOrder);
         return _topupwalletinput.TopUpWalletStatus.OK;
+    }
+    async handleRazorpayWebhook(razorpayOrderId, razorpayPaymentId) {
+        const payment = await this.paymentRepo.findOne({
+            where: {
+                userType: 'rider',
+                transactionNumber: razorpayOrderId,
+                status: _database.PaymentStatus.Processing
+            }
+        });
+        if (!payment || !payment.orderNumber) {
+            this.logger.log(`[RAZORPAY-WEBHOOK] ${razorpayOrderId} already handled or not a ride payment`);
+            return;
+        }
+        const activeOrder = await this.activeOrderRedisService.getActiveOrder(payment.orderNumber);
+        if (activeOrder == null) {
+            this.logger.warn(`[RAZORPAY-WEBHOOK] active order ${payment.orderNumber} not found`);
+            return;
+        }
+        await this.settleRazorpayRidePayment(payment, activeOrder, razorpayOrderId, razorpayPaymentId);
     }
     async finishOrderWithReview(activeOrder) {
         const [driver, rider] = await Promise.all([
@@ -51409,26 +50041,26 @@ RiderOrderService = _ts_decorate._([
 
 
 /***/ }),
-/* 73 */
+/* 59 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
 Object.defineProperty(exports, "__esModule", ({
     value: true
 }));
-const _export_star = __webpack_require__(74);
-_export_star._(__webpack_require__(75), exports);
-_export_star._(__webpack_require__(78), exports);
+const _export_star = __webpack_require__(60);
+_export_star._(__webpack_require__(61), exports);
+_export_star._(__webpack_require__(64), exports);
 
 
 /***/ }),
-/* 74 */
+/* 60 */
 /***/ ((module) => {
 
 module.exports = require("@swc/helpers/_/_export_star");
 
 /***/ }),
-/* 75 */
+/* 61 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51443,17 +50075,17 @@ Object.defineProperty(exports, "DispatchModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _dispatchpubsubservice = __webpack_require__(76);
+const _dispatchpubsubservice = __webpack_require__(62);
 const _bullmq = __webpack_require__(20);
-const _dispatchservice = __webpack_require__(78);
-const _mainprocessor = __webpack_require__(79);
+const _dispatchservice = __webpack_require__(64);
+const _mainprocessor = __webpack_require__(65);
 const _database = __webpack_require__(12);
-const _sequentialprocessor = __webpack_require__(80);
-const _broadcastprocessor = __webpack_require__(82);
-const _driverselectionservice = __webpack_require__(81);
+const _sequentialprocessor = __webpack_require__(66);
+const _broadcastprocessor = __webpack_require__(68);
+const _driverselectionservice = __webpack_require__(67);
 const _typeorm = __webpack_require__(11);
-const _nestjs = __webpack_require__(83);
-const _bullMQAdapter = __webpack_require__(84);
+const _nestjs = __webpack_require__(69);
+const _bullMQAdapter = __webpack_require__(70);
 let DispatchModule = class DispatchModule {
 };
 DispatchModule = _ts_decorate._([
@@ -51525,7 +50157,7 @@ DispatchModule = _ts_decorate._([
 
 
 /***/ }),
-/* 76 */
+/* 62 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51542,7 +50174,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _driverprofileservice = __webpack_require__(77);
+const _driverprofileservice = __webpack_require__(63);
 let DispatchPubSubService = class DispatchPubSubService {
     constructor(pubsubService, orderRedisService, driverNotificationService, driverRedisService, activeOrderRedisService, sharedOrderService){
         this.pubsubService = pubsubService;
@@ -51773,7 +50405,7 @@ DispatchPubSubService = _ts_decorate._([
 
 
 /***/ }),
-/* 77 */
+/* 63 */
 /***/ ((__unused_webpack_module, exports) => {
 
 
@@ -51800,7 +50432,7 @@ function calculateHaversineDistance(location, pickupLocation) {
 
 
 /***/ }),
-/* 78 */
+/* 64 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -51854,7 +50486,7 @@ DispatchService = _ts_decorate._([
 
 
 /***/ }),
-/* 79 */
+/* 65 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52030,7 +50662,7 @@ MainConsumer = _ts_decorate._([
 
 
 /***/ }),
-/* 80 */
+/* 66 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52049,8 +50681,8 @@ const _ts_param = __webpack_require__(27);
 const _bullmq = __webpack_require__(20);
 const _bullmq1 = __webpack_require__(21);
 const _database = __webpack_require__(12);
-const _dispatchpubsubservice = __webpack_require__(76);
-const _driverselectionservice = __webpack_require__(81);
+const _dispatchpubsubservice = __webpack_require__(62);
+const _driverselectionservice = __webpack_require__(67);
 const _common = __webpack_require__(2);
 let SequentialConsumer = class SequentialConsumer extends _bullmq.WorkerHost {
     constructor(pubsub, sequentialDispatchQueue, driverSelectionService, driverRedisService){
@@ -52129,7 +50761,7 @@ SequentialConsumer = _ts_decorate._([
 
 
 /***/ }),
-/* 81 */
+/* 67 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52146,7 +50778,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _driverprofileservice = __webpack_require__(77);
+const _driverprofileservice = __webpack_require__(63);
 let DriverSelectionService = class DriverSelectionService {
     constructor(rideOfferRedisService, orderRedisService, driverRedisService, serviceService){
         this.rideOfferRedisService = rideOfferRedisService;
@@ -52256,7 +50888,7 @@ DriverSelectionService = _ts_decorate._([
 
 
 /***/ }),
-/* 82 */
+/* 68 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52282,8 +50914,8 @@ const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _bullmq = __webpack_require__(20);
 const _bullmq1 = __webpack_require__(21);
-const _dispatchpubsubservice = __webpack_require__(76);
-const _driverselectionservice = __webpack_require__(81);
+const _dispatchpubsubservice = __webpack_require__(62);
+const _driverselectionservice = __webpack_require__(67);
 const _common = __webpack_require__(2);
 let BroadcastConsumer = class BroadcastConsumer extends _bullmq.WorkerHost {
     constructor(pubsub, attemptQueue, driverSelectionService){
@@ -52352,19 +50984,19 @@ let BroadcastDispatchJobData = class BroadcastDispatchJobData {
 
 
 /***/ }),
-/* 83 */
+/* 69 */
 /***/ ((module) => {
 
 module.exports = require("@bull-board/nestjs");
 
 /***/ }),
-/* 84 */
+/* 70 */
 /***/ ((module) => {
 
 module.exports = require("@bull-board/api/bullMQAdapter");
 
 /***/ }),
-/* 85 */
+/* 71 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52528,7 +51160,7 @@ const IntentResultToTopUpWalletStatus = (status)=>{
 
 
 /***/ }),
-/* 86 */
+/* 72 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52710,7 +51342,1475 @@ WalletService = _ts_decorate._([
 
 
 /***/ }),
+/* 73 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "ServiceModule", ({
+    enumerable: true,
+    get: function() {
+        return ServiceModule;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _common = __webpack_require__(2);
+const _database = __webpack_require__(12);
+const _uploadmodule = __webpack_require__(74);
+const _typeorm = __webpack_require__(11);
+const _servicecategoryresolver = __webpack_require__(75);
+let ServiceModule = class ServiceModule {
+};
+ServiceModule = _ts_decorate._([
+    (0, _common.Module)({
+        imports: [
+            _uploadmodule.UploadModule,
+            _typeorm.TypeOrmModule.forFeature([
+                _database.ServiceEntity,
+                _database.ServiceCategoryEntity
+            ])
+        ],
+        providers: [
+            _database.ServiceService,
+            _servicecategoryresolver.ServiceCategoryResolver
+        ],
+        exports: [
+            _database.ServiceService
+        ]
+    })
+], ServiceModule);
+
+
+/***/ }),
+/* 74 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "UploadModule", ({
+    enumerable: true,
+    get: function() {
+        return UploadModule;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _common = __webpack_require__(2);
+let UploadModule = class UploadModule {
+};
+UploadModule = _ts_decorate._([
+    (0, _common.Module)({
+        imports: [],
+        providers: [],
+        exports: []
+    })
+], UploadModule);
+
+
+/***/ }),
+/* 75 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "ServiceCategoryResolver", ({
+    enumerable: true,
+    get: function() {
+        return ServiceCategoryResolver;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _ts_param = __webpack_require__(27);
+const _graphql = __webpack_require__(10);
+const _typeorm = __webpack_require__(11);
+const _database = __webpack_require__(12);
+const _typeorm1 = __webpack_require__(13);
+const _servicecategorydto = __webpack_require__(76);
+let ServiceCategoryResolver = class ServiceCategoryResolver {
+    constructor(categoryRepository){
+        this.categoryRepository = categoryRepository;
+    }
+    async serviceCategories(lat, lng) {
+        const cats = await this.categoryRepository.find({
+            where: {
+                isEnabled: true
+            },
+            relations: {
+                media: true,
+                services: {
+                    media: true,
+                    regions: true
+                }
+            },
+            order: {
+                displayPriority: 'ASC',
+                id: 'ASC'
+            }
+        });
+        let regionId = null;
+        if (typeof lat === 'number' && typeof lng === 'number') {
+            const region = await this.categoryRepository.query(`SELECT id FROM region WHERE enabled=TRUE AND ST_Within(st_geomfromtext('POINT(? ?)'), location) ORDER BY ST_Area(location) ASC LIMIT 1`, [
+                lng,
+                lat
+            ]);
+            if (region.length > 0) regionId = Number(region[0].id);
+        }
+        const out = cats.map((c)=>{
+            const services = (c.services ?? []).filter((s)=>s.deletedAt == null).filter((s)=>regionId === null || (s.regions ?? []).some((r)=>Number(r.id) === regionId)).sort((a, b)=>(a.displayPriority ?? 0) - (b.displayPriority ?? 0) || a.id - b.id).map((s)=>({
+                    ...s,
+                    name: s.name ?? s.title,
+                    options: []
+                }));
+            return {
+                ...c,
+                services
+            };
+        });
+        if (typeof lat === 'number' && typeof lng === 'number' && regionId === null) return [];
+        return regionId === null ? out : out.filter((c)=>c.services.length > 0);
+    }
+};
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _servicecategorydto.ServiceCategoryDTO
+        ]),
+    _ts_param._(0, (0, _graphql.Args)('lat', {
+        type: ()=>_graphql.Float,
+        nullable: true
+    })),
+    _ts_param._(1, (0, _graphql.Args)('lng', {
+        type: ()=>_graphql.Float,
+        nullable: true
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        Number
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], ServiceCategoryResolver.prototype, "serviceCategories", null);
+ServiceCategoryResolver = _ts_decorate._([
+    (0, _graphql.Resolver)(),
+    _ts_param._(0, (0, _typeorm.InjectRepository)(_database.ServiceCategoryEntity)),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _typeorm1.Repository === "undefined" ? Object : _typeorm1.Repository
+    ])
+], ServiceCategoryResolver);
+
+
+/***/ }),
+/* 76 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "ServiceCategoryDTO", ({
+    enumerable: true,
+    get: function() {
+        return ServiceCategoryDTO;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+const _mediadto = __webpack_require__(77);
+const _servicedto = __webpack_require__(78);
+let ServiceCategoryDTO = class ServiceCategoryDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.ID),
+    _ts_metadata._("design:type", Number)
+], ServiceCategoryDTO.prototype, "id", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", String)
+], ServiceCategoryDTO.prototype, "name", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], ServiceCategoryDTO.prototype, "description", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceCategoryDTO.prototype, "displayPriority", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>Boolean, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Boolean)
+], ServiceCategoryDTO.prototype, "showLaunchingSoon", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_mediadto.MediaDTO, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", typeof _mediadto.MediaDTO === "undefined" ? Object : _mediadto.MediaDTO)
+], ServiceCategoryDTO.prototype, "media", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            _servicedto.ServiceDTO
+        ], {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Array)
+], ServiceCategoryDTO.prototype, "services", void 0);
+ServiceCategoryDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)('ServiceCategory')
+], ServiceCategoryDTO);
+
+
+/***/ }),
+/* 77 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "MediaDTO", ({
+    enumerable: true,
+    get: function() {
+        return MediaDTO;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+let MediaDTO = class MediaDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.ID),
+    _ts_metadata._("design:type", Number)
+], MediaDTO.prototype, "id", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String),
+    _ts_metadata._("design:type", String)
+], MediaDTO.prototype, "address", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], MediaDTO.prototype, "base64", void 0);
+MediaDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)('Media')
+], MediaDTO);
+
+
+/***/ }),
+/* 78 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "ServiceDTO", ({
+    enumerable: true,
+    get: function() {
+        return ServiceDTO;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+const _database = __webpack_require__(12);
+const _mediadto = __webpack_require__(77);
+const _serviceoptiondto = __webpack_require__(79);
+let ServiceDTO = class ServiceDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.ID),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "id", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", String)
+], ServiceDTO.prototype, "name", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], ServiceDTO.prototype, "description", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "personCapacity", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.ServicePaymentMethod, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", typeof _database.ServicePaymentMethod === "undefined" ? Object : _database.ServicePaymentMethod)
+], ServiceDTO.prototype, "paymentMethod", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: false,
+        deprecationReason: 'Use costResult instead for range pricing support'
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "cost", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.CostResultUnion, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Object)
+], ServiceDTO.prototype, "costResult", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "costAfterCoupon", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.CostResultUnion, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Object)
+], ServiceDTO.prototype, "discountedCostResult", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "cancellationTotalFee", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "gstPercent", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "platformFee", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "paymentGatewayFee", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "cargoWaitingTimeMinutes", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceDTO.prototype, "prepayPercent", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>Boolean, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Boolean)
+], ServiceDTO.prototype, "twoWayAvailable", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_mediadto.MediaDTO, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", typeof _mediadto.MediaDTO === "undefined" ? Object : _mediadto.MediaDTO)
+], ServiceDTO.prototype, "media", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            _serviceoptiondto.ServiceOptionDTO
+        ], {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Array)
+], ServiceDTO.prototype, "options", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.PricingMode, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", typeof _database.PricingMode === "undefined" ? Object : _database.PricingMode)
+], ServiceDTO.prototype, "pricingMode", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.RangePolicy, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", typeof _database.RangePolicy === "undefined" ? Object : _database.RangePolicy)
+], ServiceDTO.prototype, "rangePolicy", void 0);
+ServiceDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)('Service')
+], ServiceDTO);
+
+
+/***/ }),
+/* 79 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "ServiceOptionDTO", ({
+    enumerable: true,
+    get: function() {
+        return ServiceOptionDTO;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+const _database = __webpack_require__(12);
+let ServiceOptionDTO = class ServiceOptionDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.ID),
+    _ts_metadata._("design:type", Number)
+], ServiceOptionDTO.prototype, "id", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", String)
+], ServiceOptionDTO.prototype, "name", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], ServiceOptionDTO.prototype, "description", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.ServiceOptionType, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", typeof _database.ServiceOptionType === "undefined" ? Object : _database.ServiceOptionType)
+], ServiceOptionDTO.prototype, "type", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], ServiceOptionDTO.prototype, "additionalFee", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.ServiceOptionIcon, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", typeof _database.ServiceOptionIcon === "undefined" ? Object : _database.ServiceOptionIcon)
+], ServiceOptionDTO.prototype, "icon", void 0);
+ServiceOptionDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)('ServiceOption')
+], ServiceOptionDTO);
+
+
+/***/ }),
+/* 80 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "OrderResolver", ({
+    enumerable: true,
+    get: function() {
+        return OrderResolver;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _ts_param = __webpack_require__(27);
+const _common = __webpack_require__(2);
+const _graphql = __webpack_require__(10);
+const _database = __webpack_require__(12);
+const _apollo = __webpack_require__(8);
+const _razorpayridedto = __webpack_require__(81);
+const _authenticateduser = __webpack_require__(37);
+const _accesstokenguard = __webpack_require__(41);
+const _calculatefaredto = __webpack_require__(82);
+const _calculatefareinput = __webpack_require__(83);
+const _getroutedistanceinput = __webpack_require__(84);
+const _routedistancedto = __webpack_require__(85);
+const _createorderinput = __webpack_require__(86);
+const _submitfeedbackinput = __webpack_require__(87);
+const _orderservice = __webpack_require__(58);
+const _activeorderdto = __webpack_require__(88);
+const _applycoupondto = __webpack_require__(89);
+const _availablecoupondto = __webpack_require__(90);
+const _updateorderwaittimeresponsedto = __webpack_require__(91);
+const _pastorderdto = __webpack_require__(92);
+const _cancelreasondto = __webpack_require__(94);
+const _topupwalletinput = __webpack_require__(71);
+let OrderResolver = class OrderResolver {
+    constructor(context, orderService, riderOrderService, driverRedisService, commonCouponService){
+        this.context = context;
+        this.orderService = orderService;
+        this.riderOrderService = riderOrderService;
+        this.driverRedisService = driverRedisService;
+        this.commonCouponService = commonCouponService;
+    }
+    async activeOrders() {
+        return this.riderOrderService.getActiveOrders(this.context.req.user.id);
+    }
+    async getFares(input) {
+        let coupon;
+        if (input.couponCode != null && this.context.req.user?.id != null && input.couponCode.length > 0) {
+            coupon = await this.commonCouponService.checkCoupon(input.couponCode);
+        }
+        return this.orderService.calculateFare({
+            points: input.points,
+            coupon: coupon,
+            riderId: this.context.req.user?.id,
+            twoWay: input.twoWay,
+            waitTime: input.waitTime,
+            selectedOptionIds: input.selectedOptionIds,
+            orderType: input.orderType
+        });
+    }
+    async getRouteDistance(input) {
+        return this.orderService.getRouteDistance(input.points);
+    }
+    async createOrder(input) {
+        // Same-city rule, enforced on the server as well as in the app.
+        const cities = input.waypoints.map((w)=>(0, _database.detectCity)(w.point)).filter((c)=>!!c);
+        if (new Set(cities).size > 1) {
+            throw new _apollo.ForbiddenError('Pickup and drop-off must be in the same city. Intercity rides are not allowed.');
+        }
+        await this.orderService.createOrder({
+            ...input,
+            type: input.orderType,
+            riderId: this.context.req.user.id,
+            optionIds: input.optionIds,
+            waitMinutes: input.waitTime ?? 0,
+            twoWay: input.twoWay,
+            paymentMode: input.paymentMode,
+            paymentMethodId: input.paymentMethodId
+        });
+        const activeOrders = await this.riderOrderService.getActiveOrders(this.context.req.user.id);
+        return activeOrders;
+    }
+    async initiateCall(orderId) {
+        return this.riderOrderService.initiateCall({
+            orderId: orderId,
+            riderId: this.context.req.user.id
+        });
+    }
+    async cancelOrder(orderId, cancelReasonId, cancelReasonNote) {
+        await this.riderOrderService.cancelOrder({
+            orderId: orderId,
+            reasonId: cancelReasonId,
+            reason: cancelReasonNote
+        });
+        return true;
+    }
+    async cancelBooking(id, cancelReasonId, cancelReasonNote) {
+        this.riderOrderService.cancelOrder({
+            orderId: id,
+            reasonId: cancelReasonId,
+            reason: cancelReasonNote
+        });
+        return true;
+    }
+    async driversAround(center) {
+        if (center == null) return [];
+        const closeDrivers = await this.driverRedisService.getCloseDrivers({
+            point: center,
+            maxCount: 5,
+            maxDistance: 10000
+        });
+        return closeDrivers;
+    }
+    async getDriversLocation(center) {
+        if (center == null) return [];
+        const closeDrivers = await this.driverRedisService.getCloseDrivers({
+            point: center,
+            maxCount: 5,
+            maxDistance: 10000
+        });
+        return closeDrivers;
+    }
+    async submitReview(review) {
+        await this.riderOrderService.submitReview(this.context.req.user.id, review);
+        return true;
+    }
+    async skipReview() {
+        return true;
+    }
+    async updateOrderWaitTime(orderId, waitTime) {
+        const response = await this.riderOrderService.updateOrderWaitTime(orderId, waitTime);
+        return {
+            waitTime: response.waitMinutes ?? 0,
+            totalCost: response.costEstimateForRider ?? 0
+        };
+    }
+    async applyCoupon(orderId, couponCode) {
+        const { costEstimateForRider, couponDiscount } = await this.riderOrderService.applyCoupon(orderId, couponCode);
+        return {
+            totalCost: costEstimateForRider - (couponDiscount ?? 0),
+            couponDiscount: couponDiscount
+        };
+    }
+    async availableCoupons() {
+        const coupons = await this.commonCouponService.getAvailableCoupons(this.context.req.user.id);
+        return coupons.map((c)=>({
+                id: c.id,
+                title: c.title,
+                code: c.code,
+                discountFlat: c.discountFlat,
+                discountPercent: c.discountPercent,
+                isFirstRide: _database.CommonCouponService.isFirstRideName(c.title),
+                expireAt: c.expireAt != null ? new Date(c.expireAt).toISOString() : undefined
+            }))// first-ride offer on top, newest first
+        .sort((a, b)=>Number(b.isFirstRide) - Number(a.isFirstRide) || Number(b.id) - Number(a.id));
+    }
+    async hasAvailableCoupon() {
+        return this.commonCouponService.hasAvailableCoupon(this.context.req.user.id);
+    }
+    // Public (no login needed): the welcome screen shows the current first-ride coupon.
+    async firstRideCoupon() {
+        const c = await this.commonCouponService.getFirstRideCoupon();
+        if (c == null) return null;
+        return {
+            id: c.id,
+            title: c.title,
+            code: c.code,
+            discountFlat: c.discountFlat,
+            discountPercent: c.discountPercent,
+            isFirstRide: true
+        };
+    }
+    async pastOrders() {
+        return this.riderOrderService.getPastOrders(this.context.req.user.id);
+    }
+    async cancelReasons() {
+        return this.riderOrderService.getCancelReasons();
+    }
+    async payForRide(orderId, paymentMethod) {
+        return this.riderOrderService.payForRide({
+            orderId,
+            paymentMethod
+        });
+    }
+    async setRideTip(orderId, tip) {
+        return this.riderOrderService.setRideTip({
+            orderId,
+            riderId: this.context.req.user.id,
+            tip
+        });
+    }
+    async createRazorpayRideOrder(orderId, tip) {
+        return this.riderOrderService.createRazorpayRideOrder({
+            orderId,
+            riderId: this.context.req.user.id,
+            tip: tip ?? 0
+        });
+    }
+    async verifyRazorpayRidePayment(orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature) {
+        await this.riderOrderService.verifyRazorpayRidePayment({
+            orderId,
+            riderId: this.context.req.user.id,
+            razorpayOrderId,
+            razorpayPaymentId,
+            razorpaySignature
+        });
+        return true;
+    }
+    async recentDestinations() {
+        return this.riderOrderService.getRecentPlaces(this.context.req.user.id);
+    }
+};
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _activeorderdto.ActiveOrderDTO
+        ]),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "activeOrders", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>_calculatefaredto.CalculateFareDTO),
+    _ts_param._(0, (0, _graphql.Args)('input', {
+        type: ()=>_calculatefareinput.CalculateFareInput
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _calculatefareinput.CalculateFareInput === "undefined" ? Object : _calculatefareinput.CalculateFareInput
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "getFares", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>_routedistancedto.RouteDistanceDTO),
+    _ts_param._(0, (0, _graphql.Args)('input', {
+        type: ()=>_getroutedistanceinput.GetRouteDistanceInput
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _getroutedistanceinput.GetRouteDistanceInput === "undefined" ? Object : _getroutedistanceinput.GetRouteDistanceInput
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "getRouteDistance", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>[
+            _activeorderdto.ActiveOrderDTO
+        ]),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('input', {
+        type: ()=>_createorderinput.CreateOrderInput
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _createorderinput.CreateOrderInput === "undefined" ? Object : _createorderinput.CreateOrderInput
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "createOrder", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>Boolean),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('orderId', {
+        type: ()=>_graphql.ID,
+        nullable: false
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "initiateCall", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>Boolean),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('orderId', {
+        type: ()=>_graphql.ID,
+        nullable: false
+    })),
+    _ts_param._(1, (0, _graphql.Args)('cancelReasonId', {
+        type: ()=>_graphql.ID,
+        nullable: true
+    })),
+    _ts_param._(2, (0, _graphql.Args)('cancelReasonNote', {
+        type: ()=>String,
+        nullable: true
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        Number,
+        String
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "cancelOrder", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>Boolean),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('id', {
+        type: ()=>_graphql.ID
+    })),
+    _ts_param._(1, (0, _graphql.Args)('cancelReasonId', {
+        type: ()=>_graphql.ID,
+        nullable: true
+    })),
+    _ts_param._(2, (0, _graphql.Args)('cancelReasonNote', {
+        type: ()=>String,
+        nullable: true
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        Number,
+        String
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "cancelBooking", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _database.Point
+        ]),
+    _ts_param._(0, (0, _graphql.Args)('center', {
+        type: ()=>_database.Point,
+        nullable: true
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _database.Point === "undefined" ? Object : _database.Point
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "driversAround", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _database.Point
+        ], {
+        deprecationReason: 'Use driversAround instead'
+    }),
+    _ts_param._(0, (0, _graphql.Args)('center', {
+        type: ()=>_database.Point,
+        nullable: true
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _database.Point === "undefined" ? Object : _database.Point
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "getDriversLocation", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>Boolean),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('review', {
+        type: ()=>_submitfeedbackinput.SubmitFeedbackInput
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _submitfeedbackinput.SubmitFeedbackInput === "undefined" ? Object : _submitfeedbackinput.SubmitFeedbackInput
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "submitReview", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>Boolean, {
+        deprecationReason: 'Not used anymore. epheremal messages expire on their own.'
+    }),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "skipReview", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>_updateorderwaittimeresponsedto.UpdateOrderWaitTimeResponseDTO),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('orderId', {
+        type: ()=>_graphql.ID
+    })),
+    _ts_param._(1, (0, _graphql.Args)('waitTime', {
+        type: ()=>_graphql.Int,
+        description: 'New wait time in minutes'
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        Number
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "updateOrderWaitTime", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>_applycoupondto.ApplyCouponResponseDTO),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('orderId', {
+        type: ()=>_graphql.ID
+    })),
+    _ts_param._(1, (0, _graphql.Args)('couponCode', {
+        type: ()=>String
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        String
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "applyCoupon", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _availablecoupondto.AvailableCouponDTO
+        ]),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "availableCoupons", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>Boolean),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "hasAvailableCoupon", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>_availablecoupondto.AvailableCouponDTO, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "firstRideCoupon", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _pastorderdto.PastOrderDTO
+        ]),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "pastOrders", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _cancelreasondto.OrderCancelReasonDTO
+        ]),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "cancelReasons", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>_topupwalletinput.TopUpWalletResponse),
+    _ts_param._(0, (0, _graphql.Args)('orderId', {
+        type: ()=>_graphql.ID
+    })),
+    _ts_param._(1, (0, _graphql.Args)('paymentMethod', {
+        type: ()=>_database.PaymentMethodInput
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        typeof _database.PaymentMethodInput === "undefined" ? Object : _database.PaymentMethodInput
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "payForRide", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>Boolean),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('orderId', {
+        type: ()=>_graphql.ID
+    })),
+    _ts_param._(1, (0, _graphql.Args)('tip', {
+        type: ()=>_graphql.Float
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        Number
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "setRideTip", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>_razorpayridedto.RazorpayRideOrderDTO),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('orderId', {
+        type: ()=>_graphql.ID
+    })),
+    _ts_param._(1, (0, _graphql.Args)('tip', {
+        type: ()=>_graphql.Float,
+        nullable: true
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        Number
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "createRazorpayRideOrder", null);
+_ts_decorate._([
+    (0, _graphql.Mutation)(()=>Boolean),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_param._(0, (0, _graphql.Args)('orderId', {
+        type: ()=>_graphql.ID
+    })),
+    _ts_param._(1, (0, _graphql.Args)('razorpayOrderId', {
+        type: ()=>String
+    })),
+    _ts_param._(2, (0, _graphql.Args)('razorpayPaymentId', {
+        type: ()=>String
+    })),
+    _ts_param._(3, (0, _graphql.Args)('razorpaySignature', {
+        type: ()=>String
+    })),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        Number,
+        String,
+        String,
+        String
+    ]),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "verifyRazorpayRidePayment", null);
+_ts_decorate._([
+    (0, _graphql.Query)(()=>[
+            _database.PlaceDTO
+        ]),
+    (0, _common.UseGuards)(_accesstokenguard.GqlAuthGuard),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", []),
+    _ts_metadata._("design:returntype", Promise)
+], OrderResolver.prototype, "recentDestinations", null);
+OrderResolver = _ts_decorate._([
+    (0, _graphql.Resolver)(),
+    _ts_param._(0, (0, _common.Inject)(_graphql.CONTEXT)),
+    _ts_metadata._("design:type", Function),
+    _ts_metadata._("design:paramtypes", [
+        typeof _authenticateduser.UserContextOptional === "undefined" ? Object : _authenticateduser.UserContextOptional,
+        typeof _database.SharedOrderService === "undefined" ? Object : _database.SharedOrderService,
+        typeof _orderservice.RiderOrderService === "undefined" ? Object : _orderservice.RiderOrderService,
+        typeof _database.DriverRedisService === "undefined" ? Object : _database.DriverRedisService,
+        typeof _database.CommonCouponService === "undefined" ? Object : _database.CommonCouponService
+    ])
+], OrderResolver);
+
+
+/***/ }),
+/* 81 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "RazorpayRideOrderDTO", ({
+    enumerable: true,
+    get: function() {
+        return RazorpayRideOrderDTO;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+let RazorpayRideOrderDTO = class RazorpayRideOrderDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(),
+    _ts_metadata._("design:type", String)
+], RazorpayRideOrderDTO.prototype, "orderId", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float),
+    _ts_metadata._("design:type", Number)
+], RazorpayRideOrderDTO.prototype, "amount", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(),
+    _ts_metadata._("design:type", String)
+], RazorpayRideOrderDTO.prototype, "currency", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(),
+    _ts_metadata._("design:type", String)
+], RazorpayRideOrderDTO.prototype, "keyId", void 0);
+RazorpayRideOrderDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)()
+], RazorpayRideOrderDTO);
+
+
+/***/ }),
+/* 82 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+function _export(target, all) {
+    for(var name in all)Object.defineProperty(target, name, {
+        enumerable: true,
+        get: Object.getOwnPropertyDescriptor(all, name).get
+    });
+}
+_export(exports, {
+    get CalculateFareDTO () {
+        return CalculateFareDTO;
+    },
+    get CalculateFareError () {
+        return CalculateFareError;
+    }
+});
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+const _database = __webpack_require__(12);
+const _servicecategorydto = __webpack_require__(76);
+var CalculateFareError = /*#__PURE__*/ function(CalculateFareError) {
+    CalculateFareError["RegionUnsupported"] = "REGION_UNSUPPORTED";
+    CalculateFareError["NoServiceInRegion"] = "NO_SERVICE_IN_REGION";
+    return CalculateFareError;
+}({});
+(0, _graphql.registerEnumType)(CalculateFareError, {
+    name: 'CalculateFareError'
+});
+let CalculateFareDTO = class CalculateFareDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", String)
+], CalculateFareDTO.prototype, "currency", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Number)
+], CalculateFareDTO.prototype, "distance", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Number)
+], CalculateFareDTO.prototype, "duration", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            _database.Point
+        ], {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Array)
+], CalculateFareDTO.prototype, "directions", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            _servicecategorydto.ServiceCategoryDTO
+        ], {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Array)
+], CalculateFareDTO.prototype, "services", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>CalculateFareError, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], CalculateFareDTO.prototype, "error", void 0);
+CalculateFareDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)()
+], CalculateFareDTO);
+
+
+/***/ }),
+/* 83 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "CalculateFareInput", ({
+    enumerable: true,
+    get: function() {
+        return CalculateFareInput;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+const _database = __webpack_require__(12);
+let CalculateFareInput = class CalculateFareInput {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            _database.Point
+        ], {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Array)
+], CalculateFareInput.prototype, "points", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.TaxiOrderType, {
+        defaultValue: _database.TaxiOrderType.Ride
+    }),
+    _ts_metadata._("design:type", typeof _database.TaxiOrderType === "undefined" ? Object : _database.TaxiOrderType)
+], CalculateFareInput.prototype, "orderType", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>Boolean, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Boolean)
+], CalculateFareInput.prototype, "twoWay", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], CalculateFareInput.prototype, "couponCode", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            String
+        ], {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Array)
+], CalculateFareInput.prototype, "selectedOptionIds", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], CalculateFareInput.prototype, "waitTime", void 0);
+CalculateFareInput = _ts_decorate._([
+    (0, _graphql.InputType)()
+], CalculateFareInput);
+
+
+/***/ }),
+/* 84 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "GetRouteDistanceInput", ({
+    enumerable: true,
+    get: function() {
+        return GetRouteDistanceInput;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+const _database = __webpack_require__(12);
+let GetRouteDistanceInput = class GetRouteDistanceInput {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            _database.Point
+        ]),
+    _ts_metadata._("design:type", Array)
+], GetRouteDistanceInput.prototype, "points", void 0);
+GetRouteDistanceInput = _ts_decorate._([
+    (0, _graphql.InputType)()
+], GetRouteDistanceInput);
+
+
+/***/ }),
+/* 85 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "RouteDistanceDTO", ({
+    enumerable: true,
+    get: function() {
+        return RouteDistanceDTO;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _database = __webpack_require__(12);
+const _graphql = __webpack_require__(10);
+let RouteDistanceDTO = class RouteDistanceDTO {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Float),
+    _ts_metadata._("design:type", Number)
+], RouteDistanceDTO.prototype, "distance", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int),
+    _ts_metadata._("design:type", Number)
+], RouteDistanceDTO.prototype, "duration", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            _database.Point
+        ], {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Array)
+], RouteDistanceDTO.prototype, "directions", void 0);
+RouteDistanceDTO = _ts_decorate._([
+    (0, _graphql.ObjectType)()
+], RouteDistanceDTO);
+
+
+/***/ }),
+/* 86 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+function _export(target, all) {
+    for(var name in all)Object.defineProperty(target, name, {
+        enumerable: true,
+        get: Object.getOwnPropertyDescriptor(all, name).get
+    });
+}
+_export(exports, {
+    get CreateOrderInput () {
+        return CreateOrderInput;
+    },
+    get WaypointInput () {
+        return WaypointInput;
+    }
+});
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+const _database = __webpack_require__(12);
+let WaypointInput = class WaypointInput {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.Point, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", typeof _database.Point === "undefined" ? Object : _database.Point)
+], WaypointInput.prototype, "point", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", String)
+], WaypointInput.prototype, "address", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.DeliveryContactDTO, {
+        nullable: true,
+        description: 'Contact information. Only applicable to Parcel Delivery Orders'
+    }),
+    _ts_metadata._("design:type", typeof _database.DeliveryContactDTO === "undefined" ? Object : _database.DeliveryContactDTO)
+], WaypointInput.prototype, "deliveryContact", void 0);
+WaypointInput = _ts_decorate._([
+    (0, _graphql.InputType)()
+], WaypointInput);
+let CreateOrderInput = class CreateOrderInput {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Number)
+], CreateOrderInput.prototype, "serviceId", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.TaxiOrderType, {
+        defaultValue: _database.TaxiOrderType.Ride
+    }),
+    _ts_metadata._("design:type", typeof _database.TaxiOrderType === "undefined" ? Object : _database.TaxiOrderType)
+], CreateOrderInput.prototype, "orderType", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            WaypointInput
+        ], {
+        nullable: false
+    }),
+    _ts_metadata._("design:type", Array)
+], CreateOrderInput.prototype, "waypoints", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], CreateOrderInput.prototype, "intervalMinutes", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>Boolean, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Boolean)
+], CreateOrderInput.prototype, "twoWay", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], CreateOrderInput.prototype, "waitTime", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            String
+        ], {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Array)
+], CreateOrderInput.prototype, "optionIds", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], CreateOrderInput.prototype, "couponCode", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_database.PaymentMode, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", typeof _database.PaymentMode === "undefined" ? Object : _database.PaymentMode)
+], CreateOrderInput.prototype, "paymentMode", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.ID, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Number)
+], CreateOrderInput.prototype, "paymentMethodId", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], CreateOrderInput.prototype, "passengerName", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], CreateOrderInput.prototype, "passengerMobileNumber", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>Boolean, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Boolean)
+], CreateOrderInput.prototype, "sendOtpToPassenger", void 0);
+CreateOrderInput = _ts_decorate._([
+    (0, _graphql.InputType)()
+], CreateOrderInput);
+
+
+/***/ }),
 /* 87 */
+/***/ ((__unused_webpack_module, exports, __webpack_require__) => {
+
+
+Object.defineProperty(exports, "__esModule", ({
+    value: true
+}));
+Object.defineProperty(exports, "SubmitFeedbackInput", ({
+    enumerable: true,
+    get: function() {
+        return SubmitFeedbackInput;
+    }
+}));
+const _ts_decorate = __webpack_require__(6);
+const _ts_metadata = __webpack_require__(7);
+const _graphql = __webpack_require__(10);
+let SubmitFeedbackInput = class SubmitFeedbackInput {
+};
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.Int, {
+        description: 'Score, a value between 0 to 100'
+    }),
+    _ts_metadata._("design:type", Number)
+], SubmitFeedbackInput.prototype, "score", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>String, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", String)
+], SubmitFeedbackInput.prototype, "description", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>_graphql.ID),
+    _ts_metadata._("design:type", Number)
+], SubmitFeedbackInput.prototype, "requestId", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>[
+            _graphql.ID
+        ], {
+        defaultValue: []
+    }),
+    _ts_metadata._("design:type", Array)
+], SubmitFeedbackInput.prototype, "parameterIds", void 0);
+_ts_decorate._([
+    (0, _graphql.Field)(()=>Boolean, {
+        nullable: true
+    }),
+    _ts_metadata._("design:type", Boolean)
+], SubmitFeedbackInput.prototype, "addToFavorite", void 0);
+SubmitFeedbackInput = _ts_decorate._([
+    (0, _graphql.InputType)()
+], SubmitFeedbackInput);
+
+
+/***/ }),
+/* 88 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52891,7 +52991,7 @@ ActiveOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 88 */
+/* 89 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52923,7 +53023,7 @@ ApplyCouponResponseDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 89 */
+/* 90 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -52977,7 +53077,7 @@ AvailableCouponDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 90 */
+/* 91 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53011,7 +53111,7 @@ UpdateOrderWaitTimeResponseDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 91 */
+/* 92 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53028,7 +53128,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(10);
 const _database = __webpack_require__(12);
-const _pastorderdriverdto = __webpack_require__(92);
+const _pastorderdriverdto = __webpack_require__(93);
 let PastOrderDTO = class PastOrderDTO {
 };
 _ts_decorate._([
@@ -53151,7 +53251,7 @@ PastOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 92 */
+/* 93 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53222,7 +53322,7 @@ PastOrderDriverDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 93 */
+/* 94 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53254,7 +53354,7 @@ OrderCancelReasonDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 94 */
+/* 95 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53314,7 +53414,7 @@ OrderSubscriptionService = _ts_decorate._([
 
 
 /***/ }),
-/* 95 */
+/* 96 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53332,8 +53432,8 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _ordermodule = __webpack_require__(56);
-const _couponresolver = __webpack_require__(96);
-const _couponservice = __webpack_require__(99);
+const _couponresolver = __webpack_require__(97);
+const _couponservice = __webpack_require__(100);
 let CouponModule = class CouponModule {
 };
 CouponModule = _ts_decorate._([
@@ -53360,7 +53460,7 @@ CouponModule = _ts_decorate._([
 
 
 /***/ }),
-/* 96 */
+/* 97 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53381,8 +53481,8 @@ const _graphql = __webpack_require__(10);
 const _database = __webpack_require__(12);
 const _authenticateduser = __webpack_require__(37);
 const _accesstokenguard = __webpack_require__(41);
-const _coupondto = __webpack_require__(97);
-const _giftcarddto = __webpack_require__(98);
+const _coupondto = __webpack_require__(98);
+const _giftcarddto = __webpack_require__(99);
 let CouponResolver = class CouponResolver {
     constructor(commonCouponService, commonGiftCardService, context){
         this.commonCouponService = commonCouponService;
@@ -53442,7 +53542,7 @@ CouponResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 97 */
+/* 98 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53494,7 +53594,7 @@ CouponDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 98 */
+/* 99 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53534,7 +53634,7 @@ GiftCardDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 99 */
+/* 100 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53557,7 +53657,7 @@ CouponService = _ts_decorate._([
 
 
 /***/ }),
-/* 100 */
+/* 101 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53572,10 +53672,10 @@ Object.defineProperty(exports, "WalletModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _walletresolver = __webpack_require__(101);
+const _walletresolver = __webpack_require__(102);
 const _database = __webpack_require__(12);
 const _axios = __webpack_require__(16);
-const _walletservice = __webpack_require__(86);
+const _walletservice = __webpack_require__(72);
 const _typeorm = __webpack_require__(11);
 let WalletModule = class WalletModule {
 };
@@ -53609,7 +53709,7 @@ WalletModule = _ts_decorate._([
 
 
 /***/ }),
-/* 101 */
+/* 102 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53631,16 +53731,16 @@ const _typeorm = __webpack_require__(11);
 const _typeorm1 = __webpack_require__(13);
 const _authenticateduser = __webpack_require__(37);
 const _accesstokenguard = __webpack_require__(41);
-const _topupwalletinput = __webpack_require__(85);
+const _topupwalletinput = __webpack_require__(71);
 const _database = __webpack_require__(12);
 const _axios = __webpack_require__(16);
 const _rxjs = __webpack_require__(18);
-const _walletservice = __webpack_require__(86);
-const _setup_payment_methoddto = __webpack_require__(102);
-const _giftcarddto = __webpack_require__(98);
-const _riderwalletdto = __webpack_require__(103);
-const _ridertransactiondto = __webpack_require__(104);
-const _razorpayorderdto = __webpack_require__(105);
+const _walletservice = __webpack_require__(72);
+const _setup_payment_methoddto = __webpack_require__(103);
+const _giftcarddto = __webpack_require__(99);
+const _riderwalletdto = __webpack_require__(104);
+const _ridertransactiondto = __webpack_require__(105);
+const _razorpayorderdto = __webpack_require__(106);
 let WalletResolver = class WalletResolver {
     constructor(customerRepo, orderRedisService, cryptoService, commongGiftCardService, context, httpService, walletService, razorpayService){
         this.customerRepo = customerRepo;
@@ -53900,7 +54000,7 @@ WalletResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 102 */
+/* 103 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53930,7 +54030,7 @@ SetupPaymentMethodDto = _ts_decorate._([
 
 
 /***/ }),
-/* 103 */
+/* 104 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -53966,7 +54066,7 @@ RiderWalletDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 104 */
+/* 105 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54035,7 +54135,7 @@ RiderTransactionDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 105 */
+/* 106 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54075,7 +54175,7 @@ RazorpayOrderDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 106 */
+/* 107 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54150,7 +54250,7 @@ ChatService = _ts_decorate._([
 
 
 /***/ }),
-/* 107 */
+/* 108 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54167,7 +54267,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _graphql = __webpack_require__(10);
-const _chatservice = __webpack_require__(106);
+const _chatservice = __webpack_require__(107);
 const _database = __webpack_require__(12);
 let ChatResolver = class ChatResolver {
     constructor(chatService){
@@ -54217,7 +54317,7 @@ ChatResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 108 */
+/* 109 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54232,8 +54332,8 @@ Object.defineProperty(exports, "ComplaintModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _complaintresolver = __webpack_require__(109);
-const _complaintservice = __webpack_require__(110);
+const _complaintresolver = __webpack_require__(110);
+const _complaintservice = __webpack_require__(111);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 let ComplaintModule = class ComplaintModule {
@@ -54257,7 +54357,7 @@ ComplaintModule = _ts_decorate._([
 
 
 /***/ }),
-/* 109 */
+/* 110 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54274,9 +54374,9 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _graphql = __webpack_require__(10);
-const _complaintservice = __webpack_require__(110);
-const _complaintdto = __webpack_require__(111);
-const _complaintinput = __webpack_require__(112);
+const _complaintservice = __webpack_require__(111);
+const _complaintdto = __webpack_require__(112);
+const _complaintinput = __webpack_require__(113);
 const _authenticateduser = __webpack_require__(37);
 const _common = __webpack_require__(2);
 const _accesstokenguard = __webpack_require__(41);
@@ -54324,7 +54424,7 @@ ComplaintResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 110 */
+/* 111 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54426,7 +54526,7 @@ ComplaintService = _ts_decorate._([
 
 
 /***/ }),
-/* 111 */
+/* 112 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54473,7 +54573,7 @@ ComplaintDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 112 */
+/* 113 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54519,7 +54619,7 @@ ComplaintInput = _ts_decorate._([
 
 
 /***/ }),
-/* 113 */
+/* 114 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54536,8 +54636,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _driver_tendenyservice = __webpack_require__(114);
-const _driver_tendencyresolver = __webpack_require__(115);
+const _driver_tendenyservice = __webpack_require__(115);
+const _driver_tendencyresolver = __webpack_require__(116);
 let DriverTendencyModule = class DriverTendencyModule {
 };
 DriverTendencyModule = _ts_decorate._([
@@ -54556,7 +54656,7 @@ DriverTendencyModule = _ts_decorate._([
 
 
 /***/ }),
-/* 114 */
+/* 115 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54624,7 +54724,7 @@ DriverTendencyService = _ts_decorate._([
 
 
 /***/ }),
-/* 115 */
+/* 116 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54641,11 +54741,11 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _graphql = __webpack_require__(10);
-const _driver_tendenyservice = __webpack_require__(114);
+const _driver_tendenyservice = __webpack_require__(115);
 const _common = __webpack_require__(2);
 const _authenticateduser = __webpack_require__(37);
 const _accesstokenguard = __webpack_require__(41);
-const _pastorderdriverdto = __webpack_require__(92);
+const _pastorderdriverdto = __webpack_require__(93);
 let DriverTendencyResolver = class DriverTendencyResolver {
     constructor(driverTendencyService, context){
         this.driverTendencyService = driverTendencyService;
@@ -54691,7 +54791,7 @@ DriverTendencyResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 116 */
+/* 117 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54742,7 +54842,7 @@ RiderApiSetupNotFoundController = _ts_decorate._([
 
 
 /***/ }),
-/* 117 */
+/* 118 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -54755,18 +54855,18 @@ Object.defineProperty(exports, "RiderAPIController", ({
         return RiderAPIController;
     }
 }));
-const _interop_require_default = __webpack_require__(118);
+const _interop_require_default = __webpack_require__(119);
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
 const _express = __webpack_require__(4);
-const _restjwtauthguard = __webpack_require__(119);
+const _restjwtauthguard = __webpack_require__(120);
 const _typeorm = __webpack_require__(11);
 const _typeorm1 = __webpack_require__(13);
 const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(14));
-const _packagejson = __webpack_require__(120);
+const _packagejson = __webpack_require__(121);
 let RiderAPIController = class RiderAPIController {
     constructor(sharedCustomerWalletService, sharedOrderService, activeOrderRedisService, cryptoService, pubsub, driverRedisService, riderRedisService, riderRepository, paymentRepository, mediaRepository){
         this.sharedCustomerWalletService = sharedCustomerWalletService;
@@ -55143,13 +55243,13 @@ RiderAPIController = _ts_decorate._([
 
 
 /***/ }),
-/* 118 */
+/* 119 */
 /***/ ((module) => {
 
 module.exports = require("@swc/helpers/_/_interop_require_default");
 
 /***/ }),
-/* 119 */
+/* 120 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55182,13 +55282,13 @@ RestJwtAuthGuard = _ts_decorate._([
 
 
 /***/ }),
-/* 120 */
+/* 121 */
 /***/ ((module) => {
 
 module.exports = /*#__PURE__*/JSON.parse('{"name":"bettersuite","version":"5.3.2","license":"MIT","scripts":{"ng":"nx","nx":"nx","start":"ts-node src/index.ts","build":"ng build","test":"ng test","lint":"nx workspace-lint && ng lint","e2e":"ng e2e","affected:apps":"nx affected:apps","affected:libs":"nx affected:libs","affected:build":"nx affected:build","affected:e2e":"nx affected:e2e","affected:test":"nx affected:test","affected:lint":"nx affected:lint","affected:dep-graph":"nx affected:dep-graph","affected":"nx affected","format":"nx format:write","format:write":"nx format:write","format:check":"nx format:check","update":"nx migrate latest","workspace-generator":"nx workspace-generator","dep-graph":"nx dep-graph","help":"nx help","lint:fix":"eslint \'./**/*.{ts,tsx}\' --fix","i18n:extract":"ngx-translate-extract --input ./apps/admin-panel/src --output ./apps/admin-panel/src/assets/i18n/{en,es,bn,de,hi,ko,id,ja,pt,ru,ur,zh,fr,ar,hy}.json --clean --format namespaced-json","typeorm":"node --require ts-node/register ./node_modules/typeorm/cli.js","semantic-release":"semantic-release","publish-frontend":"bash scripts/docker-frontend-publish.sh","publish-backend":"bash scripts/docker-backend-publish.sh","inject-google-maps-key":"bash scripts/inject-google-maps-key.sh","client-setup":"bash scripts/client_setup/client-setup.sh","build-apks":"bash scripts/build-apks.sh","smoke-test":"bash scripts/backend-smoke-test.sh","gql-stats":"bash scripts/gql-stats.sh","load-test:seed":"node tools/load-tests/scripts/seed-database.js","load-test:seed:clean":"node tools/load-tests/scripts/seed-database.js --clean","load-test":"bash tools/load-tests/scripts/run-load-test.sh","load-test:rider":"bash tools/load-tests/scripts/run-load-test.sh rider","load-test:driver":"bash tools/load-tests/scripts/run-load-test.sh driver"},"private":true,"dependencies":{"@angular/animations":"20.1.4","@angular/cdk":"20.1.4","@angular/common":"20.1.4","@angular/compiler":"20.1.4","@angular/core":"20.1.4","@angular/forms":"20.1.4","@angular/google-maps":"20.1.4","@angular/platform-browser":"20.1.4","@angular/platform-browser-dynamic":"20.1.4","@angular/router":"20.1.4","@angular/service-worker":"20.1.4","@ant-design/icons-angular":"^20.0.0","@antv/g2":"^4.2.10","@apollo/client":"^3.13.8","@apollo/server":"^4.12.2","@aws-sdk/client-s3":"^3.886.0","@aws-sdk/client-secrets-manager":"^3.974.0","@bull-board/api":"^6.12.0","@bull-board/express":"^6.12.0","@bull-board/nestjs":"^6.12.0","@ctrl/tinycolor":"^4.1.0","@googlemaps/google-maps-services-js":"^3.4.2","@googlemaps/places":"^2.0.1","@googlemaps/routing":"^2.0.1","@ingameltd/payu":"^1.0.5","@nestjs/apollo":"^13.1.0","@nestjs/axios":"^4.0.1","@nestjs/bullmq":"^11.0.3","@nestjs/common":"11.1.5","@nestjs/config":"^4.0.2","@nestjs/core":"11.1.5","@nestjs/graphql":"^13.1.0","@nestjs/jwt":"^11.0.0","@nestjs/passport":"^11.0.5","@nestjs/platform-express":"^11.1.5","@nestjs/schedule":"^6.0.0","@nestjs/serve-static":"^5.0.3","@nestjs/typeorm":"11.0.0","@nestjs/websockets":"^11.1.3","@nx/angular":"21.3.10","@nx/web":"21.3.10","@paypal/checkout-server-sdk":"^1.0.3","@ptc-org/nestjs-query-core":"^9.1.0","@ptc-org/nestjs-query-graphql":"^9.1.0","@ptc-org/nestjs-query-typeorm":"^9.1.0","@redis/client":"^6.2.1","@redis/json":"^6.2.1","@redis/search":"^6.2.1","@sentry/cli":"^2.50.2","@sentry/nestjs":"^10.0.0","@sentry/profiling-node":"10.0.0","@simplewebauthn/server":"^13.0.0","@simplewebauthn/types":"^12.0.0","@willsoto/nestjs-prometheus":"^6.0.2","apollo-angular":"^11.0.0","autoprefixer":"^10.4.21","bullmq":"^5.56.9","class-transformer":"0.5.1","class-validator":"0.14.2","core-js":"^3.42.0","dataloader":"^2.2.3","dotenv":"16.5.0","firebase-admin":"^13.4.0","google-libphonenumber":"^3.2.43","graphql":"^16.11.0","graphql-redis-subscriptions":"^2.7.0","graphql-relay":"^0.10.2","graphql-subscriptions":"^3.0.0","graphql-tools":"^9.0.20","graphql-ws":"^6.0.6","h3-js":"^4.2.1","instamojo-payment-nodejs":"^3.0.0","ioredis":"^5.7.0","json-2-csv":"^4.0.0","jwt-decode":"^4.0.0","license-verify":"0.1.5","mercadopago":"^1.5.17","multer":"^2.0.0","mysql2":"^3.14.3","ng-zorro-antd":"^20.1.0","ngx-timeago":"^3.0.0","node-rsa":"^1.1.1","overshom-wayforpay":"^1.1.0","passport":"^0.7.0","passport-jwt":"^4.0.1","passport-local":"^1.0.0","paystack-node":"^0.3.0","paytmchecksum":"^1.5.1","pdfkit":"^0.17.1","pdfkit-table":"^0.1.99","plivo":"^4.70.0","prom-client":"^15.1.3","proper-url-join":"^2.1.2","razorpay":"^2.9.8","redis":"^6.2.1","reflect-metadata":"^0.2.2","rxjs":"7.8.2","sberbank-acquiring":"^1.2.2","sharp":"^0.34.3","stripe":"^18.4.0","tslib":"^2.6.1","twilio":"^5.6.1","typeorm":"0.3.26","uuid":"^11.1.0","zone.js":"0.15.1"},"devDependencies":{"@angular-devkit/build-angular":"20.1.4","@angular-devkit/core":"20.1.4","@angular-devkit/schematics":"20.1.4","@angular-eslint/eslint-plugin":"20.1.0","@angular-eslint/eslint-plugin-template":"20.1.0","@angular-eslint/template-parser":"20.1.0","@angular/cli":"~20.1.0","@angular/compiler-cli":"20.1.4","@angular/language-service":"20.1.4","@bartholomej/ngx-translate-extract":"^8.0.2","@graphql-codegen/cli":"^5.0.7","@graphql-codegen/introspection":"^4.0.3","@graphql-codegen/typescript":"^4.1.6","@graphql-codegen/typescript-apollo-angular":"^4.0.1","@graphql-codegen/typescript-operations":"^4.6.1","@monodon/rust":"^2.3.0","@nestjs/cli":"^11.0.10","@nestjs/schematics":"11.0.5","@nestjs/testing":"11.1.3","@ngx-translate/core":"^17.0.0","@ngx-translate/http-loader":"^17.0.0","@nx/eslint":"21.3.10","@nx/eslint-plugin":"21.3.10","@nx/jest":"21.3.10","@nx/js":"21.3.10","@nx/node":"21.3.10","@nx/webpack":"21.3.10","@nxrocks/nx-flutter":"^10.0.1","@schematics/angular":"20.1.4","@semantic-release/changelog":"^6.0.3","@semantic-release/commit-analyzer":"^13.0.1","@semantic-release/git":"^10.0.1","@semantic-release/npm":"^12.0.1","@semantic-release/release-notes-generator":"^14.0.3","@swc-node/register":"1.10.10","@swc/cli":"^0.7.8","@swc/core":"1.13.3","@swc/helpers":"0.5.17","@swc/jest":"0.2.39","@tailwindcss/forms":"^0.5.4","@tailwindcss/typography":"^0.5.9","@testcontainers/mysql":"^11.5.1","@testcontainers/redis":"^11.5.1","@types/busboy":"^1.5.0","@types/cron":"^2.0.1","@types/estree":"1.0.1","@types/google-libphonenumber":"^7.4.30","@types/jest":"^29.5.0","@types/multer":"^1.4.12","@types/node":"^24.0.10","@types/passport-jwt":"^4.0.1","@types/paypal__checkout-server-sdk":"^1.0.5","@types/pdfkit":"^0.17.0","@types/proper-url-join":"^2.1.5","@types/supertest":"^6.0.3","conventional-changelog-conventionalcommits":"^9.0.0","eslint":"^9.28.0","eslint-config-prettier":"10.1.5","eslint-plugin-unused-imports":"^4.1.4","jest":"^29.7.0","jest-environment-jsdom":"^29.7.0","jest-util":"^29.7.0","jsonc-eslint-parser":"^2.1.0","ng-packagr":"20.1.0","nx":"21.3.10","postcss":"^8.4.27","postcss-import":"15.1.0","postcss-preset-env":"9.1.0","postcss-url":"10.1.3","prettier":"^3.5.3","supertest":"^7.1.4","swc-loader":"^0.2.6","tailwindcss":"^3.3.3","testcontainers":"^11.5.1","ts-jest":"29.4.0","ts-node":"10.9.2","tslib":"^2.3.0","typescript":"5.8.3","typescript-eslint":"^8.33.0","webpack-cli":"^5.1.4"},"workspaces":["libs/*","apps/*"],"overrides":{"typescript":"5.8.3","eslint":"^9.28.0","rxjs":"7.8.2","typeorm":{"redis":"^5.8.2"}},"repository":{"type":"git","url":"https://github.com/ridyio/ridy-monorepo.git"},"publishConfig":{"access":"restricted"},"allowScripts":{"cpu-features@0.0.10":true,"core-js@3.43.0":true,"lmdb@3.4.1":true,"msgpackr-extract@3.0.3":true,"nx@21.3.10":true,"protobufjs@7.5.3":true,"sharp@0.34.3":true,"ssh2@1.16.0":true,"unrs-resolver@1.11.1":true,"@apollo/protobufjs@1.2.7":true,"@firebase/util@1.12.1":true,"@nestjs/core@11.1.5":true,"@parcel/watcher@2.6.0":true,"@sentry/cli@2.50.2":true,"@sentry-internal/node-cpu-profiler@2.2.0":true,"@swc/core@1.13.3":true,"fsevents@2.3.3":true,"esbuild@0.25.5":true}}');
 
 /***/ }),
-/* 121 */
+/* 122 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55205,8 +55305,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _sosresolver = __webpack_require__(122);
-const _sosservice = __webpack_require__(124);
+const _sosresolver = __webpack_require__(123);
+const _sosservice = __webpack_require__(125);
 let SOSModule = class SOSModule {
 };
 SOSModule = _ts_decorate._([
@@ -55227,7 +55327,7 @@ SOSModule = _ts_decorate._([
 
 
 /***/ }),
-/* 122 */
+/* 123 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55247,8 +55347,8 @@ const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(10);
 const _database = __webpack_require__(12);
 const _accesstokenguard = __webpack_require__(41);
-const _sosdto = __webpack_require__(123);
-const _sosservice = __webpack_require__(124);
+const _sosdto = __webpack_require__(124);
+const _sosservice = __webpack_require__(125);
 let SOSResolver = class SOSResolver {
     constructor(sosService){
         this.sosService = sosService;
@@ -55287,7 +55387,7 @@ SOSResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 123 */
+/* 124 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55315,7 +55415,7 @@ SOSDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 124 */
+/* 125 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55384,25 +55484,25 @@ SOSService = _ts_decorate._([
 
 
 /***/ }),
-/* 125 */
+/* 126 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/nestjs/setup");
 
 /***/ }),
-/* 126 */
+/* 127 */
 /***/ ((module) => {
 
 module.exports = require("@willsoto/nestjs-prometheus");
 
 /***/ }),
-/* 127 */
+/* 128 */
 /***/ ((module) => {
 
 module.exports = require("@bull-board/express");
 
 /***/ }),
-/* 128 */
+/* 129 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55417,8 +55517,8 @@ Object.defineProperty(exports, "NotificationModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _notificationservice = __webpack_require__(129);
-const _notificationresolver = __webpack_require__(130);
+const _notificationservice = __webpack_require__(130);
+const _notificationresolver = __webpack_require__(131);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 let NotificationModule = class NotificationModule {
@@ -55442,7 +55542,7 @@ NotificationModule = _ts_decorate._([
 
 
 /***/ }),
-/* 129 */
+/* 130 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55495,7 +55595,7 @@ NotificationService = _ts_decorate._([
 
 
 /***/ }),
-/* 130 */
+/* 131 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55514,7 +55614,7 @@ const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(10);
 const _accesstokenguard = __webpack_require__(41);
-const _notificationservice = __webpack_require__(129);
+const _notificationservice = __webpack_require__(130);
 const _authenticateduser = __webpack_require__(37);
 let NotificationResolver = class NotificationResolver {
     constructor(context, notificationService){
@@ -55551,7 +55651,7 @@ NotificationResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 131 */
+/* 132 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55567,8 +55667,8 @@ Object.defineProperty(exports, "EphemeralMessagesModule", ({
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _database = __webpack_require__(12);
-const _ephemeralmessagesservice = __webpack_require__(132);
-const _ephemeralmessagesresolver = __webpack_require__(133);
+const _ephemeralmessagesservice = __webpack_require__(133);
+const _ephemeralmessagesresolver = __webpack_require__(134);
 const _ordermodule = __webpack_require__(56);
 let EphemeralMessagesModule = class EphemeralMessagesModule {
 };
@@ -55587,7 +55687,7 @@ EphemeralMessagesModule = _ts_decorate._([
 
 
 /***/ }),
-/* 132 */
+/* 133 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55640,7 +55740,7 @@ EphemeralMessagesService = _ts_decorate._([
 
 
 /***/ }),
-/* 133 */
+/* 134 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55657,8 +55757,8 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _graphql = __webpack_require__(10);
-const _ephemeralmessagesservice = __webpack_require__(132);
-const _ephemeralmessagedto = __webpack_require__(134);
+const _ephemeralmessagesservice = __webpack_require__(133);
+const _ephemeralmessagedto = __webpack_require__(135);
 const _common = __webpack_require__(2);
 const _accesstokenguard = __webpack_require__(41);
 const _authenticateduser = __webpack_require__(37);
@@ -55706,7 +55806,7 @@ EphemeralMessagesResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 134 */
+/* 135 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55784,7 +55884,7 @@ EphemeralMessageDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 135 */
+/* 136 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55801,8 +55901,8 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
-const _feedbackservice = __webpack_require__(136);
-const _feedbackresolver = __webpack_require__(137);
+const _feedbackservice = __webpack_require__(137);
+const _feedbackresolver = __webpack_require__(138);
 let FeedbackModule = class FeedbackModule {
 };
 FeedbackModule = _ts_decorate._([
@@ -55821,7 +55921,7 @@ FeedbackModule = _ts_decorate._([
 
 
 /***/ }),
-/* 136 */
+/* 137 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55861,7 +55961,7 @@ FeedbackService = _ts_decorate._([
 
 
 /***/ }),
-/* 137 */
+/* 138 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55877,8 +55977,8 @@ Object.defineProperty(exports, "FeedbackResolver", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _graphql = __webpack_require__(10);
-const _feedbackparameterdto = __webpack_require__(138);
-const _feedbackservice = __webpack_require__(136);
+const _feedbackparameterdto = __webpack_require__(139);
+const _feedbackservice = __webpack_require__(137);
 let FeedbackResolver = class FeedbackResolver {
     constructor(feedbackService){
         this.feedbackService = feedbackService;
@@ -55905,7 +56005,7 @@ FeedbackResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 138 */
+/* 139 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55945,7 +56045,7 @@ FeedbackParameterDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 139 */
+/* 140 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -55960,8 +56060,8 @@ Object.defineProperty(exports, "FavoriteLocationModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _favoritelocationresolver = __webpack_require__(140);
-const _favoritelocationservice = __webpack_require__(143);
+const _favoritelocationresolver = __webpack_require__(141);
+const _favoritelocationservice = __webpack_require__(144);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 let FavoriteLocationModule = class FavoriteLocationModule {
@@ -55982,7 +56082,7 @@ FavoriteLocationModule = _ts_decorate._([
 
 
 /***/ }),
-/* 140 */
+/* 141 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56001,9 +56101,9 @@ const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(10);
 const _authenticateduser = __webpack_require__(37);
-const _favoritelocationdto = __webpack_require__(141);
-const _createfavoritelocationinput = __webpack_require__(142);
-const _favoritelocationservice = __webpack_require__(143);
+const _favoritelocationdto = __webpack_require__(142);
+const _createfavoritelocationinput = __webpack_require__(143);
+const _favoritelocationservice = __webpack_require__(144);
 const _accesstokenguard = __webpack_require__(41);
 let FavoriteLocationResolver = class FavoriteLocationResolver {
     constructor(favoriteLocationService, context){
@@ -56080,7 +56180,7 @@ FavoriteLocationResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 141 */
+/* 142 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56139,7 +56239,7 @@ FavoriteLocationDTO = _ts_decorate._([
 
 
 /***/ }),
-/* 142 */
+/* 143 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56194,7 +56294,7 @@ CreateRiderAddressInput = _ts_decorate._([
 
 
 /***/ }),
-/* 143 */
+/* 144 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56274,7 +56374,7 @@ FavoriteLocationService = _ts_decorate._([
 
 
 /***/ }),
-/* 144 */
+/* 145 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56289,8 +56389,8 @@ Object.defineProperty(exports, "SupportModule", ({
 }));
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _supportservice = __webpack_require__(145);
-const _supportresolver = __webpack_require__(146);
+const _supportservice = __webpack_require__(146);
+const _supportresolver = __webpack_require__(147);
 let SupportModule = class SupportModule {
 };
 SupportModule = _ts_decorate._([
@@ -56307,7 +56407,7 @@ SupportModule = _ts_decorate._([
 
 
 /***/ }),
-/* 145 */
+/* 146 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56339,7 +56439,7 @@ SupportService = _ts_decorate._([
 
 
 /***/ }),
-/* 146 */
+/* 147 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 
@@ -56359,7 +56459,7 @@ const _graphql = __webpack_require__(10);
 const _common = __webpack_require__(2);
 const _accesstokenguard = __webpack_require__(41);
 const _authenticateduser = __webpack_require__(37);
-const _supportservice = __webpack_require__(145);
+const _supportservice = __webpack_require__(146);
 let SupportResolver = class SupportResolver {
     constructor(context, supportService){
         this.context = context;
@@ -56391,19 +56491,19 @@ SupportResolver = _ts_decorate._([
 
 
 /***/ }),
-/* 147 */
+/* 148 */
 /***/ ((module) => {
 
 module.exports = require("firebase-admin/app");
 
 /***/ }),
-/* 148 */
+/* 149 */
 /***/ ((module) => {
 
 module.exports = require("dotenv");
 
 /***/ }),
-/* 149 */
+/* 150 */
 /***/ ((__unused_webpack_module, exports, __webpack_require__) => {
 
 // Import with `const Sentry = require("@sentry/nestjs");` if you are using CJS
@@ -56413,9 +56513,9 @@ Object.defineProperty(exports, "__esModule", ({
 }));
 const _interop_require_wildcard = __webpack_require__(1);
 const _apollo = __webpack_require__(8);
-const _nestjs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(150));
-const _profilingnode = __webpack_require__(151);
-const _dotenv = __webpack_require__(148);
+const _nestjs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(151));
+const _profilingnode = __webpack_require__(152);
+const _dotenv = __webpack_require__(149);
 (0, _dotenv.config)({
     path: __dirname + '/.env'
 });
@@ -56438,13 +56538,13 @@ _nestjs.init({
 
 
 /***/ }),
-/* 150 */
+/* 151 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/nestjs");
 
 /***/ }),
-/* 151 */
+/* 152 */
 /***/ ((module) => {
 
 module.exports = require("@sentry/profiling-node");
@@ -56532,10 +56632,10 @@ const _core = __webpack_require__(3);
 const _express = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(4));
 const _riderapimodule = __webpack_require__(5);
 const _firebaseadmin = __webpack_require__(19);
-const _app = __webpack_require__(147);
+const _app = __webpack_require__(148);
 const _database = __webpack_require__(12);
-const _dotenv = __webpack_require__(148);
-__webpack_require__(149);
+const _dotenv = __webpack_require__(149);
+__webpack_require__(150);
 const _licenseverify = __webpack_require__(15);
 async function bootstrap() {
     // Load the monorepo root .env for local development before initializing services.
@@ -56547,7 +56647,10 @@ async function bootstrap() {
     const app = await _core.NestFactory.create(_riderapimodule.RiderAPIModule.register());
     // Increase body size limit to 20MB
     app.use(_express.json({
-        limit: '20mb'
+        limit: '20mb',
+        verify: (req, _res, buf)=>{
+            req.rawBody = buf;
+        }
     }));
     app.use(_express.urlencoded({
         limit: '20mb',

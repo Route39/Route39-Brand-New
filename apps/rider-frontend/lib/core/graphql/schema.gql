@@ -575,6 +575,18 @@ type VerifyEmailDto {
   requiresPhoneVerification: Boolean!
 }
 
+type TopUpWalletResponse {
+  status: TopUpWalletStatus!
+  error: String
+  url: String
+}
+
+enum TopUpWalletStatus {
+  OK
+  Redirect
+  Failed
+}
+
 type Media {
   id: ID!
   address: String!
@@ -675,18 +687,6 @@ type RouteDistanceDTO {
   distance: Float!
   duration: Int!
   directions: [Point!]
-}
-
-type TopUpWalletResponse {
-  status: TopUpWalletStatus!
-  error: String
-  url: String
-}
-
-enum TopUpWalletStatus {
-  OK
-  Redirect
-  Failed
 }
 
 type ActiveOrder {

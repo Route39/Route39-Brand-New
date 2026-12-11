@@ -12,7 +12,7 @@ import {
   ScheduledNotificationEntity,
   ScheduledNotificationFrequency,
 } from '@ridy/database';
-import { IsNull, Not, Repository } from 'typeorm';
+import { IsNull, MoreThan, Not, Repository } from 'typeorm';
 import { SaveScheduledNotificationInput } from './scheduled-notification.dto';
 
 const TZ = 'Asia/Kolkata';
@@ -145,44 +145,81 @@ export class ScheduledNotificationService {
 
   private async send(n: ScheduledNotificationEntity) {
     await this.ensureFirebase();
-    const tokens = new Set<string>();
-
-    if (
-      n.audience === ScheduledNotificationAudience.Riders ||
-      n.audience === ScheduledNotificationAudience.Both
-    ) {
-      const riders = await this.customerRepo.find({
-        where: { notificationPlayerId: Not(IsNull()) },
-        select: ['notificationPlayerId'],
-      });
-      riders.forEach((r) => r.notificationPlayerId && tokens.add(r.notificationPlayerId));
-    }
-    if (
-      n.audience === ScheduledNotificationAudience.Drivers ||
-      n.audience === ScheduledNotificationAudience.Both
-    ) {
-      const drivers = await this.driverRepo.find({
-        where: { notificationPlayerId: Not(IsNull()) },
-        select: ['notificationPlayerId'],
-      });
-      drivers.forEach((d) => d.notificationPlayerId && tokens.add(d.notificationPlayerId));
-    }
-
-    const list = [...tokens];
+        const tokens = new Set<string>(); // de-duplication only
     let success = 0;
     let failure = 0;
-    for (let i = 0; i < list.length; i += 500) {
+    let total = 0;
+    let batch: string[] = [];
+    const flush = async () => {
+      if (batch.length === 0) return;
       const result = await messaging().sendEachForMulticast({
-        tokens: list.slice(i, i + 500),
+        tokens: batch,
         notification: { title: n.title, body: n.body },
         data: { type: 'engagement' },
         android: { notification: { channelId: 'engagement', icon: 'notification_icon' } },
       });
       success += result.successCount;
       failure += result.failureCount;
+      total += batch.length;
+      batch = [];
+    };
+    const addToken = async (t?: string | null) => {
+      if (!t || tokens.has(t)) return;
+      tokens.add(t);
+      batch.push(t);
+      if (batch.length === 500) await flush();
+    };
+    const PAGE = 1000;
+    try {
+
+    if (
+      n.audience === ScheduledNotificationAudience.Riders ||
+      n.audience === ScheduledNotificationAudience.Both
+    ) {
+      let lastId = 0;
+      for (;;) {
+        const page = await this.customerRepo.find({
+          where: { notificationPlayerId: Not(IsNull()), id: MoreThan(lastId) },
+          select: ['id', 'notificationPlayerId'],
+          order: { id: 'ASC' },
+          take: PAGE,
+        });
+        if (page.length === 0) break;
+        for (const r of page) await addToken(r.notificationPlayerId);
+        lastId = page[page.length - 1].id;
+      }
+    }
+    if (
+      n.audience === ScheduledNotificationAudience.Drivers ||
+      n.audience === ScheduledNotificationAudience.Both
+    ) {
+      let lastId = 0;
+      for (;;) {
+        const page = await this.driverRepo.find({
+          where: { notificationPlayerId: Not(IsNull()), id: MoreThan(lastId) },
+          select: ['id', 'notificationPlayerId'],
+          order: { id: 'ASC' },
+          take: PAGE,
+        });
+        if (page.length === 0) break;
+        for (const d of page) await addToken(d.notificationPlayerId);
+        lastId = page[page.length - 1].id;
+      }
+    }
+    await flush();
+    } catch (error) {
+      // Some devices already got it: don't let the retry send it to them again.
+      if (total > 0) {
+        this.logger.error(
+          `Scheduled notification ${n.id} stopped after ${total} devices; not retrying to avoid duplicates`,
+          error as any,
+        );
+        return;
+      }
+      throw error; // nothing was sent yet, so the normal retry is safe
     }
     this.logger.log(
-      `Scheduled notification ${n.id} sent to ${list.length} devices (${success} ok, ${failure} failed)`,
+      `Scheduled notification ${n.id} sent to ${total} devices (${success} ok, ${failure} failed)`,
     );
   }
 }

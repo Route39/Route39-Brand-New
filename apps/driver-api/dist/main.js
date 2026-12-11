@@ -48465,21 +48465,37 @@ let CronJobService = class CronJobService {
         this.redisService = redisService;
     }
     async cronTask() {
-        const logger = new _common.Logger(CronJobService.name);
-        const ts = Date.now();
-        // Driver Locations Expire Time If Not Updated, 10 Minutes By Default
-        const tsDriverMaxTime = ts - 10 * 60_000;
-        const expiredDrivers = (await this.redisService.zRangeByScore('driver:lastSeen', 0, tsDriverMaxTime)).map((str)=>parseInt(str));
-        _common.Logger.debug(`Found ${expiredDrivers.length} expired drivers`);
-        // Expiring drivers locations with outdated location
-        if (expiredDrivers.length > 0 && process.env.DRIVERS_ALWAYS_ON?.toLowerCase() != 'true') {
-            logger.debug(`Expiring ${expiredDrivers.length} drivers with outdated locations`);
-            this.driverService.expireDriverStatus(expiredDrivers);
+        // Only one server runs this at a time (safe for multiple servers).
+        const lockKey = 'lock:cron:expire-drivers';
+        const lockValue = `${process.pid}:${Date.now()}`;
+        const lockAcquired = await this.redisService.set(lockKey, lockValue, {
+            NX: true,
+            EX: 50
+        });
+        if (!lockAcquired) return;
+        try {
+            const logger = new _common.Logger(CronJobService.name);
+            const ts = Date.now();
+            // Driver Locations Expire Time If Not Updated, 10 Minutes By Default
+            const tsDriverMaxTime = ts - 10 * 60_000;
+            const expiredDrivers = (await this.redisService.zRangeByScore('driver:lastSeen', 0, tsDriverMaxTime)).map((str)=>parseInt(str));
+            _common.Logger.debug(`Found ${expiredDrivers.length} expired drivers`);
+            // Expiring drivers locations with outdated location
+            if (expiredDrivers.length > 0 && process.env.DRIVERS_ALWAYS_ON?.toLowerCase() != 'true') {
+                logger.debug(`Expiring ${expiredDrivers.length} drivers with outdated locations`);
+                await this.driverService.expireDriverStatus(expiredDrivers);
+            }
+        } catch (error) {
+            _common.Logger.error('Driver expiry cron failed', error, CronJobService.name);
+        } finally{
+            if (await this.redisService.get(lockKey) === lockValue) {
+                await this.redisService.del(lockKey);
+            }
         }
     }
 };
 _ts_decorate._([
-    (0, _schedule.Interval)(600_000),
+    (0, _schedule.Interval)(60_000),
     _ts_metadata._("design:type", Function),
     _ts_metadata._("design:paramtypes", []),
     _ts_metadata._("design:returntype", Promise)
@@ -49085,7 +49101,8 @@ let OrderService = class OrderService {
                 directions: []
             };
             const tripTravelMetrics = {
-                duration: orderMetadata.estimatedDuration ?? 0
+                duration: orderMetadata.estimatedDuration ?? 0,
+                directions: orderMetadata.tripDirections ?? []
             };
             const pickupEta = new Date(new Date().getTime() + driverTravelMetrics.duration * 1000);
             const dropoffEta = new Date(pickupEta.getTime() + tripTravelMetrics.duration * 1000);
@@ -49145,7 +49162,7 @@ let OrderService = class OrderService {
             }
             // Publish rider order update
             this.pubsub.publish('rider.order.updated', {
-                riderId: parseInt(rider.id)
+                riderId: parseInt(orderMetadata.riderId)
             }, {
                 type: _database.RiderOrderUpdateType.DriverAssigned,
                 driver: {
@@ -49164,7 +49181,7 @@ let OrderService = class OrderService {
                 pickupOtp: pickupOtp,
                 pickupEta: pickupEta,
                 directions: tripTravelMetrics.directions,
-                riderId: parseInt(rider.id)
+                riderId: parseInt(orderMetadata.riderId)
             });
             // Retrieve and return active order
             const activeOrder = await this.activeOrderRedisService.getActiveOrder(input.orderId.toString());
@@ -49202,11 +49219,11 @@ let OrderService = class OrderService {
             status: _database.OrderStatus.Arrived,
             arrivedAt: arrivedAt.getTime()
         });
-        this.activityRepository.insert({
+        await this.activityRepository.insert({
             requestId: parseInt(order.id),
             type: _database.RequestActivityType.ArrivedToPickupPoint
         });
-        this.orderRepository.update(order.id, {
+        await this.orderRepository.update(order.id, {
             status: _database.OrderStatus.Arrived,
             arrivedAt
         });
@@ -49251,7 +49268,7 @@ let OrderService = class OrderService {
         // the service's configured free-wait window before confirming pickup,
         // bill the extra minutes at the service's configured per-minute rate.
         let waitingChargeAmount = 0;
-        if (orderEntityForGuard.arrivedAt) {
+        if (orderEntityForGuard.arrivedAt && orderEntityForGuard.type === _database.TaxiOrderType.ParcelDelivery) {
             const freeWaitMinutes = orderEntityForGuard.service?.cargoWaitingTimeMinutes ?? 45;
             const elapsedMinutes = (Date.now() - new Date(orderEntityForGuard.arrivedAt).getTime()) / 60000;
             const extraMinutes = Math.floor(elapsedMinutes) - freeWaitMinutes;
@@ -49274,7 +49291,7 @@ let OrderService = class OrderService {
         const driver = await this.driverRedisService.getOnlineDriverMetaData(input.driverId.toString());
         order.currentLegIndex = 1;
         const rider = await this.riderRedisService.getOnlineRider(order.riderId);
-        this.orderRepository.update(order.id, {
+        await this.orderRepository.update(order.id, {
             status: _database.OrderStatus.Started,
             waitingChargeAmount
         });
@@ -49369,7 +49386,7 @@ let OrderService = class OrderService {
         const isLastArrivalLeg = order.currentLegIndex >= order.waypoints.length - 1;
         _common.Logger.debug(`Order ${input.orderId}: isLastArrivalLeg=${isLastArrivalLeg}, currentLegIndex=${order.currentLegIndex}, waypoints=${order.waypoints.length}`, 'OrderService.arrivedToDestination');
         if (isLastArrivalLeg) {
-            this.activityRepository.insert({
+            await this.activityRepository.insert({
                 requestId: parseInt(order.id),
                 type: _database.RequestActivityType.ArrivedToDestination
             });

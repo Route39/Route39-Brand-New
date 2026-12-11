@@ -53977,37 +53977,15 @@ let ScheduledNotificationService = class ScheduledNotificationService {
     }
     async send(n) {
         await this.ensureFirebase();
-        const tokens = new Set();
-        if (n.audience === _database.ScheduledNotificationAudience.Riders || n.audience === _database.ScheduledNotificationAudience.Both) {
-            const riders = await this.customerRepo.find({
-                where: {
-                    notificationPlayerId: (0, _typeorm1.Not)((0, _typeorm1.IsNull)())
-                },
-                select: [
-                    'notificationPlayerId'
-                ]
-            });
-            riders.forEach((r)=>r.notificationPlayerId && tokens.add(r.notificationPlayerId));
-        }
-        if (n.audience === _database.ScheduledNotificationAudience.Drivers || n.audience === _database.ScheduledNotificationAudience.Both) {
-            const drivers = await this.driverRepo.find({
-                where: {
-                    notificationPlayerId: (0, _typeorm1.Not)((0, _typeorm1.IsNull)())
-                },
-                select: [
-                    'notificationPlayerId'
-                ]
-            });
-            drivers.forEach((d)=>d.notificationPlayerId && tokens.add(d.notificationPlayerId));
-        }
-        const list = [
-            ...tokens
-        ];
+        const tokens = new Set(); // de-duplication only
         let success = 0;
         let failure = 0;
-        for(let i = 0; i < list.length; i += 500){
+        let total = 0;
+        let batch = [];
+        const flush = async ()=>{
+            if (batch.length === 0) return;
             const result = await (0, _firebaseadmin.messaging)().sendEachForMulticast({
-                tokens: list.slice(i, i + 500),
+                tokens: batch,
                 notification: {
                     title: n.title,
                     body: n.body
@@ -54024,8 +54002,71 @@ let ScheduledNotificationService = class ScheduledNotificationService {
             });
             success += result.successCount;
             failure += result.failureCount;
+            total += batch.length;
+            batch = [];
+        };
+        const addToken = async (t)=>{
+            if (!t || tokens.has(t)) return;
+            tokens.add(t);
+            batch.push(t);
+            if (batch.length === 500) await flush();
+        };
+        const PAGE = 1000;
+        try {
+            if (n.audience === _database.ScheduledNotificationAudience.Riders || n.audience === _database.ScheduledNotificationAudience.Both) {
+                let lastId = 0;
+                for(;;){
+                    const page = await this.customerRepo.find({
+                        where: {
+                            notificationPlayerId: (0, _typeorm1.Not)((0, _typeorm1.IsNull)()),
+                            id: (0, _typeorm1.MoreThan)(lastId)
+                        },
+                        select: [
+                            'id',
+                            'notificationPlayerId'
+                        ],
+                        order: {
+                            id: 'ASC'
+                        },
+                        take: PAGE
+                    });
+                    if (page.length === 0) break;
+                    for (const r of page)await addToken(r.notificationPlayerId);
+                    lastId = page[page.length - 1].id;
+                }
+            }
+            if (n.audience === _database.ScheduledNotificationAudience.Drivers || n.audience === _database.ScheduledNotificationAudience.Both) {
+                let lastId = 0;
+                for(;;){
+                    const page = await this.driverRepo.find({
+                        where: {
+                            notificationPlayerId: (0, _typeorm1.Not)((0, _typeorm1.IsNull)()),
+                            id: (0, _typeorm1.MoreThan)(lastId)
+                        },
+                        select: [
+                            'id',
+                            'notificationPlayerId'
+                        ],
+                        order: {
+                            id: 'ASC'
+                        },
+                        take: PAGE
+                    });
+                    if (page.length === 0) break;
+                    for (const d of page)await addToken(d.notificationPlayerId);
+                    lastId = page[page.length - 1].id;
+                }
+            }
+            await flush();
+        } catch (error) {
+            // Some devices already got it: don't let the retry send it to them again.
+            if (total > 0) {
+                this.logger.error(`Scheduled notification ${n.id} stopped after ${total} devices; not retrying to avoid duplicates`, error);
+                return;
+            }
+            throw error; // nothing was sent yet, so the normal retry is safe
         }
-        this.logger.log(`Scheduled notification ${n.id} sent to ${list.length} devices (${success} ok, ${failure} failed)`);
+        this.logger.log(`Scheduled notification ${n.id} sent to ${total} devices (${success} ok, ${failure} failed)`);
     }
 };
 _ts_decorate._([
@@ -56723,6 +56764,7 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _path = __webpack_require__(10);
+const _crypto = __webpack_require__(32);
 const _promises = __webpack_require__(30);
 const _json2csv = __webpack_require__(44);
 let CouponService = class CouponService {
@@ -56774,14 +56816,14 @@ let CouponService = class CouponService {
         campaign.isFirstTravelOnly = input.isFirstTravelOnly;
         campaign.isEnabled = true;
         await this.campaignRepository.save(campaign);
-        Array.from({
+        const codes = Array.from({
             length: input.codesCount
-        }).map(async ()=>{
-            const code = Math.random().toString(36).substring(2, 15);
-            return await this.campaignCodeRepository.save({
-                code,
+        }).map(()=>({
+                code: (0, _crypto.randomBytes)(6).toString('hex'),
                 campaignId: campaign.id
-            });
+            }));
+        await this.campaignCodeRepository.save(codes, {
+            chunk: 500
         });
         return campaign;
     }

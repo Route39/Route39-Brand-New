@@ -13,7 +13,9 @@ import {
   CommonCouponService,
   PaymentMethodInput,
   PlaceDTO,
+  detectCity,
 } from "@ridy/database";
+import { ForbiddenError } from '@nestjs/apollo';
 import { RazorpayRideOrderDTO } from "./dto/razorpay-ride.dto";
 import { Point } from '@ridy/database';
 import { SharedOrderService } from '@ridy/database';
@@ -88,6 +90,15 @@ export class OrderResolver {
   async createOrder(
     @Args('input', { type: () => CreateOrderInput }) input: CreateOrderInput,
   ): Promise<ActiveOrderDTO[]> {
+    // Same-city rule, enforced on the server as well as in the app.
+    const cities = input.waypoints
+      .map((w) => detectCity(w.point))
+      .filter((c): c is string => !!c);
+    if (new Set(cities).size > 1) {
+      throw new ForbiddenError(
+        'Pickup and drop-off must be in the same city. Intercity rides are not allowed.',
+      );
+    }
     await this.orderService.createOrder({
       ...input,
       type: input.orderType,

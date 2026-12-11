@@ -1,5 +1,6 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { RazorpayWebhookController } from './razorpay-webhook.controller';
 import {
   FirebaseNotificationModule,
   FleetEntity,
@@ -75,6 +76,7 @@ import { WalletModule } from '../wallet/wallet.module';
     RiderOrderService,
     RiderNotificationService,
   ],
+  controllers: [RazorpayWebhookController],
   exports: [],
 })
 export class OrderModule {}

@@ -12,8 +12,17 @@ export class CronJobService {
     @Inject(REDIS) readonly redisService: RedisClientType,
   ) {}
 
-  @Interval(600_000)
+  @Interval(60_000)
   async cronTask() {
+    // Only one server runs this at a time (safe for multiple servers).
+    const lockKey = 'lock:cron:expire-drivers';
+    const lockValue = `${process.pid}:${Date.now()}`;
+    const lockAcquired = await this.redisService.set(lockKey, lockValue, {
+      NX: true,
+      EX: 50,
+    });
+    if (!lockAcquired) return;
+    try {
     const logger = new Logger(CronJobService.name);
     const ts = Date.now();
     // Driver Locations Expire Time If Not Updated, 10 Minutes By Default
@@ -34,7 +43,14 @@ export class CronJobService {
       logger.debug(
         `Expiring ${expiredDrivers.length} drivers with outdated locations`,
       );
-      this.driverService.expireDriverStatus(expiredDrivers);
+      await this.driverService.expireDriverStatus(expiredDrivers);
+    }
+    } catch (error) {
+      Logger.error('Driver expiry cron failed', error as any, CronJobService.name);
+    } finally {
+      if ((await this.redisService.get(lockKey)) === lockValue) {
+        await this.redisService.del(lockKey);
+      }
     }
   }
 }

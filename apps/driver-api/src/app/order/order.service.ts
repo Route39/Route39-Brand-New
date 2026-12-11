@@ -27,6 +27,7 @@ import {
   SMSService,
 } from '@ridy/database';
 import { OrderStatus } from '@ridy/database';
+import { TaxiOrderType } from '@ridy/database';
 import { PaymentStatus } from '@ridy/database';
 import { PaymentEntity } from '@ridy/database';
 import { RequestActivityEntity } from '@ridy/database';
@@ -199,7 +200,10 @@ export class OrderService {
             ]).catch(() => fallbackMetrics)
           : { distance: 0, duration: 0, directions: [] };
 
-      const tripTravelMetrics = { duration: orderMetadata.estimatedDuration ?? 0 };
+      const tripTravelMetrics = {
+        duration: orderMetadata.estimatedDuration ?? 0,
+        directions: orderMetadata.tripDirections ?? [],
+      };
 
       const pickupEta = new Date(
         new Date().getTime() + driverTravelMetrics.duration * 1000,
@@ -277,7 +281,7 @@ export class OrderService {
       this.pubsub.publish(
         'rider.order.updated',
         {
-          riderId: parseInt(rider!.id),
+          riderId: parseInt(orderMetadata.riderId),
         },
         {
           type: RiderOrderUpdateType.DriverAssigned,
@@ -297,7 +301,7 @@ export class OrderService {
           pickupOtp: pickupOtp,
           pickupEta: pickupEta,
           directions: tripTravelMetrics.directions,
-          riderId: parseInt(rider!.id),
+          riderId: parseInt(orderMetadata.riderId),
         },
       );
 
@@ -350,11 +354,11 @@ export class OrderService {
         arrivedAt: arrivedAt.getTime(),
       },
     );
-    this.activityRepository.insert({
+    await this.activityRepository.insert({
       requestId: parseInt(order.id),
       type: RequestActivityType.ArrivedToPickupPoint,
     });
-    this.orderRepository.update(order.id, {
+    await this.orderRepository.update(order.id, {
       status: OrderStatus.Arrived,
       arrivedAt,
     });
@@ -405,7 +409,10 @@ export class OrderService {
     // the service's configured free-wait window before confirming pickup,
     // bill the extra minutes at the service's configured per-minute rate.
     let waitingChargeAmount = 0;
-    if (orderEntityForGuard.arrivedAt) {
+    if (
+      orderEntityForGuard.arrivedAt &&
+      orderEntityForGuard.type === TaxiOrderType.ParcelDelivery
+    ) {
       const freeWaitMinutes =
         orderEntityForGuard.service?.cargoWaitingTimeMinutes ?? 45;
       const elapsedMinutes =
@@ -437,7 +444,7 @@ export class OrderService {
     );
     order.currentLegIndex = 1;
     const rider = await this.riderRedisService.getOnlineRider(order.riderId);
-    this.orderRepository.update(order.id, {
+    await this.orderRepository.update(order.id, {
       status: OrderStatus.Started,
       waitingChargeAmount,
     });
@@ -563,7 +570,7 @@ export class OrderService {
     );
 
     if (isLastArrivalLeg) {
-      this.activityRepository.insert({
+      await this.activityRepository.insert({
         requestId: parseInt(order.id),
         type: RequestActivityType.ArrivedToDestination,
       });

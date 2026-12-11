@@ -1244,6 +1244,20 @@ if (existingPayment) {
       throw new ForbiddenError('INVALID_RAZORPAY_SIGNATURE');
     }
 
+    return this.settleRazorpayRidePayment(
+      payment,
+      activeOrder,
+      input.razorpayOrderId,
+      input.razorpayPaymentId,
+    );
+  }
+
+  async settleRazorpayRidePayment(
+    payment: PaymentEntity,
+    activeOrder: ActiveOrderRedisSnapshot,
+    razorpayOrderId: string,
+    razorpayPaymentId: string,
+  ): Promise<TopUpWalletStatus> {
     const waitingChargeAmount = activeOrder.waitingChargeAmount ?? 0;
 
 const rideBalance =
@@ -1279,8 +1293,8 @@ if (Math.abs(payment.amount - expectedAmount) > 0.01) {
       { id: payment.id, status: PaymentStatus.Processing },
       {
         status: PaymentStatus.Success,
-        transactionNumber: input.razorpayPaymentId,
-        externalReferenceNumber: input.razorpayOrderId,
+        transactionNumber: razorpayPaymentId,
+        externalReferenceNumber: razorpayOrderId,
       },
     );
     if (!claim.affected) {
@@ -1313,6 +1327,36 @@ if (Math.abs(payment.amount - expectedAmount) > 0.01) {
     await this.finishOrderWithReview(activeOrder);
 
     return TopUpWalletStatus.OK;
+  }
+
+  async handleRazorpayWebhook(
+    razorpayOrderId: string,
+    razorpayPaymentId: string,
+  ): Promise<void> {
+    const payment = await this.paymentRepo.findOne({
+      where: {
+        userType: 'rider',
+        transactionNumber: razorpayOrderId,
+        status: PaymentStatus.Processing,
+      },
+    });
+    if (!payment || !payment.orderNumber) {
+      this.logger.log(`[RAZORPAY-WEBHOOK] ${razorpayOrderId} already handled or not a ride payment`);
+      return;
+    }
+    const activeOrder = await this.activeOrderRedisService.getActiveOrder(
+      payment.orderNumber,
+    );
+    if (activeOrder == null) {
+      this.logger.warn(`[RAZORPAY-WEBHOOK] active order ${payment.orderNumber} not found`);
+      return;
+    }
+    await this.settleRazorpayRidePayment(
+      payment,
+      activeOrder,
+      razorpayOrderId,
+      razorpayPaymentId,
+    );
   }
 
   private async finishOrderWithReview(
