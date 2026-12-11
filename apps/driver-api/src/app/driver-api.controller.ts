@@ -103,7 +103,7 @@ export class DriverAPIController {
 
   @Post('upload_document')
   @UseGuards(RestJwtAuthGuard)
-  @UploadImageInterceptor('file')
+  @UploadImageInterceptor('file', { private: true })
   async uploadDocument(
     @UploadedFile()
     file: Express.Multer.File,

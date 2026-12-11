@@ -1,6 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:ridy_driver/core/graphql/schema.gql.dart';
-import '../screens/turn_by_turn_navigation_screen.dart';
 import 'package:ridy_driver/core/graphql/fragments/coordinate.extensions.dart';
 import 'package:ridy_driver/config/locator/locator.dart';
 import 'package:ridy_driver/core/blocs/auth_bloc.dart';
@@ -121,22 +118,6 @@ class _HomeMapViewState extends State<HomeMapView> {
         );
       },
     );
-  }
-
-  final Set<String> _autoNavShown = {};
-
-  void _maybeAutoNavigate(HomeState state) {
-    if (kIsWeb) return;
-    if (state.driverStatus != HomeStateDriverStatus.onTrip) return;
-    final o = state.currentOrder;
-    if (o == null) return;
-    if (o.status != Enum$OrderStatus.DriverAccepted && o.status != Enum$OrderStatus.Started) return;
-    final key = '${o.id}:${o.status}';
-    if (_autoNavShown.contains(key) || TurnByTurnNavigationScreen.isOpen) return;
-    final place = o.nextDestination?.location.toPlace;
-    if (place == null) return;
-    _autoNavShown.add(key);
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => TurnByTurnNavigationScreen(place: place)));
   }
 
   LatLng? _driverPos(HomeState s) => s.driverLocation == null ? null : LatLng(s.driverLocation!.lat, s.driverLocation!.lng);

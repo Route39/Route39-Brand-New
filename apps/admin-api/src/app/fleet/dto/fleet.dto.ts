@@ -1,3 +1,4 @@
+import { HideField } from '@nestjs/graphql';
 import {
   Authorize,
   FilterableField,
@@ -43,7 +44,7 @@ export class FleetDTO {
   mobileNumber: string;
   @Field(() => String, { nullable: true })
   userName?: string;
-  @Field(() => String, { nullable: true })
+  @HideField()
   password?: string;
   @Field(() => String, { nullable: false })
   accountNumber: string;

@@ -259,7 +259,7 @@ export class OrderService {
 
       // Notify all drivers that the offer is revoked
       for (const driverId of orderMetadata.offeredToDriverIds) {
-        this.pubsub.publish(
+        this.safePublish(
           'driver.event',
           {
             driverId: parseInt(driverId),
@@ -278,7 +278,7 @@ export class OrderService {
       }
 
       // Publish rider order update
-      this.pubsub.publish(
+      this.safePublish(
         'rider.order.updated',
         {
           riderId: parseInt(orderMetadata.riderId),
@@ -328,7 +328,7 @@ export class OrderService {
       orderId: input.orderId.toString(),
       driverId: input.driverId.toString(),
     });
-    this.pubsub.publish(
+    this.safePublish(
       "driver.event",
       { driverId: input.driverId },
       { type: DriverEventType.RideOfferRevoked, orderId: input.orderId, driverId: input.driverId },
@@ -364,7 +364,7 @@ export class OrderService {
     });
 
     const rider = await this.riderRedisService.getOnlineRider(order.riderId);
-    this.pubsub.publish(
+    this.safePublish(
       'rider.order.updated',
       {
         riderId: parseInt(order.riderId),
@@ -464,7 +464,7 @@ export class OrderService {
     const nextDestination =
       this.createNextDestination(order.waypoints, order.currentLegIndex) ??
       undefined;
-    this.pubsub.publish(
+    this.safePublish(
       'rider.order.updated',
       {
         riderId: parseInt(order.riderId),
@@ -679,7 +679,7 @@ export class OrderService {
           costMax: maxFee,
         });
 
-        this.pubsub.publish(
+        this.safePublish(
           'rider.order.updated',
           {
             riderId: parseInt(order.riderId),
@@ -709,7 +709,7 @@ export class OrderService {
       if (finishResult == null) {
         // Order settled immediately — send ephemeral review prompts, notify both sides
         this.askRiderForReview(order);
-        this.pubsub.publish(
+        this.safePublish(
           'rider.order.updated',
           { riderId: parseInt(order.riderId) },
           {
@@ -719,7 +719,7 @@ export class OrderService {
             status: OrderStatus.Finished,
           },
         );
-        this.pubsub.publish(
+        this.safePublish(
           'driver.event',
           { driverId: parseInt(order.driverId) },
           {
@@ -730,7 +730,7 @@ export class OrderService {
         );
       } else {
         // Order needs post-pay — notify rider to pay, driver to wait
-        this.pubsub.publish(
+        this.safePublish(
           'rider.order.updated',
           { riderId: parseInt(order.riderId) },
           {
@@ -740,7 +740,7 @@ export class OrderService {
             status: OrderStatus.WaitingForPostPay,
           },
         );
-        this.pubsub.publish(
+        this.safePublish(
           'driver.event',
           { driverId: parseInt(order.driverId) },
           {
@@ -767,7 +767,7 @@ export class OrderService {
           finishResult == null ? null : (nextDestination ?? undefined),
       };
     } else {
-      this.pubsub.publish(
+      this.safePublish(
         'rider.order.updated',
         {
           riderId: parseInt(order.riderId),
@@ -1141,7 +1141,7 @@ export class OrderService {
       ...order,
       status,
     });
-    this.pubsub.publish(
+    this.safePublish(
       'rider.order.updated',
       {
         riderId: parseInt(order.riderId),
@@ -1213,7 +1213,7 @@ export class OrderService {
     if (finishResult != null) {
       // finish() couldn't fully settle it and moved the order to WaitingForPostPay —
       // do NOT announce completion; let the rider/driver screens reflect that instead.
-      this.pubsub.publish(
+      this.safePublish(
         'rider.order.updated',
         { riderId: parseInt(order.riderId) },
         {
@@ -1223,7 +1223,7 @@ export class OrderService {
           status: OrderStatus.WaitingForPostPay,
         },
       );
-      this.pubsub.publish(
+      this.safePublish(
         'driver.event',
         { driverId: parseInt(order.driverId) },
         {
@@ -1242,7 +1242,7 @@ export class OrderService {
     // Trigger rating dialog for both sides
     this.askRiderForReview(order);
     // Notify rider the order is complete (moves them off payment screen + triggers ephemeral fetch)
-    this.pubsub.publish(
+    this.safePublish(
       'rider.order.updated',
       { riderId: parseInt(order.riderId) },
       {
@@ -1253,7 +1253,7 @@ export class OrderService {
       },
     );
     // Notify driver order is complete (triggers ephemeral fetch for rate-rider sheet)
-    this.pubsub.publish(
+    this.safePublish(
       'driver.event',
       { driverId: parseInt(order.driverId) },
       {
@@ -1391,7 +1391,7 @@ export class OrderService {
     );
 
     // 7) Publish subscription update to rider
-    this.pubsub.publish(
+    this.safePublish(
       'rider.order.updated',
       {
         riderId: parseInt(order.riderId),
@@ -1483,5 +1483,11 @@ export class OrderService {
       throw error;
     }
     return true;
+  }
+
+  private safePublish(...args: Parameters<PubSubService['publish']>): void {
+    this.pubsub
+      .publish(...args)
+      .catch((e: unknown) => console.error(`[pubsub] publish failed: ${String(args[0])}`, e));
   }
 }

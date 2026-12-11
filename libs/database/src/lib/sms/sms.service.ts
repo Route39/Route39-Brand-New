@@ -111,8 +111,8 @@ export class SMSService {
     try {
       const https = require('https');
       const postData = JSON.stringify({
-        api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
-        api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+        api_id: process.env.SMS_API_ID,
+        api_password: process.env.SMS_API_PASSWORD,
         sms_type: 'OTP',
         sms_encoding: 1,
         sender: process.env.SMS_SENDER_ID || 'ROUTEX',
@@ -190,8 +190,8 @@ export class SMSService {
 
     const https = require('https');
     const postData = JSON.stringify({
-      api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
-      api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+      api_id: process.env.SMS_API_ID,
+      api_password: process.env.SMS_API_PASSWORD,
       sms_type: 'OTP',
       sms_encoding: 1,
       sender: process.env.SMS_SENDER_ID || 'ROUTEX',

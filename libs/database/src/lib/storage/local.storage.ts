@@ -32,4 +32,9 @@ export class LocalStorage implements StoragePort {
     // DB stores '/uploads/<filename>'; Nginx serves 'alias ./uploads;'
     return `/uploads/${key.replace(/^uploads\//, '')}`;
   }
+
+  // Local dev has no signing: private files are served like public ones
+  async signedUrlFor(key: string): Promise<string> {
+    return this.publicPathFor(key);
+  }
 }

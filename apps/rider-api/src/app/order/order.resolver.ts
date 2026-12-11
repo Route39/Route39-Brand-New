@@ -91,10 +91,9 @@ export class OrderResolver {
     @Args('input', { type: () => CreateOrderInput }) input: CreateOrderInput,
   ): Promise<ActiveOrderDTO[]> {
     // Same-city rule, enforced on the server as well as in the app.
-    const cities = input.waypoints
-      .map((w) => detectCity(w.point))
-      .filter((c): c is string => !!c);
-    if (new Set(cities).size > 1) {
+    const cities = input.waypoints.map((w) => detectCity(w.point));
+    // Also block stops outside every service city (more than 40 km from all city centres)
+    if (cities.some((c) => !c) || new Set(cities).size > 1) {
       throw new ForbiddenError(
         'Pickup and drop-off must be in the same city. Intercity rides are not allowed.',
       );

@@ -19,6 +19,7 @@ import { STORAGE, StoragePort } from './storage.port';
 
 function createUploadImageInterceptor(
   fieldName = 'file',
+  opts: { private?: boolean } = {}, // private = driver documents
 ): Type<NestInterceptor> {
   @Injectable()
   class SharpImageInterceptor implements NestInterceptor {
@@ -55,7 +56,7 @@ function createUploadImageInterceptor(
             .map(() => Math.floor(Math.random() * 16).toString(16))
             .join('');
           const filename = `${randomName}.png`;
-          const key = path.posix.join('uploads', filename); // normalized key
+          const key = path.posix.join('uploads', ...(opts.private ? ['documents'] : []), filename); // normalized key
 
           // Convert to PNG in memory (rotate() auto-orients based on EXIF Orientation tag)
           const pngBuffer = await sharp(req.file.buffer).rotate().png().toBuffer();
@@ -65,10 +66,11 @@ function createUploadImageInterceptor(
             key,
             body: pngBuffer,
             contentType: 'image/png',
+            private: opts.private,
           });
 
           // Preserve the old contract so controllers/services don’t change:
-          req.file.filename = filename;
+          req.file.filename = opts.private ? `documents/${filename}` : filename;
           req.file.path = this.storage.publicPathFor(key); // e.g. '/uploads/<filename>'
           req.file.mimetype = 'image/png';
         }
@@ -87,8 +89,8 @@ function createUploadImageInterceptor(
   return mixin(SharpImageInterceptor);
 }
 
-export function UploadImageInterceptor(fieldName = 'file') {
+export function UploadImageInterceptor(fieldName = 'file', opts: { private?: boolean } = {}) {
   return applyDecorators(
-    UseInterceptors(createUploadImageInterceptor(fieldName)),
+    UseInterceptors(createUploadImageInterceptor(fieldName, opts)),
   );
 }

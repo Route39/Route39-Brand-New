@@ -8,9 +8,13 @@ export abstract class StoragePort {
     body: Buffer | Readable;
     contentType?: string;
     cacheControl?: string;
+    private?: boolean; // true = private bucket (driver documents)
   }): Promise<void>;
 
   // For local compatibility, return a local-ish path you already use.
   // When using S3, return `/uploads/<key>` so your Nginx rule stays valid.
   abstract publicPathFor(key: string): string;
+
+  // Short-lived link for private files (driver documents)
+  abstract signedUrlFor(key: string, expiresInSec?: number): Promise<string>;
 }

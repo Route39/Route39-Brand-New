@@ -57,7 +57,6 @@ export class AuthResolver {
     @Args('refreshToken', { type: () => String }) refreshToken: string,
   ): Promise<TokenObject2> {
     const token = await this.authService.refreshToken(refreshToken);
-    Logger.log(token, 'authResolver.accessToken');
     return {
       accessToken: token,
       refreshToken,

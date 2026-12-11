@@ -1,3 +1,4 @@
+import { HideField } from '@nestjs/graphql';
 import { ID, ObjectType, Field, GraphQLISODateTime } from '@nestjs/graphql';
 import {
   FilterableField,
@@ -32,7 +33,7 @@ export class FleetStaffDTO {
     address?: string;
   @FilterableField()
   userName!: string;
-  @Field(() => String, { nullable: false })
+  @HideField()
     password!: string;
   @Field(() => FleetStaffPermissionOrder, { nullable: false })
     permissionOrder!: FleetStaffPermissionOrder;

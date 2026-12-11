@@ -66,8 +66,8 @@ const _walletmodule = __webpack_require__(101);
 const _setup = __webpack_require__(126);
 const _core = __webpack_require__(3);
 const _nestjsprometheus = __webpack_require__(127);
-const _bullmq = __webpack_require__(20);
-const _licenseverify = __webpack_require__(15);
+const _bullmq = __webpack_require__(21);
+const _licenseverify = __webpack_require__(16);
 const _express = __webpack_require__(128);
 const _nestjs = __webpack_require__(69);
 const _notificationmodule = __webpack_require__(129);
@@ -666,6 +666,28 @@ var common_ = __webpack_require__(2);
 var typeorm_ = __webpack_require__(11);
 // EXTERNAL MODULE: external "typeorm"
 var external_typeorm_ = __webpack_require__(13);
+// EXTERNAL MODULE: external "crypto"
+var external_crypto_ = __webpack_require__(14);
+;// ../../libs/database/src/lib/crypto/password.util.ts
+
+var PREFIX = 'scrypt$';
+function isHashed(stored) {
+    return typeof stored === 'string' && stored.startsWith(PREFIX);
+}
+function hashPassword(plain) {
+    var salt = (0,external_crypto_.randomBytes)(16).toString('hex');
+    var hash = (0,external_crypto_.scryptSync)(plain, salt, 64).toString('hex');
+    return "" + PREFIX + salt + "$" + hash;
+}
+function verifyPassword(plain, stored) {
+    if (!isHashed(stored)) return false;
+    var _stored_split = stored.split('$'), salt = _stored_split[1], hash = _stored_split[2];
+    if (!salt || !hash) return false;
+    var expected = Buffer.from(hash, 'hex');
+    var actual = (0,external_crypto_.scryptSync)(plain, salt, expected.length);
+    return expected.length === actual.length && (0,external_crypto_.timingSafeEqual)(expected, actual);
+}
+
 ;// ../../libs/database/src/lib/entities/taxi/car-model.entity.ts
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -10298,7 +10320,7 @@ PaymentGatewayEntity = payment_gateway_entity_ts_decorate([
 ], PaymentGatewayEntity);
 
 // EXTERNAL MODULE: external "proper-url-join"
-var external_proper_url_join_ = __webpack_require__(14);
+var external_proper_url_join_ = __webpack_require__(15);
 var external_proper_url_join_default = /*#__PURE__*/__webpack_require__.n(external_proper_url_join_);
 ;// ../../libs/database/src/lib/entities/media.entity.ts
 function media_entity_ts_decorate(decorators, target, key, desc) {
@@ -11120,9 +11142,17 @@ function customer_entity_ts_metadata(k, v) {
 
 
 
+
+
 var CustomerEntity = /*#__PURE__*/ function() {
     "use strict";
     function CustomerEntity() {}
+    var _proto = CustomerEntity.prototype;
+    _proto.hashPasswordIfPlain = function hashPasswordIfPlain() {
+        if (this.password && !isHashed(this.password)) {
+            this.password = hashPassword(this.password);
+        }
+    };
     _create_class(CustomerEntity, [
         {
             key: "fullName",
@@ -11234,6 +11264,13 @@ customer_entity_ts_decorate([
     }),
     customer_entity_ts_metadata("design:type", String)
 ], CustomerEntity.prototype, "password", void 0);
+customer_entity_ts_decorate([
+    (0,external_typeorm_.BeforeInsert)(),
+    (0,external_typeorm_.BeforeUpdate)(),
+    customer_entity_ts_metadata("design:type", Function),
+    customer_entity_ts_metadata("design:paramtypes", []),
+    customer_entity_ts_metadata("design:returntype", void 0)
+], CustomerEntity.prototype, "hashPasswordIfPlain", null);
 customer_entity_ts_decorate([
     (0,external_typeorm_.Column)({
         nullable: true
@@ -12322,7 +12359,7 @@ TaxiOrderShopEntity = taxi_order_shop_entity_ts_decorate([
 ], TaxiOrderShopEntity);
 
 // EXTERNAL MODULE: external "license-verify"
-var external_license_verify_ = __webpack_require__(15);
+var external_license_verify_ = __webpack_require__(16);
 ;// ../../libs/database/src/lib/interfaces/app-config-info.dto.ts
 function app_config_info_dto_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -18776,9 +18813,17 @@ function driver_entity_ts_metadata(k, v) {
 
 
 
+
+
 var DriverEntity = /*#__PURE__*/ function() {
     "use strict";
     function DriverEntity() {}
+    var _proto = DriverEntity.prototype;
+    _proto.hashPasswordIfPlain = function hashPasswordIfPlain() {
+        if (this.password && !isHashed(this.password)) {
+            this.password = hashPassword(this.password);
+        }
+    };
     driver_entity_create_class(DriverEntity, [
         {
             key: "fullName",
@@ -18866,6 +18911,13 @@ driver_entity_ts_decorate([
     }),
     driver_entity_ts_metadata("design:type", String)
 ], DriverEntity.prototype, "password", void 0);
+driver_entity_ts_decorate([
+    (0,external_typeorm_.BeforeInsert)(),
+    (0,external_typeorm_.BeforeUpdate)(),
+    driver_entity_ts_metadata("design:type", Function),
+    driver_entity_ts_metadata("design:paramtypes", []),
+    driver_entity_ts_metadata("design:returntype", void 0)
+], DriverEntity.prototype, "hashPasswordIfPlain", null);
 driver_entity_ts_decorate([
     (0,external_typeorm_.ManyToOne)(function() {
         return CarModelEntity;
@@ -21700,7 +21752,7 @@ var GeoProvider = /*#__PURE__*/ function(GeoProvider) {
 });
 
 // EXTERNAL MODULE: external "@nestjs/axios"
-var axios_ = __webpack_require__(16);
+var axios_ = __webpack_require__(17);
 ;// external "fs"
 const external_fs_namespaceObject = require("fs");
 ;// ../../libs/database/src/lib/config/shared-configuration.service.ts
@@ -21891,7 +21943,7 @@ SharedConfigurationService = shared_configuration_service_ts_decorate([
 ;// external "h3-js"
 const external_h3_js_namespaceObject = require("h3-js");
 // EXTERNAL MODULE: external "class-transformer"
-var external_class_transformer_ = __webpack_require__(17);
+var external_class_transformer_ = __webpack_require__(18);
 ;// ../../libs/database/src/lib/redis/models/driver-redis-snapshot.ts
 function driver_redis_snapshot_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -28648,7 +28700,7 @@ GoogleGeoService = google_geo_service_ts_decorate([
 ], GoogleGeoService);
 
 // EXTERNAL MODULE: external "rxjs"
-var external_rxjs_ = __webpack_require__(18);
+var external_rxjs_ = __webpack_require__(19);
 ;// ../../libs/database/src/lib/geo/nominitam-geo.service.ts
 function nominitam_geo_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -29242,7 +29294,7 @@ GeoModule = geo_module_ts_decorate([
 
 
 // EXTERNAL MODULE: external "firebase-admin"
-var external_firebase_admin_ = __webpack_require__(19);
+var external_firebase_admin_ = __webpack_require__(20);
 ;// ../../libs/database/src/lib/order/firebase-notification-service/driver-notification.service.ts
 function driver_notification_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -32144,7 +32196,7 @@ SharedFleetService = shared_fleet_service_ts_decorate([
 ], SharedFleetService);
 
 // EXTERNAL MODULE: external "@nestjs/bullmq"
-var bullmq_ = __webpack_require__(20);
+var bullmq_ = __webpack_require__(21);
 ;// ../../libs/database/src/lib/order/shared-provider.service.ts
 function shared_provider_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -32804,7 +32856,7 @@ SharedRiderService = shared_rider_service_ts_decorate([
 ], SharedRiderService);
 
 // EXTERNAL MODULE: external "bullmq"
-var external_bullmq_ = __webpack_require__(21);
+var external_bullmq_ = __webpack_require__(22);
 ;// ../../libs/database/src/lib/config/dto/dispatch-config.ts
 var DispatchStrategy = /*#__PURE__*/ function(DispatchStrategy) {
     DispatchStrategy["Broadcast"] = "broadcast";
@@ -37880,7 +37932,7 @@ var SMSService = /*#__PURE__*/ function() {
                             ,
                             4
                         ]);
-                        https = __webpack_require__(22);
+                        https = __webpack_require__(23);
                         postData = JSON.stringify({
                             api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
                             api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
@@ -37964,7 +38016,7 @@ var SMSService = /*#__PURE__*/ function() {
                         pickupTemplateId = process.env.SMS_TEMPLATE_ID_PICKUP_OTP;
                         templateId = pickupTemplateId || process.env.SMS_TEMPLATE_ID_OTP || '189966';
                         message = pickupTemplateId ? "Your Route39 ride pickup OTP is " + otp + ". Share this with your driver only." : "Your Route39 app verification OTP is " + otp + ". Keep it confidential for your security.";
-                        https = __webpack_require__(22);
+                        https = __webpack_require__(23);
                         postData = JSON.stringify({
                             api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
                             api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
@@ -40119,8 +40171,6 @@ var EmailProviderInterface = function EmailProviderInterface() {
 
 
 
-// EXTERNAL MODULE: external "crypto"
-var external_crypto_ = __webpack_require__(23);
 ;// ../../libs/database/src/lib/crypto/crypto.service.ts
 function crypto_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -41266,8 +41316,9 @@ function upload_image_interceptor_ts_param(paramIndex, decorator) {
 
 
 
-function createUploadImageInterceptor(fieldName) {
+function createUploadImageInterceptor(fieldName, opts) {
     if (fieldName === void 0) fieldName = 'file';
+    if (opts === void 0) opts = {};
     var SharpImageInterceptor = /*#__PURE__*/ function() {
         "use strict";
         function SharpImageInterceptor(storage) {
@@ -41292,7 +41343,7 @@ function createUploadImageInterceptor(fieldName) {
         var _proto = SharpImageInterceptor.prototype;
         _proto.intercept = function intercept(context, next) {
             return upload_image_interceptor_async_to_generator(function() {
-                var ctx, req, _req_file, randomName, filename, key, pngBuffer, error;
+                var ctx, req, _req_file, _path_posix, randomName, filename, key, pngBuffer, error;
                 return upload_image_interceptor_ts_generator(this, function(_state) {
                     switch(_state.label){
                         case 0:
@@ -41320,7 +41371,13 @@ function createUploadImageInterceptor(fieldName) {
                                 return Math.floor(Math.random() * 16).toString(16);
                             }).join('');
                             filename = "" + randomName + ".png";
-                            key = external_path_.posix.join('uploads', filename); // normalized key
+                            key = (_path_posix = external_path_.posix).join.apply(_path_posix, [].concat([
+                                'uploads'
+                            ], opts.private ? [
+                                'documents'
+                            ] : [], [
+                                filename
+                            ])); // normalized key
                             return [
                                 4,
                                 external_sharp_default()(req.file.buffer).rotate().png().toBuffer()
@@ -41333,13 +41390,14 @@ function createUploadImageInterceptor(fieldName) {
                                 this.storage.putObject({
                                     key: key,
                                     body: pngBuffer,
-                                    contentType: 'image/png'
+                                    contentType: 'image/png',
+                                    private: opts.private
                                 })
                             ];
                         case 4:
                             _state.sent();
                             // Preserve the old contract so controllers/services don’t change:
-                            req.file.filename = filename;
+                            req.file.filename = opts.private ? "documents/" + filename : filename;
                             req.file.path = this.storage.publicPathFor(key); // e.g. '/uploads/<filename>'
                             req.file.mimetype = 'image/png';
                             _state.label = 5;
@@ -41372,9 +41430,10 @@ function createUploadImageInterceptor(fieldName) {
     ], SharpImageInterceptor);
     return (0,common_.mixin)(SharpImageInterceptor);
 }
-function UploadImageInterceptor(fieldName) {
+function UploadImageInterceptor(fieldName, opts) {
     if (fieldName === void 0) fieldName = 'file';
-    return (0,common_.applyDecorators)((0,common_.UseInterceptors)(createUploadImageInterceptor(fieldName)));
+    if (opts === void 0) opts = {};
+    return (0,common_.applyDecorators)((0,common_.UseInterceptors)(createUploadImageInterceptor(fieldName, opts)));
 }
 
 ;// ../../libs/database/src/lib/interceptors/index.ts
@@ -42678,6 +42737,17 @@ var LocalStorage = /*#__PURE__*/ function() {
         // DB stores '/uploads/<filename>'; Nginx serves 'alias ./uploads;'
         return "/uploads/" + key.replace(/^uploads\//, '');
     };
+    // Local dev has no signing: private files are served like public ones
+    _proto.signedUrlFor = function signedUrlFor(key) {
+        return local_storage_async_to_generator(function() {
+            return local_storage_ts_generator(this, function(_state) {
+                return [
+                    2,
+                    this.publicPathFor(key)
+                ];
+            });
+        }).call(this);
+    };
     return LocalStorage;
 }();
 LocalStorage = local_storage_ts_decorate([
@@ -42690,6 +42760,8 @@ LocalStorage = local_storage_ts_decorate([
 
 ;// external "@aws-sdk/client-s3"
 const client_s3_namespaceObject = require("@aws-sdk/client-s3");
+;// external "@aws-sdk/s3-request-presigner"
+const s3_request_presigner_namespaceObject = require("@aws-sdk/s3-request-presigner");
 ;// ../../libs/database/src/lib/storage/s3.storage.ts
 // common/storage/s3.storage.ts
 function s3_storage_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
@@ -42720,6 +42792,20 @@ function s3_storage_async_to_generator(fn) {
             _next(undefined);
         });
     };
+}
+function s3_storage_extends() {
+    s3_storage_extends = Object.assign || function(target) {
+        for(var i = 1; i < arguments.length; i++){
+            var source = arguments[i];
+            for(var key in source){
+                if (Object.prototype.hasOwnProperty.call(source, key)) {
+                    target[key] = source[key];
+                }
+            }
+        }
+        return target;
+    };
+    return s3_storage_extends.apply(this, arguments);
 }
 function s3_storage_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -42823,6 +42909,7 @@ function s3_storage_ts_metadata(k, v) {
 }
 
 
+
 var _process_env_AWS_S3_CACHE_CONTROL;
 var S3Storage = /*#__PURE__*/ function() {
     "use strict";
@@ -42833,29 +42920,37 @@ var S3Storage = /*#__PURE__*/ function() {
         this.cacheControl = cacheControl;
         this.s3 = new client_s3_namespaceObject.S3Client({
             region: process.env.AWS_REGION || 'us-east-1',
+            // DigitalOcean Spaces endpoint, e.g. https://blr1.digitaloceanspaces.com
+            endpoint: process.env.AWS_S3_ENDPOINT || undefined,
             credentials: process.env.AWS_ACCESS_KEY_ID ? {
                 accessKeyId: process.env.AWS_ACCESS_KEY_ID,
                 secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
             } : undefined
         }); // region/creds from env/role
+        var _process_env_AWS_S3_PRIVATE_BUCKET;
+        // Private bucket for driver documents (licence, Aadhaar, RC)
+        this.privateBucket = (_process_env_AWS_S3_PRIVATE_BUCKET = process.env.AWS_S3_PRIVATE_BUCKET) != null ? _process_env_AWS_S3_PRIVATE_BUCKET : '';
     }
     var _proto = S3Storage.prototype;
     _proto.putObject = function putObject() {
         return s3_storage_async_to_generator(function(param) {
-            var key, body, contentType, cacheControl;
+            var key, body, contentType, cacheControl, isPrivate;
             return s3_storage_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
-                        key = param.key, body = param.body, contentType = param.contentType, cacheControl = param.cacheControl;
+                        key = param.key, body = param.body, contentType = param.contentType, cacheControl = param.cacheControl, isPrivate = param.private;
+                        if (isPrivate && !this.privateBucket) throw new Error('AWS_S3_PRIVATE_BUCKET is not set');
                         return [
                             4,
-                            this.s3.send(new client_s3_namespaceObject.PutObjectCommand({
-                                Bucket: this.bucket,
+                            this.s3.send(new client_s3_namespaceObject.PutObjectCommand(s3_storage_extends({
+                                Bucket: isPrivate ? this.privateBucket : this.bucket,
                                 Key: key,
                                 Body: body,
                                 ContentType: contentType,
-                                CacheControl: cacheControl != null ? cacheControl : this.cacheControl
-                            }))
+                                CacheControl: isPrivate ? 'private, no-store' : cacheControl != null ? cacheControl : this.cacheControl
+                            }, !isPrivate && process.env.AWS_S3_ACL ? {
+                                ACL: process.env.AWS_S3_ACL
+                            } : {})))
                         ];
                     case 1:
                         _state.sent();
@@ -42869,6 +42964,22 @@ var S3Storage = /*#__PURE__*/ function() {
     _proto.publicPathFor = function publicPathFor(key) {
         // Keep returning /uploads/... so Nginx can 302/proxy to your CDN/S3 as you configure there
         return ("/" + key).replace(/^\/?uploads\//, '/uploads/');
+    };
+    _proto.signedUrlFor = function signedUrlFor(key, expiresInSec) {
+        if (expiresInSec === void 0) expiresInSec = 600;
+        return s3_storage_async_to_generator(function() {
+            return s3_storage_ts_generator(this, function(_state) {
+                return [
+                    2,
+                    (0,s3_request_presigner_namespaceObject.getSignedUrl)(this.s3, new client_s3_namespaceObject.GetObjectCommand({
+                        Bucket: this.privateBucket,
+                        Key: key
+                    }), {
+                        expiresIn: expiresInSec
+                    })
+                ];
+            });
+        }).call(this);
     };
     return S3Storage;
 }();
@@ -46496,61 +46607,61 @@ module.exports = require("typeorm");
 /* 14 */
 /***/ ((module) => {
 
-module.exports = require("proper-url-join");
+module.exports = require("crypto");
 
 /***/ }),
 /* 15 */
 /***/ ((module) => {
 
-module.exports = require("license-verify");
+module.exports = require("proper-url-join");
 
 /***/ }),
 /* 16 */
 /***/ ((module) => {
 
-module.exports = require("@nestjs/axios");
+module.exports = require("license-verify");
 
 /***/ }),
 /* 17 */
 /***/ ((module) => {
 
-module.exports = require("class-transformer");
+module.exports = require("@nestjs/axios");
 
 /***/ }),
 /* 18 */
 /***/ ((module) => {
 
-module.exports = require("rxjs");
+module.exports = require("class-transformer");
 
 /***/ }),
 /* 19 */
 /***/ ((module) => {
 
-module.exports = require("firebase-admin");
+module.exports = require("rxjs");
 
 /***/ }),
 /* 20 */
 /***/ ((module) => {
 
-module.exports = require("@nestjs/bullmq");
+module.exports = require("firebase-admin");
 
 /***/ }),
 /* 21 */
 /***/ ((module) => {
 
-module.exports = require("bullmq");
+module.exports = require("@nestjs/bullmq");
 
 /***/ }),
 /* 22 */
 /***/ ((module) => {
 
-module.exports = require("https");
+module.exports = require("bullmq");
 
 /***/ }),
 /* 23 */
 /***/ ((module) => {
 
-module.exports = require("crypto");
+module.exports = require("https");
 
 /***/ }),
 /* 24 */
@@ -46799,7 +46910,7 @@ const _authresolver = __webpack_require__(42);
 const _authservice = __webpack_require__(45);
 const _jwtstrategy = __webpack_require__(52);
 const _typeorm = __webpack_require__(11);
-const _licenseverify = __webpack_require__(15);
+const _licenseverify = __webpack_require__(16);
 let AuthModule = class AuthModule {
     static async register() {
         const modules = [
@@ -47602,7 +47713,7 @@ const _logindto = __webpack_require__(43);
 const _logininput = __webpack_require__(44);
 const _accesstokenguard = __webpack_require__(41);
 const _apollo = __webpack_require__(8);
-const _firebaseadmin = __webpack_require__(19);
+const _firebaseadmin = __webpack_require__(20);
 const _authservice = __webpack_require__(45);
 const _verifynumberdto = __webpack_require__(47);
 const _verificationdto = __webpack_require__(48);
@@ -48196,7 +48307,7 @@ const _passwordutil = __webpack_require__(46);
 const _common = __webpack_require__(2);
 const _jwt = __webpack_require__(31);
 const _database = __webpack_require__(12);
-const _firebaseadmin = __webpack_require__(19);
+const _firebaseadmin = __webpack_require__(20);
 let AuthService = class AuthService {
     constructor(riderService, jwtService, smsService, authRedisService, sharedAuthMethodService){
         this.riderService = riderService;
@@ -48446,7 +48557,7 @@ _export(exports, {
         return verifyPassword;
     }
 });
-const _crypto = __webpack_require__(23);
+const _crypto = __webpack_require__(14);
 const PREFIX = 'scrypt$';
 function isHashed(stored) {
     return typeof stored === 'string' && stored.startsWith(PREFIX);
@@ -48810,7 +48921,7 @@ const _orderresolver = __webpack_require__(80);
 const _orderservice = __webpack_require__(58);
 const _ordersubscriptionservice = __webpack_require__(95);
 const _couponmodule = __webpack_require__(96);
-const _axios = __webpack_require__(16);
+const _axios = __webpack_require__(17);
 const _dispatcher = __webpack_require__(59);
 const _walletmodule = __webpack_require__(101);
 let OrderModule = class OrderModule {
@@ -48882,7 +48993,7 @@ const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
-const _crypto = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(23));
+const _crypto = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(14));
 const _orderservice = __webpack_require__(58);
 let RazorpayWebhookController = class RazorpayWebhookController {
     constructor(orderService){
@@ -48948,12 +49059,12 @@ Object.defineProperty(exports, "RiderOrderService", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
-const _axios = __webpack_require__(16);
+const _axios = __webpack_require__(17);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _apollo = __webpack_require__(8);
-const _rxjs = __webpack_require__(18);
+const _rxjs = __webpack_require__(19);
 const _typeorm1 = __webpack_require__(13);
 const _dispatcher = __webpack_require__(59);
 const _topupwalletinput = __webpack_require__(71);
@@ -50076,7 +50187,7 @@ Object.defineProperty(exports, "DispatchModule", ({
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _dispatchpubsubservice = __webpack_require__(62);
-const _bullmq = __webpack_require__(20);
+const _bullmq = __webpack_require__(21);
 const _dispatchservice = __webpack_require__(64);
 const _mainprocessor = __webpack_require__(65);
 const _database = __webpack_require__(12);
@@ -50448,9 +50559,9 @@ Object.defineProperty(exports, "DispatchService", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
-const _bullmq = __webpack_require__(20);
+const _bullmq = __webpack_require__(21);
 const _common = __webpack_require__(2);
-const _bullmq1 = __webpack_require__(21);
+const _bullmq1 = __webpack_require__(22);
 const _database = __webpack_require__(12);
 let DispatchService = class DispatchService {
     constructor(dispatchMainQueue, broadcastDispatchQueue, sequentialDispatchQueue, configService){
@@ -50502,8 +50613,8 @@ Object.defineProperty(exports, "MainConsumer", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
-const _bullmq = __webpack_require__(20);
-const _bullmq1 = __webpack_require__(21);
+const _bullmq = __webpack_require__(21);
+const _bullmq1 = __webpack_require__(22);
 const _database = __webpack_require__(12);
 const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
@@ -50678,8 +50789,8 @@ Object.defineProperty(exports, "SequentialConsumer", ({
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
-const _bullmq = __webpack_require__(20);
-const _bullmq1 = __webpack_require__(21);
+const _bullmq = __webpack_require__(21);
+const _bullmq1 = __webpack_require__(22);
 const _database = __webpack_require__(12);
 const _dispatchpubsubservice = __webpack_require__(62);
 const _driverselectionservice = __webpack_require__(67);
@@ -50912,8 +51023,8 @@ _export(exports, {
 const _ts_decorate = __webpack_require__(6);
 const _ts_metadata = __webpack_require__(7);
 const _ts_param = __webpack_require__(27);
-const _bullmq = __webpack_require__(20);
-const _bullmq1 = __webpack_require__(21);
+const _bullmq = __webpack_require__(21);
+const _bullmq1 = __webpack_require__(22);
 const _dispatchpubsubservice = __webpack_require__(62);
 const _driverselectionservice = __webpack_require__(67);
 const _common = __webpack_require__(2);
@@ -51180,8 +51291,8 @@ const _common = __webpack_require__(2);
 const _typeorm = __webpack_require__(11);
 const _database = __webpack_require__(12);
 const _typeorm1 = __webpack_require__(13);
-const _axios = __webpack_require__(16);
-const _rxjs = __webpack_require__(18);
+const _axios = __webpack_require__(17);
+const _rxjs = __webpack_require__(19);
 const _apollo = __webpack_require__(8);
 let WalletService = class WalletService {
     constructor(gatewayRepo, savedPaymentMethodRepo, customerRepository, walletRepo, transactionRepo, httpService){
@@ -51887,8 +51998,9 @@ let OrderResolver = class OrderResolver {
     }
     async createOrder(input) {
         // Same-city rule, enforced on the server as well as in the app.
-        const cities = input.waypoints.map((w)=>(0, _database.detectCity)(w.point)).filter((c)=>!!c);
-        if (new Set(cities).size > 1) {
+        const cities = input.waypoints.map((w)=>(0, _database.detectCity)(w.point));
+        // Also block stops outside every service city (more than 40 km from all city centres)
+        if (cities.some((c)=>!c) || new Set(cities).size > 1) {
             throw new _apollo.ForbiddenError('Pickup and drop-off must be in the same city. Intercity rides are not allowed.');
         }
         await this.orderService.createOrder({
@@ -53373,7 +53485,7 @@ const _ts_param = __webpack_require__(27);
 const _common = __webpack_require__(2);
 const _graphql = __webpack_require__(10);
 const _database = __webpack_require__(12);
-const _classtransformer = __webpack_require__(17);
+const _classtransformer = __webpack_require__(18);
 let OrderSubscriptionService = class OrderSubscriptionService {
     constructor(pubsub){
         this.pubsub = pubsub;
@@ -53674,7 +53786,7 @@ const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
 const _walletresolver = __webpack_require__(102);
 const _database = __webpack_require__(12);
-const _axios = __webpack_require__(16);
+const _axios = __webpack_require__(17);
 const _walletservice = __webpack_require__(72);
 const _typeorm = __webpack_require__(11);
 let WalletModule = class WalletModule {
@@ -53733,8 +53845,8 @@ const _authenticateduser = __webpack_require__(37);
 const _accesstokenguard = __webpack_require__(41);
 const _topupwalletinput = __webpack_require__(71);
 const _database = __webpack_require__(12);
-const _axios = __webpack_require__(16);
-const _rxjs = __webpack_require__(18);
+const _axios = __webpack_require__(17);
+const _rxjs = __webpack_require__(19);
 const _walletservice = __webpack_require__(72);
 const _setup_payment_methoddto = __webpack_require__(103);
 const _giftcarddto = __webpack_require__(99);
@@ -54865,7 +54977,7 @@ const _express = __webpack_require__(4);
 const _restjwtauthguard = __webpack_require__(120);
 const _typeorm = __webpack_require__(11);
 const _typeorm1 = __webpack_require__(13);
-const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(14));
+const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(15));
 const _packagejson = __webpack_require__(121);
 let RiderAPIController = class RiderAPIController {
     constructor(sharedCustomerWalletService, sharedOrderService, activeOrderRedisService, cryptoService, pubsub, driverRedisService, riderRedisService, riderRepository, paymentRepository, mediaRepository){
@@ -55285,7 +55397,7 @@ RestJwtAuthGuard = _ts_decorate._([
 /* 121 */
 /***/ ((module) => {
 
-module.exports = /*#__PURE__*/JSON.parse('{"name":"bettersuite","version":"5.3.2","license":"MIT","scripts":{"ng":"nx","nx":"nx","start":"ts-node src/index.ts","build":"ng build","test":"ng test","lint":"nx workspace-lint && ng lint","e2e":"ng e2e","affected:apps":"nx affected:apps","affected:libs":"nx affected:libs","affected:build":"nx affected:build","affected:e2e":"nx affected:e2e","affected:test":"nx affected:test","affected:lint":"nx affected:lint","affected:dep-graph":"nx affected:dep-graph","affected":"nx affected","format":"nx format:write","format:write":"nx format:write","format:check":"nx format:check","update":"nx migrate latest","workspace-generator":"nx workspace-generator","dep-graph":"nx dep-graph","help":"nx help","lint:fix":"eslint \'./**/*.{ts,tsx}\' --fix","i18n:extract":"ngx-translate-extract --input ./apps/admin-panel/src --output ./apps/admin-panel/src/assets/i18n/{en,es,bn,de,hi,ko,id,ja,pt,ru,ur,zh,fr,ar,hy}.json --clean --format namespaced-json","typeorm":"node --require ts-node/register ./node_modules/typeorm/cli.js","semantic-release":"semantic-release","publish-frontend":"bash scripts/docker-frontend-publish.sh","publish-backend":"bash scripts/docker-backend-publish.sh","inject-google-maps-key":"bash scripts/inject-google-maps-key.sh","client-setup":"bash scripts/client_setup/client-setup.sh","build-apks":"bash scripts/build-apks.sh","smoke-test":"bash scripts/backend-smoke-test.sh","gql-stats":"bash scripts/gql-stats.sh","load-test:seed":"node tools/load-tests/scripts/seed-database.js","load-test:seed:clean":"node tools/load-tests/scripts/seed-database.js --clean","load-test":"bash tools/load-tests/scripts/run-load-test.sh","load-test:rider":"bash tools/load-tests/scripts/run-load-test.sh rider","load-test:driver":"bash tools/load-tests/scripts/run-load-test.sh driver"},"private":true,"dependencies":{"@angular/animations":"20.1.4","@angular/cdk":"20.1.4","@angular/common":"20.1.4","@angular/compiler":"20.1.4","@angular/core":"20.1.4","@angular/forms":"20.1.4","@angular/google-maps":"20.1.4","@angular/platform-browser":"20.1.4","@angular/platform-browser-dynamic":"20.1.4","@angular/router":"20.1.4","@angular/service-worker":"20.1.4","@ant-design/icons-angular":"^20.0.0","@antv/g2":"^4.2.10","@apollo/client":"^3.13.8","@apollo/server":"^4.12.2","@aws-sdk/client-s3":"^3.886.0","@aws-sdk/client-secrets-manager":"^3.974.0","@bull-board/api":"^6.12.0","@bull-board/express":"^6.12.0","@bull-board/nestjs":"^6.12.0","@ctrl/tinycolor":"^4.1.0","@googlemaps/google-maps-services-js":"^3.4.2","@googlemaps/places":"^2.0.1","@googlemaps/routing":"^2.0.1","@ingameltd/payu":"^1.0.5","@nestjs/apollo":"^13.1.0","@nestjs/axios":"^4.0.1","@nestjs/bullmq":"^11.0.3","@nestjs/common":"11.1.5","@nestjs/config":"^4.0.2","@nestjs/core":"11.1.5","@nestjs/graphql":"^13.1.0","@nestjs/jwt":"^11.0.0","@nestjs/passport":"^11.0.5","@nestjs/platform-express":"^11.1.5","@nestjs/schedule":"^6.0.0","@nestjs/serve-static":"^5.0.3","@nestjs/typeorm":"11.0.0","@nestjs/websockets":"^11.1.3","@nx/angular":"21.3.10","@nx/web":"21.3.10","@paypal/checkout-server-sdk":"^1.0.3","@ptc-org/nestjs-query-core":"^9.1.0","@ptc-org/nestjs-query-graphql":"^9.1.0","@ptc-org/nestjs-query-typeorm":"^9.1.0","@redis/client":"^6.2.1","@redis/json":"^6.2.1","@redis/search":"^6.2.1","@sentry/cli":"^2.50.2","@sentry/nestjs":"^10.0.0","@sentry/profiling-node":"10.0.0","@simplewebauthn/server":"^13.0.0","@simplewebauthn/types":"^12.0.0","@willsoto/nestjs-prometheus":"^6.0.2","apollo-angular":"^11.0.0","autoprefixer":"^10.4.21","bullmq":"^5.56.9","class-transformer":"0.5.1","class-validator":"0.14.2","core-js":"^3.42.0","dataloader":"^2.2.3","dotenv":"16.5.0","firebase-admin":"^13.4.0","google-libphonenumber":"^3.2.43","graphql":"^16.11.0","graphql-redis-subscriptions":"^2.7.0","graphql-relay":"^0.10.2","graphql-subscriptions":"^3.0.0","graphql-tools":"^9.0.20","graphql-ws":"^6.0.6","h3-js":"^4.2.1","instamojo-payment-nodejs":"^3.0.0","ioredis":"^5.7.0","json-2-csv":"^4.0.0","jwt-decode":"^4.0.0","license-verify":"0.1.5","mercadopago":"^1.5.17","multer":"^2.0.0","mysql2":"^3.14.3","ng-zorro-antd":"^20.1.0","ngx-timeago":"^3.0.0","node-rsa":"^1.1.1","overshom-wayforpay":"^1.1.0","passport":"^0.7.0","passport-jwt":"^4.0.1","passport-local":"^1.0.0","paystack-node":"^0.3.0","paytmchecksum":"^1.5.1","pdfkit":"^0.17.1","pdfkit-table":"^0.1.99","plivo":"^4.70.0","prom-client":"^15.1.3","proper-url-join":"^2.1.2","razorpay":"^2.9.8","redis":"^6.2.1","reflect-metadata":"^0.2.2","rxjs":"7.8.2","sberbank-acquiring":"^1.2.2","sharp":"^0.34.3","stripe":"^18.4.0","tslib":"^2.6.1","twilio":"^5.6.1","typeorm":"0.3.26","uuid":"^11.1.0","zone.js":"0.15.1"},"devDependencies":{"@angular-devkit/build-angular":"20.1.4","@angular-devkit/core":"20.1.4","@angular-devkit/schematics":"20.1.4","@angular-eslint/eslint-plugin":"20.1.0","@angular-eslint/eslint-plugin-template":"20.1.0","@angular-eslint/template-parser":"20.1.0","@angular/cli":"~20.1.0","@angular/compiler-cli":"20.1.4","@angular/language-service":"20.1.4","@bartholomej/ngx-translate-extract":"^8.0.2","@graphql-codegen/cli":"^5.0.7","@graphql-codegen/introspection":"^4.0.3","@graphql-codegen/typescript":"^4.1.6","@graphql-codegen/typescript-apollo-angular":"^4.0.1","@graphql-codegen/typescript-operations":"^4.6.1","@monodon/rust":"^2.3.0","@nestjs/cli":"^11.0.10","@nestjs/schematics":"11.0.5","@nestjs/testing":"11.1.3","@ngx-translate/core":"^17.0.0","@ngx-translate/http-loader":"^17.0.0","@nx/eslint":"21.3.10","@nx/eslint-plugin":"21.3.10","@nx/jest":"21.3.10","@nx/js":"21.3.10","@nx/node":"21.3.10","@nx/webpack":"21.3.10","@nxrocks/nx-flutter":"^10.0.1","@schematics/angular":"20.1.4","@semantic-release/changelog":"^6.0.3","@semantic-release/commit-analyzer":"^13.0.1","@semantic-release/git":"^10.0.1","@semantic-release/npm":"^12.0.1","@semantic-release/release-notes-generator":"^14.0.3","@swc-node/register":"1.10.10","@swc/cli":"^0.7.8","@swc/core":"1.13.3","@swc/helpers":"0.5.17","@swc/jest":"0.2.39","@tailwindcss/forms":"^0.5.4","@tailwindcss/typography":"^0.5.9","@testcontainers/mysql":"^11.5.1","@testcontainers/redis":"^11.5.1","@types/busboy":"^1.5.0","@types/cron":"^2.0.1","@types/estree":"1.0.1","@types/google-libphonenumber":"^7.4.30","@types/jest":"^29.5.0","@types/multer":"^1.4.12","@types/node":"^24.0.10","@types/passport-jwt":"^4.0.1","@types/paypal__checkout-server-sdk":"^1.0.5","@types/pdfkit":"^0.17.0","@types/proper-url-join":"^2.1.5","@types/supertest":"^6.0.3","conventional-changelog-conventionalcommits":"^9.0.0","eslint":"^9.28.0","eslint-config-prettier":"10.1.5","eslint-plugin-unused-imports":"^4.1.4","jest":"^29.7.0","jest-environment-jsdom":"^29.7.0","jest-util":"^29.7.0","jsonc-eslint-parser":"^2.1.0","ng-packagr":"20.1.0","nx":"21.3.10","postcss":"^8.4.27","postcss-import":"15.1.0","postcss-preset-env":"9.1.0","postcss-url":"10.1.3","prettier":"^3.5.3","supertest":"^7.1.4","swc-loader":"^0.2.6","tailwindcss":"^3.3.3","testcontainers":"^11.5.1","ts-jest":"29.4.0","ts-node":"10.9.2","tslib":"^2.3.0","typescript":"5.8.3","typescript-eslint":"^8.33.0","webpack-cli":"^5.1.4"},"workspaces":["libs/*","apps/*"],"overrides":{"typescript":"5.8.3","eslint":"^9.28.0","rxjs":"7.8.2","typeorm":{"redis":"^5.8.2"}},"repository":{"type":"git","url":"https://github.com/ridyio/ridy-monorepo.git"},"publishConfig":{"access":"restricted"},"allowScripts":{"cpu-features@0.0.10":true,"core-js@3.43.0":true,"lmdb@3.4.1":true,"msgpackr-extract@3.0.3":true,"nx@21.3.10":true,"protobufjs@7.5.3":true,"sharp@0.34.3":true,"ssh2@1.16.0":true,"unrs-resolver@1.11.1":true,"@apollo/protobufjs@1.2.7":true,"@firebase/util@1.12.1":true,"@nestjs/core@11.1.5":true,"@parcel/watcher@2.6.0":true,"@sentry/cli@2.50.2":true,"@sentry-internal/node-cpu-profiler@2.2.0":true,"@swc/core@1.13.3":true,"fsevents@2.3.3":true,"esbuild@0.25.5":true}}');
+module.exports = /*#__PURE__*/JSON.parse('{"name":"bettersuite","version":"5.3.2","license":"MIT","scripts":{"ng":"nx","nx":"nx","start":"ts-node src/index.ts","build":"ng build","test":"ng test","lint":"nx workspace-lint && ng lint","e2e":"ng e2e","affected:apps":"nx affected:apps","affected:libs":"nx affected:libs","affected:build":"nx affected:build","affected:e2e":"nx affected:e2e","affected:test":"nx affected:test","affected:lint":"nx affected:lint","affected:dep-graph":"nx affected:dep-graph","affected":"nx affected","format":"nx format:write","format:write":"nx format:write","format:check":"nx format:check","update":"nx migrate latest","workspace-generator":"nx workspace-generator","dep-graph":"nx dep-graph","help":"nx help","lint:fix":"eslint \'./**/*.{ts,tsx}\' --fix","i18n:extract":"ngx-translate-extract --input ./apps/admin-panel/src --output ./apps/admin-panel/src/assets/i18n/{en,es,bn,de,hi,ko,id,ja,pt,ru,ur,zh,fr,ar,hy}.json --clean --format namespaced-json","typeorm":"node --require ts-node/register ./node_modules/typeorm/cli.js","semantic-release":"semantic-release","publish-frontend":"bash scripts/docker-frontend-publish.sh","publish-backend":"bash scripts/docker-backend-publish.sh","inject-google-maps-key":"bash scripts/inject-google-maps-key.sh","client-setup":"bash scripts/client_setup/client-setup.sh","build-apks":"bash scripts/build-apks.sh","smoke-test":"bash scripts/backend-smoke-test.sh","gql-stats":"bash scripts/gql-stats.sh","load-test:seed":"node tools/load-tests/scripts/seed-database.js","load-test:seed:clean":"node tools/load-tests/scripts/seed-database.js --clean","load-test":"bash tools/load-tests/scripts/run-load-test.sh","load-test:rider":"bash tools/load-tests/scripts/run-load-test.sh rider","load-test:driver":"bash tools/load-tests/scripts/run-load-test.sh driver"},"private":true,"dependencies":{"@angular/animations":"20.1.4","@angular/cdk":"20.1.4","@angular/common":"20.1.4","@angular/compiler":"20.1.4","@angular/core":"20.1.4","@angular/forms":"20.1.4","@angular/google-maps":"20.1.4","@angular/platform-browser":"20.1.4","@angular/platform-browser-dynamic":"20.1.4","@angular/router":"20.1.4","@angular/service-worker":"20.1.4","@ant-design/icons-angular":"^20.0.0","@antv/g2":"^4.2.10","@apollo/client":"^3.13.8","@apollo/server":"^4.12.2","@aws-sdk/client-s3":"^3.886.0","@aws-sdk/client-secrets-manager":"^3.974.0","@aws-sdk/s3-request-presigner":"^3.1189.0","@bull-board/api":"^6.12.0","@bull-board/express":"^6.12.0","@bull-board/nestjs":"^6.12.0","@ctrl/tinycolor":"^4.1.0","@googlemaps/google-maps-services-js":"^3.4.2","@googlemaps/places":"^2.0.1","@googlemaps/routing":"^2.0.1","@ingameltd/payu":"^1.0.5","@nestjs/apollo":"^13.1.0","@nestjs/axios":"^4.0.1","@nestjs/bullmq":"^11.0.3","@nestjs/common":"11.1.5","@nestjs/config":"^4.0.2","@nestjs/core":"11.1.5","@nestjs/graphql":"^13.1.0","@nestjs/jwt":"^11.0.0","@nestjs/passport":"^11.0.5","@nestjs/platform-express":"^11.1.5","@nestjs/schedule":"^6.0.0","@nestjs/serve-static":"^5.0.3","@nestjs/typeorm":"11.0.0","@nestjs/websockets":"^11.1.3","@nx/angular":"21.3.10","@nx/web":"21.3.10","@paypal/checkout-server-sdk":"^1.0.3","@ptc-org/nestjs-query-core":"^9.1.0","@ptc-org/nestjs-query-graphql":"^9.1.0","@ptc-org/nestjs-query-typeorm":"^9.1.0","@redis/client":"^6.2.1","@redis/json":"^6.2.1","@redis/search":"^6.2.1","@sentry/cli":"^2.50.2","@sentry/nestjs":"^10.0.0","@sentry/profiling-node":"10.0.0","@simplewebauthn/server":"^13.0.0","@simplewebauthn/types":"^12.0.0","@willsoto/nestjs-prometheus":"^6.0.2","apollo-angular":"^11.0.0","autoprefixer":"^10.4.21","bullmq":"^5.56.9","class-transformer":"0.5.1","class-validator":"0.14.2","core-js":"^3.42.0","dataloader":"^2.2.3","dotenv":"16.5.0","firebase-admin":"^13.4.0","google-libphonenumber":"^3.2.43","graphql":"^16.11.0","graphql-redis-subscriptions":"^2.7.0","graphql-relay":"^0.10.2","graphql-subscriptions":"^3.0.0","graphql-tools":"^9.0.20","graphql-ws":"^6.0.6","h3-js":"^4.2.1","instamojo-payment-nodejs":"^3.0.0","ioredis":"^5.7.0","json-2-csv":"^4.0.0","jwt-decode":"^4.0.0","license-verify":"0.1.5","mercadopago":"^1.5.17","multer":"^2.0.0","mysql2":"^3.14.3","ng-zorro-antd":"^20.1.0","ngx-timeago":"^3.0.0","node-rsa":"^1.1.1","overshom-wayforpay":"^1.1.0","passport":"^0.7.0","passport-jwt":"^4.0.1","passport-local":"^1.0.0","paystack-node":"^0.3.0","paytmchecksum":"^1.5.1","pdfkit":"^0.17.1","pdfkit-table":"^0.1.99","plivo":"^4.70.0","prom-client":"^15.1.3","proper-url-join":"^2.1.2","razorpay":"^2.9.8","redis":"^6.2.1","reflect-metadata":"^0.2.2","rxjs":"7.8.2","sberbank-acquiring":"^1.2.2","sharp":"^0.34.3","stripe":"^18.4.0","tslib":"^2.6.1","twilio":"^5.6.1","typeorm":"0.3.26","uuid":"^11.1.0","zone.js":"0.15.1"},"devDependencies":{"@angular-devkit/build-angular":"20.1.4","@angular-devkit/core":"20.1.4","@angular-devkit/schematics":"20.1.4","@angular-eslint/eslint-plugin":"20.1.0","@angular-eslint/eslint-plugin-template":"20.1.0","@angular-eslint/template-parser":"20.1.0","@angular/cli":"~20.1.0","@angular/compiler-cli":"20.1.4","@angular/language-service":"20.1.4","@bartholomej/ngx-translate-extract":"^8.0.2","@graphql-codegen/cli":"^5.0.7","@graphql-codegen/introspection":"^4.0.3","@graphql-codegen/typescript":"^4.1.6","@graphql-codegen/typescript-apollo-angular":"^4.0.1","@graphql-codegen/typescript-operations":"^4.6.1","@monodon/rust":"^2.3.0","@nestjs/cli":"^11.0.10","@nestjs/schematics":"11.0.5","@nestjs/testing":"11.1.3","@ngx-translate/core":"^17.0.0","@ngx-translate/http-loader":"^17.0.0","@nx/eslint":"21.3.10","@nx/eslint-plugin":"21.3.10","@nx/jest":"21.3.10","@nx/js":"21.3.10","@nx/node":"21.3.10","@nx/webpack":"21.3.10","@nxrocks/nx-flutter":"^10.0.1","@schematics/angular":"20.1.4","@semantic-release/changelog":"^6.0.3","@semantic-release/commit-analyzer":"^13.0.1","@semantic-release/git":"^10.0.1","@semantic-release/npm":"^12.0.1","@semantic-release/release-notes-generator":"^14.0.3","@swc-node/register":"1.10.10","@swc/cli":"^0.7.8","@swc/core":"1.13.3","@swc/helpers":"0.5.17","@swc/jest":"0.2.39","@tailwindcss/forms":"^0.5.4","@tailwindcss/typography":"^0.5.9","@testcontainers/mysql":"^11.5.1","@testcontainers/redis":"^11.5.1","@types/busboy":"^1.5.0","@types/cron":"^2.0.1","@types/estree":"1.0.1","@types/google-libphonenumber":"^7.4.30","@types/jest":"^29.5.0","@types/multer":"^1.4.12","@types/node":"^24.0.10","@types/passport-jwt":"^4.0.1","@types/paypal__checkout-server-sdk":"^1.0.5","@types/pdfkit":"^0.17.0","@types/proper-url-join":"^2.1.5","@types/supertest":"^6.0.3","conventional-changelog-conventionalcommits":"^9.0.0","eslint":"^9.28.0","eslint-config-prettier":"10.1.5","eslint-plugin-unused-imports":"^4.1.4","jest":"^29.7.0","jest-environment-jsdom":"^29.7.0","jest-util":"^29.7.0","jsonc-eslint-parser":"^2.1.0","ng-packagr":"20.1.0","nx":"21.3.10","postcss":"^8.4.27","postcss-import":"15.1.0","postcss-preset-env":"9.1.0","postcss-url":"10.1.3","prettier":"^3.5.3","supertest":"^7.1.4","swc-loader":"^0.2.6","tailwindcss":"^3.3.3","testcontainers":"^11.5.1","ts-jest":"29.4.0","ts-node":"10.9.2","tslib":"^2.3.0","typescript":"5.8.3","typescript-eslint":"^8.33.0","webpack-cli":"^5.1.4"},"workspaces":["libs/*","apps/*"],"overrides":{"typescript":"5.8.3","eslint":"^9.28.0","rxjs":"7.8.2","typeorm":{"redis":"^5.8.2"}},"repository":{"type":"git","url":"https://github.com/ridyio/ridy-monorepo.git"},"publishConfig":{"access":"restricted"},"allowScripts":{"cpu-features@0.0.10":true,"core-js@3.43.0":true,"lmdb@3.4.1":true,"msgpackr-extract@3.0.3":true,"nx@21.3.10":true,"protobufjs@7.5.3":true,"sharp@0.34.3":true,"ssh2@1.16.0":true,"unrs-resolver@1.11.1":true,"@apollo/protobufjs@1.2.7":true,"@firebase/util@1.12.1":true,"@nestjs/core@11.1.5":true,"@parcel/watcher@2.6.0":true,"@sentry/cli@2.50.2":true,"@sentry-internal/node-cpu-profiler@2.2.0":true,"@swc/core@1.13.3":true,"fsevents@2.3.3":true,"esbuild@0.25.5":true}}');
 
 /***/ }),
 /* 122 */
@@ -56423,7 +56535,7 @@ Object.defineProperty(exports, "SupportService", ({
 const _interop_require_wildcard = __webpack_require__(1);
 const _ts_decorate = __webpack_require__(6);
 const _common = __webpack_require__(2);
-const _crypto = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(23));
+const _crypto = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(14));
 let SupportService = class SupportService {
     getChatwootIdentifierHash(identifier) {
         const hmacToken = process.env.CHATWOOT_HMAC_TOKEN;
@@ -56631,12 +56743,12 @@ const _common = __webpack_require__(2);
 const _core = __webpack_require__(3);
 const _express = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(4));
 const _riderapimodule = __webpack_require__(5);
-const _firebaseadmin = __webpack_require__(19);
+const _firebaseadmin = __webpack_require__(20);
 const _app = __webpack_require__(148);
 const _database = __webpack_require__(12);
 const _dotenv = __webpack_require__(149);
 __webpack_require__(150);
-const _licenseverify = __webpack_require__(15);
+const _licenseverify = __webpack_require__(16);
 async function bootstrap() {
     // Load the monorepo root .env for local development before initializing services.
     (0, _dotenv.config)({

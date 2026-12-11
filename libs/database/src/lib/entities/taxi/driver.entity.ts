@@ -1,3 +1,5 @@
+import { BeforeInsert, BeforeUpdate } from 'typeorm';
+import { hashPassword, isHashed } from '../../crypto/password.util';
 import {
   Column,
   CreateDateColumn,
@@ -90,6 +92,14 @@ export class DriverEntity {
     nullable: true,
   })
   password?: string;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  hashPasswordIfPlain() {
+    if (this.password && !isHashed(this.password)) {
+      this.password = hashPassword(this.password);
+    }
+  }
 
   @ManyToOne(() => CarModelEntity, (car) => car.drivers, {
     onDelete: 'SET NULL',

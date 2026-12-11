@@ -1,3 +1,5 @@
+import { BeforeInsert, BeforeUpdate } from 'typeorm';
+import { hashPassword, isHashed } from '../crypto/password.util';
 import {
   Column,
   CreateDateColumn,
@@ -105,6 +107,14 @@ export class CustomerEntity {
     nullable: true,
   })
   password?: string;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  hashPasswordIfPlain() {
+    if (this.password && !isHashed(this.password)) {
+      this.password = hashPassword(this.password);
+    }
+  }
 
   @Column({ nullable: true })
   notificationPlayerId?: string;

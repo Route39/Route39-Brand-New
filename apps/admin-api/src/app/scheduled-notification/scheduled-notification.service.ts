@@ -121,11 +121,16 @@ export class ScheduledNotificationService {
         .execute();
       if (!claim.affected) continue;
 
+      const progress = { sent: 0 };
+
       try {
-        await this.send(n);
+        await this.send(n, progress);
       } catch (error) {
         this.logger.error(`Scheduled notification ${n.id} failed, will retry`, error as any);
-        await this.repo.update(n.id, { lastSentDate: n.lastSentDate ?? null });
+        // Retry only if nothing was sent, so users never get duplicates
+        if (progress.sent === 0) {
+          await this.repo.update(n.id, { lastSentDate: n.lastSentDate ?? null });
+        }
       }
     }
   }
@@ -143,7 +148,10 @@ export class ScheduledNotificationService {
     initializeApp({ credential: credential.cert(filePath) });
   }
 
-  private async send(n: ScheduledNotificationEntity) {
+  private async send(
+    n: ScheduledNotificationEntity,
+    progress: { sent: number } = { sent: 0 },
+  ) {
     await this.ensureFirebase();
         const tokens = new Set<string>(); // de-duplication only
     let success = 0;
@@ -161,6 +169,7 @@ export class ScheduledNotificationService {
       success += result.successCount;
       failure += result.failureCount;
       total += batch.length;
+      progress.sent += batch.length;
       batch = [];
     };
     const addToken = async (t?: string | null) => {

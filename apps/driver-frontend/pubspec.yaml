@@ -2,7 +2,7 @@ name: ridy_driver
 description: Driver app for ride-sharing
 publish_to: "none"
 
-version: 4.0.8+333
+version: 4.0.9+334
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
@@ -60,7 +60,8 @@ dependencies:
   firebase_analytics: any
   firebase_core: any
   firebase_messaging: any
-  flutter_overlay_window: ^0.4.5
+  flutter_overlay_window:
+    path: ../../packages/flutter_overlay_window
   android_intent_plus: ^5.2.0
 
   # UI

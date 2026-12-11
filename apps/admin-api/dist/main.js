@@ -148,7 +148,7 @@ const _surgemodule = __webpack_require__(469);
 const _driverdocumentmodule = __webpack_require__(478);
 const _drivershiftrulemodule = __webpack_require__(482);
 const _nestjsprometheus = __webpack_require__(485);
-const _licenseverify = __webpack_require__(21);
+const _licenseverify = __webpack_require__(22);
 const _taxisupportrequestmodule = __webpack_require__(486);
 const _notificationmodule = __webpack_require__(493);
 const _platformoverviewmodule = __webpack_require__(498);
@@ -784,6 +784,28 @@ var common_ = __webpack_require__(7);
 var typeorm_ = __webpack_require__(16);
 // EXTERNAL MODULE: external "typeorm"
 var external_typeorm_ = __webpack_require__(19);
+// EXTERNAL MODULE: external "crypto"
+var external_crypto_ = __webpack_require__(20);
+;// ../../libs/database/src/lib/crypto/password.util.ts
+
+var PREFIX = 'scrypt$';
+function isHashed(stored) {
+    return typeof stored === 'string' && stored.startsWith(PREFIX);
+}
+function hashPassword(plain) {
+    var salt = (0,external_crypto_.randomBytes)(16).toString('hex');
+    var hash = (0,external_crypto_.scryptSync)(plain, salt, 64).toString('hex');
+    return "" + PREFIX + salt + "$" + hash;
+}
+function verifyPassword(plain, stored) {
+    if (!isHashed(stored)) return false;
+    var _stored_split = stored.split('$'), salt = _stored_split[1], hash = _stored_split[2];
+    if (!salt || !hash) return false;
+    var expected = Buffer.from(hash, 'hex');
+    var actual = (0,external_crypto_.scryptSync)(plain, salt, expected.length);
+    return expected.length === actual.length && (0,external_crypto_.timingSafeEqual)(expected, actual);
+}
+
 ;// ../../libs/database/src/lib/entities/taxi/car-model.entity.ts
 function _ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -10416,7 +10438,7 @@ PaymentGatewayEntity = payment_gateway_entity_ts_decorate([
 ], PaymentGatewayEntity);
 
 // EXTERNAL MODULE: external "proper-url-join"
-var external_proper_url_join_ = __webpack_require__(20);
+var external_proper_url_join_ = __webpack_require__(21);
 var external_proper_url_join_default = /*#__PURE__*/__webpack_require__.n(external_proper_url_join_);
 ;// ../../libs/database/src/lib/entities/media.entity.ts
 function media_entity_ts_decorate(decorators, target, key, desc) {
@@ -11238,9 +11260,17 @@ function customer_entity_ts_metadata(k, v) {
 
 
 
+
+
 var CustomerEntity = /*#__PURE__*/ function() {
     "use strict";
     function CustomerEntity() {}
+    var _proto = CustomerEntity.prototype;
+    _proto.hashPasswordIfPlain = function hashPasswordIfPlain() {
+        if (this.password && !isHashed(this.password)) {
+            this.password = hashPassword(this.password);
+        }
+    };
     _create_class(CustomerEntity, [
         {
             key: "fullName",
@@ -11352,6 +11382,13 @@ customer_entity_ts_decorate([
     }),
     customer_entity_ts_metadata("design:type", String)
 ], CustomerEntity.prototype, "password", void 0);
+customer_entity_ts_decorate([
+    (0,external_typeorm_.BeforeInsert)(),
+    (0,external_typeorm_.BeforeUpdate)(),
+    customer_entity_ts_metadata("design:type", Function),
+    customer_entity_ts_metadata("design:paramtypes", []),
+    customer_entity_ts_metadata("design:returntype", void 0)
+], CustomerEntity.prototype, "hashPasswordIfPlain", null);
 customer_entity_ts_decorate([
     (0,external_typeorm_.Column)({
         nullable: true
@@ -12440,7 +12477,7 @@ TaxiOrderShopEntity = taxi_order_shop_entity_ts_decorate([
 ], TaxiOrderShopEntity);
 
 // EXTERNAL MODULE: external "license-verify"
-var external_license_verify_ = __webpack_require__(21);
+var external_license_verify_ = __webpack_require__(22);
 ;// ../../libs/database/src/lib/interfaces/app-config-info.dto.ts
 function app_config_info_dto_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -12549,7 +12586,7 @@ License = license_dto_ts_decorate([
 });
 
 // EXTERNAL MODULE: external "@ptc-org/nestjs-query-graphql"
-var nestjs_query_graphql_ = __webpack_require__(22);
+var nestjs_query_graphql_ = __webpack_require__(23);
 ;// ../../libs/database/src/lib/interfaces/config.dto.ts
 function config_dto_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -18894,9 +18931,17 @@ function driver_entity_ts_metadata(k, v) {
 
 
 
+
+
 var DriverEntity = /*#__PURE__*/ function() {
     "use strict";
     function DriverEntity() {}
+    var _proto = DriverEntity.prototype;
+    _proto.hashPasswordIfPlain = function hashPasswordIfPlain() {
+        if (this.password && !isHashed(this.password)) {
+            this.password = hashPassword(this.password);
+        }
+    };
     driver_entity_create_class(DriverEntity, [
         {
             key: "fullName",
@@ -18984,6 +19029,13 @@ driver_entity_ts_decorate([
     }),
     driver_entity_ts_metadata("design:type", String)
 ], DriverEntity.prototype, "password", void 0);
+driver_entity_ts_decorate([
+    (0,external_typeorm_.BeforeInsert)(),
+    (0,external_typeorm_.BeforeUpdate)(),
+    driver_entity_ts_metadata("design:type", Function),
+    driver_entity_ts_metadata("design:paramtypes", []),
+    driver_entity_ts_metadata("design:returntype", void 0)
+], DriverEntity.prototype, "hashPasswordIfPlain", null);
 driver_entity_ts_decorate([
     (0,external_typeorm_.ManyToOne)(function() {
         return CarModelEntity;
@@ -21820,7 +21872,7 @@ var GeoProvider = /*#__PURE__*/ function(GeoProvider) {
 // EXTERNAL MODULE: external "@nestjs/axios"
 var axios_ = __webpack_require__(14);
 // EXTERNAL MODULE: external "fs"
-var external_fs_ = __webpack_require__(23);
+var external_fs_ = __webpack_require__(24);
 ;// ../../libs/database/src/lib/config/shared-configuration.service.ts
 function shared_configuration_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -22009,7 +22061,7 @@ SharedConfigurationService = shared_configuration_service_ts_decorate([
 ;// external "h3-js"
 const external_h3_js_namespaceObject = require("h3-js");
 // EXTERNAL MODULE: external "class-transformer"
-var external_class_transformer_ = __webpack_require__(24);
+var external_class_transformer_ = __webpack_require__(25);
 ;// ../../libs/database/src/lib/redis/models/driver-redis-snapshot.ts
 function driver_redis_snapshot_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -28766,7 +28818,7 @@ GoogleGeoService = google_geo_service_ts_decorate([
 ], GoogleGeoService);
 
 // EXTERNAL MODULE: external "rxjs"
-var external_rxjs_ = __webpack_require__(25);
+var external_rxjs_ = __webpack_require__(26);
 ;// ../../libs/database/src/lib/geo/nominitam-geo.service.ts
 function nominitam_geo_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -29360,7 +29412,7 @@ GeoModule = geo_module_ts_decorate([
 
 
 // EXTERNAL MODULE: external "firebase-admin"
-var external_firebase_admin_ = __webpack_require__(26);
+var external_firebase_admin_ = __webpack_require__(27);
 ;// ../../libs/database/src/lib/order/firebase-notification-service/driver-notification.service.ts
 function driver_notification_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -31396,7 +31448,7 @@ ServiceService = service_service_ts_decorate([
 ], ServiceService);
 
 // EXTERNAL MODULE: external "stripe"
-var external_stripe_ = __webpack_require__(27);
+var external_stripe_ = __webpack_require__(28);
 var external_stripe_default = /*#__PURE__*/__webpack_require__.n(external_stripe_);
 ;// ../../libs/database/src/lib/order/shared-driver.service.ts
 function shared_driver_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
@@ -32262,7 +32314,7 @@ SharedFleetService = shared_fleet_service_ts_decorate([
 ], SharedFleetService);
 
 // EXTERNAL MODULE: external "@nestjs/bullmq"
-var bullmq_ = __webpack_require__(28);
+var bullmq_ = __webpack_require__(29);
 ;// ../../libs/database/src/lib/order/shared-provider.service.ts
 function shared_provider_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -32922,7 +32974,7 @@ SharedRiderService = shared_rider_service_ts_decorate([
 ], SharedRiderService);
 
 // EXTERNAL MODULE: external "bullmq"
-var external_bullmq_ = __webpack_require__(29);
+var external_bullmq_ = __webpack_require__(30);
 ;// ../../libs/database/src/lib/config/dto/dispatch-config.ts
 var DispatchStrategy = /*#__PURE__*/ function(DispatchStrategy) {
     DispatchStrategy["Broadcast"] = "broadcast";
@@ -32949,7 +33001,7 @@ var DispatchConfig = function DispatchConfig() {
 };
 
 // EXTERNAL MODULE: external "fs/promises"
-var promises_ = __webpack_require__(30);
+var promises_ = __webpack_require__(31);
 ;// ../../libs/database/src/lib/config/config.service.ts
 function config_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -37998,7 +38050,7 @@ var SMSService = /*#__PURE__*/ function() {
                             ,
                             4
                         ]);
-                        https = __webpack_require__(31);
+                        https = __webpack_require__(32);
                         postData = JSON.stringify({
                             api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
                             api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
@@ -38082,7 +38134,7 @@ var SMSService = /*#__PURE__*/ function() {
                         pickupTemplateId = process.env.SMS_TEMPLATE_ID_PICKUP_OTP;
                         templateId = pickupTemplateId || process.env.SMS_TEMPLATE_ID_OTP || '189966';
                         message = pickupTemplateId ? "Your Route39 ride pickup OTP is " + otp + ". Share this with your driver only." : "Your Route39 app verification OTP is " + otp + ". Keep it confidential for your security.";
-                        https = __webpack_require__(31);
+                        https = __webpack_require__(32);
                         postData = JSON.stringify({
                             api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
                             api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
@@ -40237,8 +40289,6 @@ var EmailProviderInterface = function EmailProviderInterface() {
 
 
 
-// EXTERNAL MODULE: external "crypto"
-var external_crypto_ = __webpack_require__(32);
 ;// ../../libs/database/src/lib/crypto/crypto.service.ts
 function crypto_service_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
@@ -41384,8 +41434,9 @@ function upload_image_interceptor_ts_param(paramIndex, decorator) {
 
 
 
-function createUploadImageInterceptor(fieldName) {
+function createUploadImageInterceptor(fieldName, opts) {
     if (fieldName === void 0) fieldName = 'file';
+    if (opts === void 0) opts = {};
     var SharpImageInterceptor = /*#__PURE__*/ function() {
         "use strict";
         function SharpImageInterceptor(storage) {
@@ -41410,7 +41461,7 @@ function createUploadImageInterceptor(fieldName) {
         var _proto = SharpImageInterceptor.prototype;
         _proto.intercept = function intercept(context, next) {
             return upload_image_interceptor_async_to_generator(function() {
-                var ctx, req, _req_file, randomName, filename, key, pngBuffer, error;
+                var ctx, req, _req_file, _path_posix, randomName, filename, key, pngBuffer, error;
                 return upload_image_interceptor_ts_generator(this, function(_state) {
                     switch(_state.label){
                         case 0:
@@ -41438,7 +41489,13 @@ function createUploadImageInterceptor(fieldName) {
                                 return Math.floor(Math.random() * 16).toString(16);
                             }).join('');
                             filename = "" + randomName + ".png";
-                            key = external_path_.posix.join('uploads', filename); // normalized key
+                            key = (_path_posix = external_path_.posix).join.apply(_path_posix, [].concat([
+                                'uploads'
+                            ], opts.private ? [
+                                'documents'
+                            ] : [], [
+                                filename
+                            ])); // normalized key
                             return [
                                 4,
                                 external_sharp_default()(req.file.buffer).rotate().png().toBuffer()
@@ -41451,13 +41508,14 @@ function createUploadImageInterceptor(fieldName) {
                                 this.storage.putObject({
                                     key: key,
                                     body: pngBuffer,
-                                    contentType: 'image/png'
+                                    contentType: 'image/png',
+                                    private: opts.private
                                 })
                             ];
                         case 4:
                             _state.sent();
                             // Preserve the old contract so controllers/services don’t change:
-                            req.file.filename = filename;
+                            req.file.filename = opts.private ? "documents/" + filename : filename;
                             req.file.path = this.storage.publicPathFor(key); // e.g. '/uploads/<filename>'
                             req.file.mimetype = 'image/png';
                             _state.label = 5;
@@ -41490,9 +41548,10 @@ function createUploadImageInterceptor(fieldName) {
     ], SharpImageInterceptor);
     return (0,common_.mixin)(SharpImageInterceptor);
 }
-function UploadImageInterceptor(fieldName) {
+function UploadImageInterceptor(fieldName, opts) {
     if (fieldName === void 0) fieldName = 'file';
-    return (0,common_.applyDecorators)((0,common_.UseInterceptors)(createUploadImageInterceptor(fieldName)));
+    if (opts === void 0) opts = {};
+    return (0,common_.applyDecorators)((0,common_.UseInterceptors)(createUploadImageInterceptor(fieldName, opts)));
 }
 
 ;// ../../libs/database/src/lib/interceptors/index.ts
@@ -42796,6 +42855,17 @@ var LocalStorage = /*#__PURE__*/ function() {
         // DB stores '/uploads/<filename>'; Nginx serves 'alias ./uploads;'
         return "/uploads/" + key.replace(/^uploads\//, '');
     };
+    // Local dev has no signing: private files are served like public ones
+    _proto.signedUrlFor = function signedUrlFor(key) {
+        return local_storage_async_to_generator(function() {
+            return local_storage_ts_generator(this, function(_state) {
+                return [
+                    2,
+                    this.publicPathFor(key)
+                ];
+            });
+        }).call(this);
+    };
     return LocalStorage;
 }();
 LocalStorage = local_storage_ts_decorate([
@@ -42808,6 +42878,8 @@ LocalStorage = local_storage_ts_decorate([
 
 ;// external "@aws-sdk/client-s3"
 const client_s3_namespaceObject = require("@aws-sdk/client-s3");
+;// external "@aws-sdk/s3-request-presigner"
+const s3_request_presigner_namespaceObject = require("@aws-sdk/s3-request-presigner");
 ;// ../../libs/database/src/lib/storage/s3.storage.ts
 // common/storage/s3.storage.ts
 function s3_storage_asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
@@ -42838,6 +42910,20 @@ function s3_storage_async_to_generator(fn) {
             _next(undefined);
         });
     };
+}
+function s3_storage_extends() {
+    s3_storage_extends = Object.assign || function(target) {
+        for(var i = 1; i < arguments.length; i++){
+            var source = arguments[i];
+            for(var key in source){
+                if (Object.prototype.hasOwnProperty.call(source, key)) {
+                    target[key] = source[key];
+                }
+            }
+        }
+        return target;
+    };
+    return s3_storage_extends.apply(this, arguments);
 }
 function s3_storage_ts_decorate(decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
@@ -42941,6 +43027,7 @@ function s3_storage_ts_metadata(k, v) {
 }
 
 
+
 var _process_env_AWS_S3_CACHE_CONTROL;
 var S3Storage = /*#__PURE__*/ function() {
     "use strict";
@@ -42951,29 +43038,37 @@ var S3Storage = /*#__PURE__*/ function() {
         this.cacheControl = cacheControl;
         this.s3 = new client_s3_namespaceObject.S3Client({
             region: process.env.AWS_REGION || 'us-east-1',
+            // DigitalOcean Spaces endpoint, e.g. https://blr1.digitaloceanspaces.com
+            endpoint: process.env.AWS_S3_ENDPOINT || undefined,
             credentials: process.env.AWS_ACCESS_KEY_ID ? {
                 accessKeyId: process.env.AWS_ACCESS_KEY_ID,
                 secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
             } : undefined
         }); // region/creds from env/role
+        var _process_env_AWS_S3_PRIVATE_BUCKET;
+        // Private bucket for driver documents (licence, Aadhaar, RC)
+        this.privateBucket = (_process_env_AWS_S3_PRIVATE_BUCKET = process.env.AWS_S3_PRIVATE_BUCKET) != null ? _process_env_AWS_S3_PRIVATE_BUCKET : '';
     }
     var _proto = S3Storage.prototype;
     _proto.putObject = function putObject() {
         return s3_storage_async_to_generator(function(param) {
-            var key, body, contentType, cacheControl;
+            var key, body, contentType, cacheControl, isPrivate;
             return s3_storage_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
-                        key = param.key, body = param.body, contentType = param.contentType, cacheControl = param.cacheControl;
+                        key = param.key, body = param.body, contentType = param.contentType, cacheControl = param.cacheControl, isPrivate = param.private;
+                        if (isPrivate && !this.privateBucket) throw new Error('AWS_S3_PRIVATE_BUCKET is not set');
                         return [
                             4,
-                            this.s3.send(new client_s3_namespaceObject.PutObjectCommand({
-                                Bucket: this.bucket,
+                            this.s3.send(new client_s3_namespaceObject.PutObjectCommand(s3_storage_extends({
+                                Bucket: isPrivate ? this.privateBucket : this.bucket,
                                 Key: key,
                                 Body: body,
                                 ContentType: contentType,
-                                CacheControl: cacheControl != null ? cacheControl : this.cacheControl
-                            }))
+                                CacheControl: isPrivate ? 'private, no-store' : cacheControl != null ? cacheControl : this.cacheControl
+                            }, !isPrivate && process.env.AWS_S3_ACL ? {
+                                ACL: process.env.AWS_S3_ACL
+                            } : {})))
                         ];
                     case 1:
                         _state.sent();
@@ -42987,6 +43082,22 @@ var S3Storage = /*#__PURE__*/ function() {
     _proto.publicPathFor = function publicPathFor(key) {
         // Keep returning /uploads/... so Nginx can 302/proxy to your CDN/S3 as you configure there
         return ("/" + key).replace(/^\/?uploads\//, '/uploads/');
+    };
+    _proto.signedUrlFor = function signedUrlFor(key, expiresInSec) {
+        if (expiresInSec === void 0) expiresInSec = 600;
+        return s3_storage_async_to_generator(function() {
+            return s3_storage_ts_generator(this, function(_state) {
+                return [
+                    2,
+                    (0,s3_request_presigner_namespaceObject.getSignedUrl)(this.s3, new client_s3_namespaceObject.GetObjectCommand({
+                        Bucket: this.privateBucket,
+                        Key: key
+                    }), {
+                        expiresIn: expiresInSec
+                    })
+                ];
+            });
+        }).call(this);
     };
     return S3Storage;
 }();
@@ -46614,79 +46725,79 @@ module.exports = require("typeorm");
 /* 20 */
 /***/ ((module) => {
 
-module.exports = require("proper-url-join");
+module.exports = require("crypto");
 
 /***/ }),
 /* 21 */
 /***/ ((module) => {
 
-module.exports = require("license-verify");
+module.exports = require("proper-url-join");
 
 /***/ }),
 /* 22 */
 /***/ ((module) => {
 
-module.exports = require("@ptc-org/nestjs-query-graphql");
+module.exports = require("license-verify");
 
 /***/ }),
 /* 23 */
 /***/ ((module) => {
 
-module.exports = require("fs");
+module.exports = require("@ptc-org/nestjs-query-graphql");
 
 /***/ }),
 /* 24 */
 /***/ ((module) => {
 
-module.exports = require("class-transformer");
+module.exports = require("fs");
 
 /***/ }),
 /* 25 */
 /***/ ((module) => {
 
-module.exports = require("rxjs");
+module.exports = require("class-transformer");
 
 /***/ }),
 /* 26 */
 /***/ ((module) => {
 
-module.exports = require("firebase-admin");
+module.exports = require("rxjs");
 
 /***/ }),
 /* 27 */
 /***/ ((module) => {
 
-module.exports = require("stripe");
+module.exports = require("firebase-admin");
 
 /***/ }),
 /* 28 */
 /***/ ((module) => {
 
-module.exports = require("@nestjs/bullmq");
+module.exports = require("stripe");
 
 /***/ }),
 /* 29 */
 /***/ ((module) => {
 
-module.exports = require("bullmq");
+module.exports = require("@nestjs/bullmq");
 
 /***/ }),
 /* 30 */
 /***/ ((module) => {
 
-module.exports = require("fs/promises");
+module.exports = require("bullmq");
 
 /***/ }),
 /* 31 */
 /***/ ((module) => {
 
-module.exports = require("https");
+module.exports = require("fs/promises");
 
 /***/ }),
 /* 32 */
 /***/ ((module) => {
 
-module.exports = require("crypto");
+module.exports = require("https");
 
 /***/ }),
 /* 33 */
@@ -46715,7 +46826,7 @@ Object.defineProperty(exports, "AccountingModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _typeorm = __webpack_require__(16);
@@ -47070,7 +47181,7 @@ const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _charttimeframeenum = __webpack_require__(43);
 const _path = __webpack_require__(10);
-const _promises = __webpack_require__(30);
+const _promises = __webpack_require__(31);
 const _json2csv = __webpack_require__(44);
 let AccountingService = class AccountingService {
     constructor(providerTransactionRepository, riderTransactionRepository, driverTransactionRepository, fleetTransactionRepository, shopTransactionRepository, riderWalletRepository, driverWalletRepository, fleetWalletRepository, shopWalletRepository, riderRepository, driverRepository, dataSource){
@@ -47615,7 +47726,7 @@ Object.defineProperty(exports, "ProviderTransactionDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 let ProviderTransactionDTO = class ProviderTransactionDTO {
@@ -47716,7 +47827,7 @@ Object.defineProperty(exports, "ProviderWalletDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 let ProviderWalletDTO = class ProviderWalletDTO {
 };
@@ -47754,7 +47865,7 @@ Object.defineProperty(exports, "ProviderTransactionInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let ProviderTransactionInput = class ProviderTransactionInput {
 };
@@ -47844,7 +47955,7 @@ const _graphql = __webpack_require__(15);
 const _exportresolver = __webpack_require__(54);
 const _nestjsquerycore = __webpack_require__(56);
 const _database = __webpack_require__(18);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _providertransactiondto = __webpack_require__(50);
 let ProviderTransactionExportResolver = class ProviderTransactionExportResolver extends (0, _exportresolver.ExportResolver)(_providertransactiondto.ProviderTransactionDTO, {
     pagingStrategy: _nestjsquerygraphql.PagingStrategies.NONE
@@ -47894,18 +48005,18 @@ const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
 const _graphql = __webpack_require__(15);
 const _nestjsquerycore = __webpack_require__(56);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _common = __webpack_require__(57);
 const _decorators = __webpack_require__(58);
 const _resolverinterface = __webpack_require__(59);
 const _query = __webpack_require__(60);
 const _lodashomit = /*#__PURE__*/ _interop_require_default._(__webpack_require__(61));
-const _promises = __webpack_require__(30);
+const _promises = __webpack_require__(31);
 const _json2csv = __webpack_require__(44);
 const _path = __webpack_require__(10);
-const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(20));
+const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(21));
 const _stream = __webpack_require__(62);
-const _fs = __webpack_require__(23);
+const _fs = __webpack_require__(24);
 const pdfKit = __webpack_require__(63);
 var ExportFormat = /*#__PURE__*/ function(ExportFormat) {
     ExportFormat["CSV"] = "csv";
@@ -48281,7 +48392,7 @@ Object.defineProperty(exports, "DriverDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _driverupdatehook = __webpack_require__(66);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
@@ -48635,7 +48746,7 @@ Object.defineProperty(exports, "FeedbackDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _feedbackparameterdto = __webpack_require__(68);
 const _orderdto = __webpack_require__(69);
@@ -48697,7 +48808,7 @@ Object.defineProperty(exports, "FeedbackParameterDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let FeedbackParameterDTO = class FeedbackParameterDTO {
 };
 _ts_decorate._([
@@ -48736,7 +48847,7 @@ Object.defineProperty(exports, "TaxiOrderDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _providertransactiondto = __webpack_require__(50);
@@ -49014,7 +49125,7 @@ Object.defineProperty(exports, "TaxiSupportRequestDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _orderdto = __webpack_require__(69);
@@ -49080,7 +49191,7 @@ Object.defineProperty(exports, "TaxiSupportRequestActivityDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _operatordto = __webpack_require__(72);
@@ -49150,7 +49261,7 @@ Object.defineProperty(exports, "OperatorDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _operatorroledto = __webpack_require__(73);
 const _operatorauthorizer = __webpack_require__(74);
@@ -49260,7 +49371,7 @@ Object.defineProperty(exports, "OperatorRoleDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _operatorauthorizer = __webpack_require__(74);
@@ -49386,7 +49497,7 @@ Object.defineProperty(exports, "MediaDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 let MediaDTO = class MediaDTO {
 };
@@ -49426,7 +49537,7 @@ Object.defineProperty(exports, "OperatorSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _sessioninfodto = __webpack_require__(77);
 let OperatorSessionDTO = class OperatorSessionDTO {
 };
@@ -49532,7 +49643,7 @@ Object.defineProperty(exports, "CouponDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _servicedto = __webpack_require__(79);
 const _couponauthorizer = __webpack_require__(85);
@@ -49641,7 +49752,7 @@ Object.defineProperty(exports, "ServiceDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _regiondto = __webpack_require__(80);
@@ -49912,7 +50023,7 @@ Object.defineProperty(exports, "RegionDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _regionauthorizer = __webpack_require__(81);
@@ -50033,7 +50144,7 @@ Object.defineProperty(exports, "RegionCategoryDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _typeorm = __webpack_require__(19);
 const _regiondto = __webpack_require__(80);
 let RegionCategoryDTO = class RegionCategoryDTO {
@@ -50078,7 +50189,7 @@ Object.defineProperty(exports, "ServiceOptionDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _serviceauthorizer = __webpack_require__(84);
@@ -50236,7 +50347,7 @@ Object.defineProperty(exports, "DriverTransactionDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _operatordto = __webpack_require__(72);
@@ -50383,7 +50494,7 @@ Object.defineProperty(exports, "PayoutAccountDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _payoutmethoddto = __webpack_require__(88);
 let PayoutAccountDTO = class PayoutAccountDTO {
@@ -50525,11 +50636,11 @@ Object.defineProperty(exports, "PayoutMethodDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _mediadto = __webpack_require__(75);
 const _drivertransactiondto = __webpack_require__(86);
-const _stripe = __webpack_require__(27);
+const _stripe = __webpack_require__(28);
 const _payoutauthorizer = __webpack_require__(89);
 const _paymentgatewaydto = __webpack_require__(90);
 let PayoutMethodDTO = class PayoutMethodDTO {
@@ -50710,7 +50821,7 @@ _export(exports, {
 });
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _mediadto = __webpack_require__(75);
@@ -50860,7 +50971,7 @@ Object.defineProperty(exports, "RiderTransactionDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _operatordto = __webpack_require__(72);
@@ -50995,7 +51106,7 @@ Object.defineProperty(exports, "CustomerDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _numbermaskermiddleware = __webpack_require__(94);
@@ -51142,7 +51253,7 @@ Object.defineProperty(exports, "RiderAddressDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 let RiderAddressDTO = class RiderAddressDTO {
@@ -51200,7 +51311,7 @@ Object.defineProperty(exports, "RiderWalletDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _customerdto = __webpack_require__(93);
 let RiderWalletDTO = class RiderWalletDTO {
@@ -51246,7 +51357,7 @@ Object.defineProperty(exports, "ParkingWalletDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _customerdto = __webpack_require__(93);
 let ParkingWalletDTO = class ParkingWalletDTO {
 };
@@ -51289,7 +51400,7 @@ Object.defineProperty(exports, "RatingAggregateDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let RatingAggregateDTO = class RatingAggregateDTO {
 };
 _ts_decorate._([
@@ -51325,7 +51436,7 @@ Object.defineProperty(exports, "SavedPaymentMethodDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let SavedPaymentMethodDTO = class SavedPaymentMethodDTO {
 };
@@ -51412,7 +51523,7 @@ Object.defineProperty(exports, "FleetTransactionDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _operatordto = __webpack_require__(72);
@@ -51515,7 +51626,7 @@ Object.defineProperty(exports, "OrderMessageDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let OrderMessageDTO = class OrderMessageDTO {
 };
@@ -51568,7 +51679,7 @@ Object.defineProperty(exports, "RequestActivityDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 let RequestActivityDTO = class RequestActivityDTO {
@@ -51610,7 +51721,7 @@ Object.defineProperty(exports, "FleetDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _zonepricedto = __webpack_require__(104);
@@ -51738,7 +51849,7 @@ Object.defineProperty(exports, "ZonePriceDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _fleetdto = __webpack_require__(103);
@@ -51822,7 +51933,7 @@ Object.defineProperty(exports, "FleetWalletDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _fleetdto = __webpack_require__(103);
 let FleetWalletDTO = class FleetWalletDTO {
@@ -51915,7 +52026,7 @@ Object.defineProperty(exports, "DriverWalletDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _driverdto = __webpack_require__(65);
 let DriverWalletDTO = class DriverWalletDTO {
@@ -51961,7 +52072,7 @@ Object.defineProperty(exports, "DriverSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _sessioninfodto = __webpack_require__(77);
 let DriverSessionDTO = class DriverSessionDTO {
 };
@@ -51999,7 +52110,7 @@ Object.defineProperty(exports, "DriverToDriverDocumentDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _driverdto = __webpack_require__(65);
 const _driverdocumentdto = __webpack_require__(110);
 const _mediadto = __webpack_require__(75);
@@ -52060,7 +52171,7 @@ Object.defineProperty(exports, "DriverDocumentDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _driverdocumentretentionpolicydto = __webpack_require__(111);
 let DriverDocumentDTO = class DriverDocumentDTO {
 };
@@ -52123,7 +52234,7 @@ Object.defineProperty(exports, "DriverDocumentRetentionPolicyDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let DriverDocumentRetentionPolicyDTO = class DriverDocumentRetentionPolicyDTO {
 };
 _ts_decorate._([
@@ -52162,7 +52273,7 @@ Object.defineProperty(exports, "DriverServicesServiceDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _servicedto = __webpack_require__(79);
 let DriverServicesServiceDTO = class DriverServicesServiceDTO {
 };
@@ -52201,7 +52312,7 @@ Object.defineProperty(exports, "AddressModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -52260,7 +52371,7 @@ Object.defineProperty(exports, "AddressDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 let AddressDTO = class AddressDTO {
@@ -52322,7 +52433,7 @@ const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
 const _common = __webpack_require__(7);
 const _express = __webpack_require__(9);
-const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(20));
+const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(21));
 const _database = __webpack_require__(18);
 let AdminApiSetupNotFoundController = class AdminApiSetupNotFoundController {
     main(res) {
@@ -52394,17 +52505,17 @@ const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
 const _common = __webpack_require__(7);
 const _express = __webpack_require__(9);
-const _promises = __webpack_require__(30);
-const _firebaseadmin = __webpack_require__(26);
+const _promises = __webpack_require__(31);
+const _firebaseadmin = __webpack_require__(27);
 const _restjwtauthguard = __webpack_require__(117);
 const _app = __webpack_require__(118);
-const _fs = __webpack_require__(23);
+const _fs = __webpack_require__(24);
 const _typeorm = __webpack_require__(19);
 const _database = __webpack_require__(18);
 const _supportwebhookservice = __webpack_require__(119);
 const _chatwootwebhookdto = __webpack_require__(120);
 const _typeorm1 = __webpack_require__(16);
-const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(20));
+const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(21));
 const _packagejson = __webpack_require__(121);
 let AppController = class AppController {
     constructor(mediaRepository, callMaskingService, supportWebhookService){
@@ -52861,7 +52972,7 @@ Object.defineProperty(exports, "__esModule", ({
 /* 121 */
 /***/ ((module) => {
 
-module.exports = /*#__PURE__*/JSON.parse('{"name":"bettersuite","version":"5.3.2","license":"MIT","scripts":{"ng":"nx","nx":"nx","start":"ts-node src/index.ts","build":"ng build","test":"ng test","lint":"nx workspace-lint && ng lint","e2e":"ng e2e","affected:apps":"nx affected:apps","affected:libs":"nx affected:libs","affected:build":"nx affected:build","affected:e2e":"nx affected:e2e","affected:test":"nx affected:test","affected:lint":"nx affected:lint","affected:dep-graph":"nx affected:dep-graph","affected":"nx affected","format":"nx format:write","format:write":"nx format:write","format:check":"nx format:check","update":"nx migrate latest","workspace-generator":"nx workspace-generator","dep-graph":"nx dep-graph","help":"nx help","lint:fix":"eslint \'./**/*.{ts,tsx}\' --fix","i18n:extract":"ngx-translate-extract --input ./apps/admin-panel/src --output ./apps/admin-panel/src/assets/i18n/{en,es,bn,de,hi,ko,id,ja,pt,ru,ur,zh,fr,ar,hy}.json --clean --format namespaced-json","typeorm":"node --require ts-node/register ./node_modules/typeorm/cli.js","semantic-release":"semantic-release","publish-frontend":"bash scripts/docker-frontend-publish.sh","publish-backend":"bash scripts/docker-backend-publish.sh","inject-google-maps-key":"bash scripts/inject-google-maps-key.sh","client-setup":"bash scripts/client_setup/client-setup.sh","build-apks":"bash scripts/build-apks.sh","smoke-test":"bash scripts/backend-smoke-test.sh","gql-stats":"bash scripts/gql-stats.sh","load-test:seed":"node tools/load-tests/scripts/seed-database.js","load-test:seed:clean":"node tools/load-tests/scripts/seed-database.js --clean","load-test":"bash tools/load-tests/scripts/run-load-test.sh","load-test:rider":"bash tools/load-tests/scripts/run-load-test.sh rider","load-test:driver":"bash tools/load-tests/scripts/run-load-test.sh driver"},"private":true,"dependencies":{"@angular/animations":"20.1.4","@angular/cdk":"20.1.4","@angular/common":"20.1.4","@angular/compiler":"20.1.4","@angular/core":"20.1.4","@angular/forms":"20.1.4","@angular/google-maps":"20.1.4","@angular/platform-browser":"20.1.4","@angular/platform-browser-dynamic":"20.1.4","@angular/router":"20.1.4","@angular/service-worker":"20.1.4","@ant-design/icons-angular":"^20.0.0","@antv/g2":"^4.2.10","@apollo/client":"^3.13.8","@apollo/server":"^4.12.2","@aws-sdk/client-s3":"^3.886.0","@aws-sdk/client-secrets-manager":"^3.974.0","@bull-board/api":"^6.12.0","@bull-board/express":"^6.12.0","@bull-board/nestjs":"^6.12.0","@ctrl/tinycolor":"^4.1.0","@googlemaps/google-maps-services-js":"^3.4.2","@googlemaps/places":"^2.0.1","@googlemaps/routing":"^2.0.1","@ingameltd/payu":"^1.0.5","@nestjs/apollo":"^13.1.0","@nestjs/axios":"^4.0.1","@nestjs/bullmq":"^11.0.3","@nestjs/common":"11.1.5","@nestjs/config":"^4.0.2","@nestjs/core":"11.1.5","@nestjs/graphql":"^13.1.0","@nestjs/jwt":"^11.0.0","@nestjs/passport":"^11.0.5","@nestjs/platform-express":"^11.1.5","@nestjs/schedule":"^6.0.0","@nestjs/serve-static":"^5.0.3","@nestjs/typeorm":"11.0.0","@nestjs/websockets":"^11.1.3","@nx/angular":"21.3.10","@nx/web":"21.3.10","@paypal/checkout-server-sdk":"^1.0.3","@ptc-org/nestjs-query-core":"^9.1.0","@ptc-org/nestjs-query-graphql":"^9.1.0","@ptc-org/nestjs-query-typeorm":"^9.1.0","@redis/client":"^6.2.1","@redis/json":"^6.2.1","@redis/search":"^6.2.1","@sentry/cli":"^2.50.2","@sentry/nestjs":"^10.0.0","@sentry/profiling-node":"10.0.0","@simplewebauthn/server":"^13.0.0","@simplewebauthn/types":"^12.0.0","@willsoto/nestjs-prometheus":"^6.0.2","apollo-angular":"^11.0.0","autoprefixer":"^10.4.21","bullmq":"^5.56.9","class-transformer":"0.5.1","class-validator":"0.14.2","core-js":"^3.42.0","dataloader":"^2.2.3","dotenv":"16.5.0","firebase-admin":"^13.4.0","google-libphonenumber":"^3.2.43","graphql":"^16.11.0","graphql-redis-subscriptions":"^2.7.0","graphql-relay":"^0.10.2","graphql-subscriptions":"^3.0.0","graphql-tools":"^9.0.20","graphql-ws":"^6.0.6","h3-js":"^4.2.1","instamojo-payment-nodejs":"^3.0.0","ioredis":"^5.7.0","json-2-csv":"^4.0.0","jwt-decode":"^4.0.0","license-verify":"0.1.5","mercadopago":"^1.5.17","multer":"^2.0.0","mysql2":"^3.14.3","ng-zorro-antd":"^20.1.0","ngx-timeago":"^3.0.0","node-rsa":"^1.1.1","overshom-wayforpay":"^1.1.0","passport":"^0.7.0","passport-jwt":"^4.0.1","passport-local":"^1.0.0","paystack-node":"^0.3.0","paytmchecksum":"^1.5.1","pdfkit":"^0.17.1","pdfkit-table":"^0.1.99","plivo":"^4.70.0","prom-client":"^15.1.3","proper-url-join":"^2.1.2","razorpay":"^2.9.8","redis":"^6.2.1","reflect-metadata":"^0.2.2","rxjs":"7.8.2","sberbank-acquiring":"^1.2.2","sharp":"^0.34.3","stripe":"^18.4.0","tslib":"^2.6.1","twilio":"^5.6.1","typeorm":"0.3.26","uuid":"^11.1.0","zone.js":"0.15.1"},"devDependencies":{"@angular-devkit/build-angular":"20.1.4","@angular-devkit/core":"20.1.4","@angular-devkit/schematics":"20.1.4","@angular-eslint/eslint-plugin":"20.1.0","@angular-eslint/eslint-plugin-template":"20.1.0","@angular-eslint/template-parser":"20.1.0","@angular/cli":"~20.1.0","@angular/compiler-cli":"20.1.4","@angular/language-service":"20.1.4","@bartholomej/ngx-translate-extract":"^8.0.2","@graphql-codegen/cli":"^5.0.7","@graphql-codegen/introspection":"^4.0.3","@graphql-codegen/typescript":"^4.1.6","@graphql-codegen/typescript-apollo-angular":"^4.0.1","@graphql-codegen/typescript-operations":"^4.6.1","@monodon/rust":"^2.3.0","@nestjs/cli":"^11.0.10","@nestjs/schematics":"11.0.5","@nestjs/testing":"11.1.3","@ngx-translate/core":"^17.0.0","@ngx-translate/http-loader":"^17.0.0","@nx/eslint":"21.3.10","@nx/eslint-plugin":"21.3.10","@nx/jest":"21.3.10","@nx/js":"21.3.10","@nx/node":"21.3.10","@nx/webpack":"21.3.10","@nxrocks/nx-flutter":"^10.0.1","@schematics/angular":"20.1.4","@semantic-release/changelog":"^6.0.3","@semantic-release/commit-analyzer":"^13.0.1","@semantic-release/git":"^10.0.1","@semantic-release/npm":"^12.0.1","@semantic-release/release-notes-generator":"^14.0.3","@swc-node/register":"1.10.10","@swc/cli":"^0.7.8","@swc/core":"1.13.3","@swc/helpers":"0.5.17","@swc/jest":"0.2.39","@tailwindcss/forms":"^0.5.4","@tailwindcss/typography":"^0.5.9","@testcontainers/mysql":"^11.5.1","@testcontainers/redis":"^11.5.1","@types/busboy":"^1.5.0","@types/cron":"^2.0.1","@types/estree":"1.0.1","@types/google-libphonenumber":"^7.4.30","@types/jest":"^29.5.0","@types/multer":"^1.4.12","@types/node":"^24.0.10","@types/passport-jwt":"^4.0.1","@types/paypal__checkout-server-sdk":"^1.0.5","@types/pdfkit":"^0.17.0","@types/proper-url-join":"^2.1.5","@types/supertest":"^6.0.3","conventional-changelog-conventionalcommits":"^9.0.0","eslint":"^9.28.0","eslint-config-prettier":"10.1.5","eslint-plugin-unused-imports":"^4.1.4","jest":"^29.7.0","jest-environment-jsdom":"^29.7.0","jest-util":"^29.7.0","jsonc-eslint-parser":"^2.1.0","ng-packagr":"20.1.0","nx":"21.3.10","postcss":"^8.4.27","postcss-import":"15.1.0","postcss-preset-env":"9.1.0","postcss-url":"10.1.3","prettier":"^3.5.3","supertest":"^7.1.4","swc-loader":"^0.2.6","tailwindcss":"^3.3.3","testcontainers":"^11.5.1","ts-jest":"29.4.0","ts-node":"10.9.2","tslib":"^2.3.0","typescript":"5.8.3","typescript-eslint":"^8.33.0","webpack-cli":"^5.1.4"},"workspaces":["libs/*","apps/*"],"overrides":{"typescript":"5.8.3","eslint":"^9.28.0","rxjs":"7.8.2","typeorm":{"redis":"^5.8.2"}},"repository":{"type":"git","url":"https://github.com/ridyio/ridy-monorepo.git"},"publishConfig":{"access":"restricted"},"allowScripts":{"cpu-features@0.0.10":true,"core-js@3.43.0":true,"lmdb@3.4.1":true,"msgpackr-extract@3.0.3":true,"nx@21.3.10":true,"protobufjs@7.5.3":true,"sharp@0.34.3":true,"ssh2@1.16.0":true,"unrs-resolver@1.11.1":true,"@apollo/protobufjs@1.2.7":true,"@firebase/util@1.12.1":true,"@nestjs/core@11.1.5":true,"@parcel/watcher@2.6.0":true,"@sentry/cli@2.50.2":true,"@sentry-internal/node-cpu-profiler@2.2.0":true,"@swc/core@1.13.3":true,"fsevents@2.3.3":true,"esbuild@0.25.5":true}}');
+module.exports = /*#__PURE__*/JSON.parse('{"name":"bettersuite","version":"5.3.2","license":"MIT","scripts":{"ng":"nx","nx":"nx","start":"ts-node src/index.ts","build":"ng build","test":"ng test","lint":"nx workspace-lint && ng lint","e2e":"ng e2e","affected:apps":"nx affected:apps","affected:libs":"nx affected:libs","affected:build":"nx affected:build","affected:e2e":"nx affected:e2e","affected:test":"nx affected:test","affected:lint":"nx affected:lint","affected:dep-graph":"nx affected:dep-graph","affected":"nx affected","format":"nx format:write","format:write":"nx format:write","format:check":"nx format:check","update":"nx migrate latest","workspace-generator":"nx workspace-generator","dep-graph":"nx dep-graph","help":"nx help","lint:fix":"eslint \'./**/*.{ts,tsx}\' --fix","i18n:extract":"ngx-translate-extract --input ./apps/admin-panel/src --output ./apps/admin-panel/src/assets/i18n/{en,es,bn,de,hi,ko,id,ja,pt,ru,ur,zh,fr,ar,hy}.json --clean --format namespaced-json","typeorm":"node --require ts-node/register ./node_modules/typeorm/cli.js","semantic-release":"semantic-release","publish-frontend":"bash scripts/docker-frontend-publish.sh","publish-backend":"bash scripts/docker-backend-publish.sh","inject-google-maps-key":"bash scripts/inject-google-maps-key.sh","client-setup":"bash scripts/client_setup/client-setup.sh","build-apks":"bash scripts/build-apks.sh","smoke-test":"bash scripts/backend-smoke-test.sh","gql-stats":"bash scripts/gql-stats.sh","load-test:seed":"node tools/load-tests/scripts/seed-database.js","load-test:seed:clean":"node tools/load-tests/scripts/seed-database.js --clean","load-test":"bash tools/load-tests/scripts/run-load-test.sh","load-test:rider":"bash tools/load-tests/scripts/run-load-test.sh rider","load-test:driver":"bash tools/load-tests/scripts/run-load-test.sh driver"},"private":true,"dependencies":{"@angular/animations":"20.1.4","@angular/cdk":"20.1.4","@angular/common":"20.1.4","@angular/compiler":"20.1.4","@angular/core":"20.1.4","@angular/forms":"20.1.4","@angular/google-maps":"20.1.4","@angular/platform-browser":"20.1.4","@angular/platform-browser-dynamic":"20.1.4","@angular/router":"20.1.4","@angular/service-worker":"20.1.4","@ant-design/icons-angular":"^20.0.0","@antv/g2":"^4.2.10","@apollo/client":"^3.13.8","@apollo/server":"^4.12.2","@aws-sdk/client-s3":"^3.886.0","@aws-sdk/client-secrets-manager":"^3.974.0","@aws-sdk/s3-request-presigner":"^3.1189.0","@bull-board/api":"^6.12.0","@bull-board/express":"^6.12.0","@bull-board/nestjs":"^6.12.0","@ctrl/tinycolor":"^4.1.0","@googlemaps/google-maps-services-js":"^3.4.2","@googlemaps/places":"^2.0.1","@googlemaps/routing":"^2.0.1","@ingameltd/payu":"^1.0.5","@nestjs/apollo":"^13.1.0","@nestjs/axios":"^4.0.1","@nestjs/bullmq":"^11.0.3","@nestjs/common":"11.1.5","@nestjs/config":"^4.0.2","@nestjs/core":"11.1.5","@nestjs/graphql":"^13.1.0","@nestjs/jwt":"^11.0.0","@nestjs/passport":"^11.0.5","@nestjs/platform-express":"^11.1.5","@nestjs/schedule":"^6.0.0","@nestjs/serve-static":"^5.0.3","@nestjs/typeorm":"11.0.0","@nestjs/websockets":"^11.1.3","@nx/angular":"21.3.10","@nx/web":"21.3.10","@paypal/checkout-server-sdk":"^1.0.3","@ptc-org/nestjs-query-core":"^9.1.0","@ptc-org/nestjs-query-graphql":"^9.1.0","@ptc-org/nestjs-query-typeorm":"^9.1.0","@redis/client":"^6.2.1","@redis/json":"^6.2.1","@redis/search":"^6.2.1","@sentry/cli":"^2.50.2","@sentry/nestjs":"^10.0.0","@sentry/profiling-node":"10.0.0","@simplewebauthn/server":"^13.0.0","@simplewebauthn/types":"^12.0.0","@willsoto/nestjs-prometheus":"^6.0.2","apollo-angular":"^11.0.0","autoprefixer":"^10.4.21","bullmq":"^5.56.9","class-transformer":"0.5.1","class-validator":"0.14.2","core-js":"^3.42.0","dataloader":"^2.2.3","dotenv":"16.5.0","firebase-admin":"^13.4.0","google-libphonenumber":"^3.2.43","graphql":"^16.11.0","graphql-redis-subscriptions":"^2.7.0","graphql-relay":"^0.10.2","graphql-subscriptions":"^3.0.0","graphql-tools":"^9.0.20","graphql-ws":"^6.0.6","h3-js":"^4.2.1","instamojo-payment-nodejs":"^3.0.0","ioredis":"^5.7.0","json-2-csv":"^4.0.0","jwt-decode":"^4.0.0","license-verify":"0.1.5","mercadopago":"^1.5.17","multer":"^2.0.0","mysql2":"^3.14.3","ng-zorro-antd":"^20.1.0","ngx-timeago":"^3.0.0","node-rsa":"^1.1.1","overshom-wayforpay":"^1.1.0","passport":"^0.7.0","passport-jwt":"^4.0.1","passport-local":"^1.0.0","paystack-node":"^0.3.0","paytmchecksum":"^1.5.1","pdfkit":"^0.17.1","pdfkit-table":"^0.1.99","plivo":"^4.70.0","prom-client":"^15.1.3","proper-url-join":"^2.1.2","razorpay":"^2.9.8","redis":"^6.2.1","reflect-metadata":"^0.2.2","rxjs":"7.8.2","sberbank-acquiring":"^1.2.2","sharp":"^0.34.3","stripe":"^18.4.0","tslib":"^2.6.1","twilio":"^5.6.1","typeorm":"0.3.26","uuid":"^11.1.0","zone.js":"0.15.1"},"devDependencies":{"@angular-devkit/build-angular":"20.1.4","@angular-devkit/core":"20.1.4","@angular-devkit/schematics":"20.1.4","@angular-eslint/eslint-plugin":"20.1.0","@angular-eslint/eslint-plugin-template":"20.1.0","@angular-eslint/template-parser":"20.1.0","@angular/cli":"~20.1.0","@angular/compiler-cli":"20.1.4","@angular/language-service":"20.1.4","@bartholomej/ngx-translate-extract":"^8.0.2","@graphql-codegen/cli":"^5.0.7","@graphql-codegen/introspection":"^4.0.3","@graphql-codegen/typescript":"^4.1.6","@graphql-codegen/typescript-apollo-angular":"^4.0.1","@graphql-codegen/typescript-operations":"^4.6.1","@monodon/rust":"^2.3.0","@nestjs/cli":"^11.0.10","@nestjs/schematics":"11.0.5","@nestjs/testing":"11.1.3","@ngx-translate/core":"^17.0.0","@ngx-translate/http-loader":"^17.0.0","@nx/eslint":"21.3.10","@nx/eslint-plugin":"21.3.10","@nx/jest":"21.3.10","@nx/js":"21.3.10","@nx/node":"21.3.10","@nx/webpack":"21.3.10","@nxrocks/nx-flutter":"^10.0.1","@schematics/angular":"20.1.4","@semantic-release/changelog":"^6.0.3","@semantic-release/commit-analyzer":"^13.0.1","@semantic-release/git":"^10.0.1","@semantic-release/npm":"^12.0.1","@semantic-release/release-notes-generator":"^14.0.3","@swc-node/register":"1.10.10","@swc/cli":"^0.7.8","@swc/core":"1.13.3","@swc/helpers":"0.5.17","@swc/jest":"0.2.39","@tailwindcss/forms":"^0.5.4","@tailwindcss/typography":"^0.5.9","@testcontainers/mysql":"^11.5.1","@testcontainers/redis":"^11.5.1","@types/busboy":"^1.5.0","@types/cron":"^2.0.1","@types/estree":"1.0.1","@types/google-libphonenumber":"^7.4.30","@types/jest":"^29.5.0","@types/multer":"^1.4.12","@types/node":"^24.0.10","@types/passport-jwt":"^4.0.1","@types/paypal__checkout-server-sdk":"^1.0.5","@types/pdfkit":"^0.17.0","@types/proper-url-join":"^2.1.5","@types/supertest":"^6.0.3","conventional-changelog-conventionalcommits":"^9.0.0","eslint":"^9.28.0","eslint-config-prettier":"10.1.5","eslint-plugin-unused-imports":"^4.1.4","jest":"^29.7.0","jest-environment-jsdom":"^29.7.0","jest-util":"^29.7.0","jsonc-eslint-parser":"^2.1.0","ng-packagr":"20.1.0","nx":"21.3.10","postcss":"^8.4.27","postcss-import":"15.1.0","postcss-preset-env":"9.1.0","postcss-url":"10.1.3","prettier":"^3.5.3","supertest":"^7.1.4","swc-loader":"^0.2.6","tailwindcss":"^3.3.3","testcontainers":"^11.5.1","ts-jest":"29.4.0","ts-node":"10.9.2","tslib":"^2.3.0","typescript":"5.8.3","typescript-eslint":"^8.33.0","webpack-cli":"^5.1.4"},"workspaces":["libs/*","apps/*"],"overrides":{"typescript":"5.8.3","eslint":"^9.28.0","rxjs":"7.8.2","typeorm":{"redis":"^5.8.2"}},"repository":{"type":"git","url":"https://github.com/ridyio/ridy-monorepo.git"},"publishConfig":{"access":"restricted"},"allowScripts":{"cpu-features@0.0.10":true,"core-js@3.43.0":true,"lmdb@3.4.1":true,"msgpackr-extract@3.0.3":true,"nx@21.3.10":true,"protobufjs@7.5.3":true,"sharp@0.34.3":true,"ssh2@1.16.0":true,"unrs-resolver@1.11.1":true,"@apollo/protobufjs@1.2.7":true,"@firebase/util@1.12.1":true,"@nestjs/core@11.1.5":true,"@parcel/watcher@2.6.0":true,"@sentry/cli@2.50.2":true,"@sentry-internal/node-cpu-profiler@2.2.0":true,"@swc/core@1.13.3":true,"fsevents@2.3.3":true,"esbuild@0.25.5":true}}');
 
 /***/ }),
 /* 122 */
@@ -52879,7 +52990,7 @@ Object.defineProperty(exports, "AnnouncementModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _announcementdto = __webpack_require__(123);
@@ -52888,7 +52999,7 @@ const _updateannouncementinput = __webpack_require__(125);
 const _announcementresolver = __webpack_require__(126);
 const _announcementservice = __webpack_require__(128);
 const _typeorm = __webpack_require__(16);
-const _bullmq = __webpack_require__(28);
+const _bullmq = __webpack_require__(29);
 const _announcementprocessor = __webpack_require__(130);
 let AnnouncementModule = class AnnouncementModule {
 };
@@ -52975,7 +53086,7 @@ Object.defineProperty(exports, "AnnouncementDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _announcementauthorizer = __webpack_require__(124);
@@ -53352,8 +53463,8 @@ const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
 const _common = __webpack_require__(7);
 const _typeorm = __webpack_require__(16);
-const _bullmq = __webpack_require__(28);
-const _bullmq1 = __webpack_require__(29);
+const _bullmq = __webpack_require__(29);
+const _bullmq1 = __webpack_require__(30);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 let AnnouncementService = class AnnouncementService {
@@ -53446,12 +53557,12 @@ Object.defineProperty(exports, "AnnouncementNotificationProcessor", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
-const _bullmq = __webpack_require__(28);
+const _bullmq = __webpack_require__(29);
 const _common = __webpack_require__(7);
 const _typeorm = __webpack_require__(16);
 const _typeorm1 = __webpack_require__(19);
 const _database = __webpack_require__(18);
-const _firebaseadmin = __webpack_require__(26);
+const _firebaseadmin = __webpack_require__(27);
 let AnnouncementNotificationProcessor = class AnnouncementNotificationProcessor extends _bullmq.WorkerHost {
     constructor(announcementRepository, driverRepository, customerRepository, smsService){
         super(), this.announcementRepository = announcementRepository, this.driverRepository = driverRepository, this.customerRepository = customerRepository, this.smsService = smsService, this.logger = new _common.Logger(AnnouncementNotificationProcessor.name);
@@ -53847,12 +53958,12 @@ const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
 const _common = __webpack_require__(7);
-const _fs = __webpack_require__(23);
+const _fs = __webpack_require__(24);
 const _schedule = __webpack_require__(17);
 const _typeorm = __webpack_require__(16);
-const _firebaseadmin = __webpack_require__(26);
+const _firebaseadmin = __webpack_require__(27);
 const _app = __webpack_require__(118);
-const _licenseverify = __webpack_require__(21);
+const _licenseverify = __webpack_require__(22);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const TZ = 'Asia/Kolkata';
@@ -53953,13 +54064,19 @@ let ScheduledNotificationService = class ScheduledNotificationService {
                 date
             }).execute();
             if (!claim.affected) continue;
+            const progress = {
+                sent: 0
+            };
             try {
-                await this.send(n);
+                await this.send(n, progress);
             } catch (error) {
                 this.logger.error(`Scheduled notification ${n.id} failed, will retry`, error);
-                await this.repo.update(n.id, {
-                    lastSentDate: n.lastSentDate ?? null
-                });
+                // Retry only if nothing was sent, so users never get duplicates
+                if (progress.sent === 0) {
+                    await this.repo.update(n.id, {
+                        lastSentDate: n.lastSentDate ?? null
+                    });
+                }
             }
         }
     }
@@ -53975,7 +54092,9 @@ let ScheduledNotificationService = class ScheduledNotificationService {
             credential: _firebaseadmin.credential.cert(filePath)
         });
     }
-    async send(n) {
+    async send(n, progress = {
+        sent: 0
+    }) {
         await this.ensureFirebase();
         const tokens = new Set(); // de-duplication only
         let success = 0;
@@ -54003,6 +54122,7 @@ let ScheduledNotificationService = class ScheduledNotificationService {
             success += result.successCount;
             failure += result.failureCount;
             total += batch.length;
+            progress.sent += batch.length;
             batch = [];
         };
         const addToken = async (t)=>{
@@ -54156,7 +54276,7 @@ Object.defineProperty(exports, "OperatorModule", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -54168,11 +54288,11 @@ const _operatorservice = __webpack_require__(139);
 const _operatorresolver = __webpack_require__(141);
 const _operatorroleinput = __webpack_require__(144);
 const _operatorsessiondto = __webpack_require__(76);
-const _promises = __webpack_require__(30);
-const _licenseverify = __webpack_require__(21);
+const _promises = __webpack_require__(31);
+const _licenseverify = __webpack_require__(22);
 const _typeorm = __webpack_require__(16);
 const _typeorm1 = __webpack_require__(19);
-const _fs = __webpack_require__(23);
+const _fs = __webpack_require__(24);
 const _updateoperatorinput = __webpack_require__(145);
 let OperatorModule = class OperatorModule {
     constructor(operatorRoleRepository, operatorRepository){
@@ -54376,7 +54496,7 @@ Object.defineProperty(exports, "CreateOperatorInput", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _operatorauthorizer = __webpack_require__(74);
 let CreateOperatorInput = class CreateOperatorInput {
@@ -54449,7 +54569,7 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _apollo = __webpack_require__(3);
 const _typeorm1 = __webpack_require__(19);
-const _licenseverify = __webpack_require__(21);
+const _licenseverify = __webpack_require__(22);
 const _passwordutil = __webpack_require__(140);
 let OperatorService = class OperatorService {
     constructor(repo, configService, roleRepo, sessionRepo){
@@ -54625,7 +54745,7 @@ _export(exports, {
         return verifyPassword;
     }
 });
-const _crypto = __webpack_require__(32);
+const _crypto = __webpack_require__(20);
 const PREFIX = 'scrypt$';
 function isHashed(stored) {
     return typeof stored === 'string' && stored.startsWith(PREFIX);
@@ -54960,7 +55080,7 @@ Object.defineProperty(exports, "UpdateOperatorInput", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _operatorauthorizer = __webpack_require__(74);
 let UpdateOperatorInput = class UpdateOperatorInput {
@@ -55413,7 +55533,7 @@ Object.defineProperty(exports, "CarModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -55510,7 +55630,7 @@ Object.defineProperty(exports, "CarColorDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _carauthorizer = __webpack_require__(154);
 let CarColorDTO = class CarColorDTO {
@@ -55597,7 +55717,7 @@ Object.defineProperty(exports, "CarModelDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _carauthorizer = __webpack_require__(154);
 let CarModelDTO = class CarModelDTO {
@@ -55692,7 +55812,7 @@ const _common = __webpack_require__(7);
 const _configurationcontroller = __webpack_require__(159);
 const _configurationresolver = __webpack_require__(160);
 const _configurationservice = __webpack_require__(161);
-const _licenseverify = __webpack_require__(21);
+const _licenseverify = __webpack_require__(22);
 let ConfigurationModule = class ConfigurationModule {
 };
 ConfigurationModule = _ts_decorate._([
@@ -55976,11 +56096,11 @@ const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _axios = __webpack_require__(14);
 const _common = __webpack_require__(7);
-const _rxjs = __webpack_require__(25);
+const _rxjs = __webpack_require__(26);
 const _database = __webpack_require__(18);
-const _fs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(23));
+const _fs = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(24));
 const _apollo = __webpack_require__(3);
-const _licenseverify = __webpack_require__(21);
+const _licenseverify = __webpack_require__(22);
 let ConfigurationService = class ConfigurationService {
     constructor(licenseVerifyService, httpService){
         this.licenseVerifyService = licenseVerifyService;
@@ -56373,7 +56493,7 @@ Object.defineProperty(exports, "CouponModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -56590,7 +56710,7 @@ Object.defineProperty(exports, "CampaignDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _campaigncodedto = __webpack_require__(167);
 const _database = __webpack_require__(18);
 let CampaignDTO = class CampaignDTO {
@@ -56702,7 +56822,7 @@ Object.defineProperty(exports, "CampaignCodeDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _customerdto = __webpack_require__(93);
 let CampaignCodeDTO = class CampaignCodeDTO {
 };
@@ -56764,8 +56884,8 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _path = __webpack_require__(10);
-const _crypto = __webpack_require__(32);
-const _promises = __webpack_require__(30);
+const _crypto = __webpack_require__(20);
+const _promises = __webpack_require__(31);
 const _json2csv = __webpack_require__(44);
 let CouponService = class CouponService {
     constructor(couponRepository, campaignRepository, campaignCodeRepository){
@@ -57142,7 +57262,7 @@ Object.defineProperty(exports, "DriverModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -57827,7 +57947,7 @@ const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let OnlineDriver = class OnlineDriver {
 };
 _ts_decorate._([
@@ -58587,7 +58707,7 @@ Object.defineProperty(exports, "DriverNoteDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _operatordto = __webpack_require__(72);
 let DriverNoteDTO = class DriverNoteDTO {
 };
@@ -58687,7 +58807,7 @@ const _exportresolver = __webpack_require__(54);
 const _driverdto = __webpack_require__(65);
 const _nestjsquerycore = __webpack_require__(56);
 const _database = __webpack_require__(18);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _drivertransactiondto = __webpack_require__(86);
 const BaseDriverExportResolver = (0, _exportresolver.ExportResolver)(_driverdto.DriverDTO, {
     exportFormat: 'csv',
@@ -58744,7 +58864,7 @@ const _ts_param = __webpack_require__(38);
 const _common = __webpack_require__(7);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
-const _classtransformer = __webpack_require__(24);
+const _classtransformer = __webpack_require__(25);
 const _driverlocationupdatedto = __webpack_require__(182);
 const _clusteredlocationdto = __webpack_require__(183);
 let DriverSubscriptionService = class DriverSubscriptionService {
@@ -58841,7 +58961,7 @@ Object.defineProperty(exports, "FeedbackModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -58961,7 +59081,7 @@ Object.defineProperty(exports, "FleetModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -59323,7 +59443,7 @@ Object.defineProperty(exports, "CreateFleetInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let CreateFleetInput = class CreateFleetInput {
 };
@@ -59439,7 +59559,7 @@ Object.defineProperty(exports, "FleetStaffSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _sessioninfodto = __webpack_require__(77);
 let FleetStaffSessionDTO = class FleetStaffSessionDTO {
 };
@@ -59477,7 +59597,7 @@ Object.defineProperty(exports, "FleetStaffDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _mediadto = __webpack_require__(75);
 let FleetStaffDTO = class FleetStaffDTO {
@@ -59773,7 +59893,7 @@ Object.defineProperty(exports, "UpdateFleetInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let UpdateFleetInput = class UpdateFleetInput {
 };
@@ -59903,7 +60023,7 @@ const _graphql = __webpack_require__(15);
 const _exportresolver = __webpack_require__(54);
 const _nestjsquerycore = __webpack_require__(56);
 const _database = __webpack_require__(18);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _fleetdto = __webpack_require__(103);
 const _fleettransactiondto = __webpack_require__(100);
 let FleetExportResolver = class FleetExportResolver extends (0, _exportresolver.ExportResolver)(_fleetdto.FleetDTO, {
@@ -59953,7 +60073,7 @@ Object.defineProperty(exports, "OrderModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _typeorm = __webpack_require__(16);
@@ -60292,7 +60412,7 @@ Object.defineProperty(exports, "ServiceCategoryWithCostDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _servicewithcostdto = __webpack_require__(206);
 let ServiceCategoryWithCostDTO = class ServiceCategoryWithCostDTO {
@@ -60332,7 +60452,7 @@ Object.defineProperty(exports, "ServiceWithCostDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _mediadto = __webpack_require__(75);
@@ -61052,7 +61172,7 @@ _export(exports, {
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _pageinfodto = __webpack_require__(212);
 const _requestactivitydto = __webpack_require__(102);
@@ -61422,7 +61542,7 @@ Object.defineProperty(exports, "OrderCancelReasonDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _serviceauthorizer = __webpack_require__(84);
@@ -61644,7 +61764,7 @@ Object.defineProperty(exports, "TaxiOrderNoteDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _operatordto = __webpack_require__(72);
 let TaxiOrderNoteDTO = class TaxiOrderNoteDTO {
 };
@@ -61807,7 +61927,7 @@ Object.defineProperty(exports, "TaxiOrderExportResolver", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _exportresolver = __webpack_require__(54);
 const _orderdto = __webpack_require__(69);
 const _nestjsquerycore = __webpack_require__(56);
@@ -61846,7 +61966,7 @@ Object.defineProperty(exports, "PaymentGatewayModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -62061,7 +62181,7 @@ Object.defineProperty(exports, "PayoutModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _payoutmethoddto = __webpack_require__(88);
 const _database = __webpack_require__(18);
@@ -62266,9 +62386,9 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _json2csv = __webpack_require__(44);
-const _promises = __webpack_require__(30);
+const _promises = __webpack_require__(31);
 const _path = __webpack_require__(10);
-const _stripe = __webpack_require__(27);
+const _stripe = __webpack_require__(28);
 let PayoutService = class PayoutService {
     constructor(regionRepository, payoutMethodRepository, driverWalletRepository, shopWalletRepository, parkingWalletRepository, driverTransactionRepository, shopTransactionRepository, parkingTransactionRepository){
         this.regionRepository = regionRepository;
@@ -62766,7 +62886,7 @@ const _database = __webpack_require__(18);
 const _taxipayoutservice = __webpack_require__(230);
 const _taxipayoutresolver = __webpack_require__(231);
 const _operatormodule = __webpack_require__(137);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _jwtauthguard = __webpack_require__(39);
 const _taxipayoutsessionpayoutmethoddetaildto = __webpack_require__(236);
 const _taxipayoutsessiondto = __webpack_require__(235);
@@ -62872,9 +62992,9 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _json2csv = __webpack_require__(44);
-const _promises = __webpack_require__(30);
+const _promises = __webpack_require__(31);
 const _path = __webpack_require__(10);
-const _stripe = /*#__PURE__*/ _interop_require_default._(__webpack_require__(27));
+const _stripe = /*#__PURE__*/ _interop_require_default._(__webpack_require__(28));
 const _apollo = __webpack_require__(3);
 let TaxiPayoutService = class TaxiPayoutService {
     constructor(payoutSessionRepository, payoutSessionPayoutMethodDetailRepository, driverTransactionRepository, driverWalletRepository, regionRepository, payoutMethodRepository){
@@ -63435,7 +63555,7 @@ Object.defineProperty(exports, "TaxiPayoutSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _taxipayoutsessionpayoutmethoddetaildto = __webpack_require__(236);
 const _drivertransactiondto = __webpack_require__(86);
@@ -63505,7 +63625,7 @@ Object.defineProperty(exports, "TaxiPayoutSessionPayoutMethodDetailDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _payoutmethoddto = __webpack_require__(88);
 const _drivertransactiondto = __webpack_require__(86);
@@ -63694,7 +63814,7 @@ const _database = __webpack_require__(18);
 const _shoppayoutservice = __webpack_require__(241);
 const _shoppayoutresolver = __webpack_require__(242);
 const _operatormodule = __webpack_require__(137);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _jwtauthguard = __webpack_require__(39);
 const _shoppayoutsessionpayoutmethoddetaildto = __webpack_require__(244);
 const _shoppayoutsessiondto = __webpack_require__(243);
@@ -63798,9 +63918,9 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _json2csv = __webpack_require__(44);
-const _promises = __webpack_require__(30);
+const _promises = __webpack_require__(31);
 const _path = __webpack_require__(10);
-const _stripe = /*#__PURE__*/ _interop_require_default._(__webpack_require__(27));
+const _stripe = /*#__PURE__*/ _interop_require_default._(__webpack_require__(28));
 const _apollo = __webpack_require__(3);
 let ShopPayoutService = class ShopPayoutService {
     constructor(payoutSessionRepository, payoutSessionPayoutMethodDetailRepository, shopTransactionRepository, shopWalletRepository){
@@ -64085,7 +64205,7 @@ Object.defineProperty(exports, "ShopPayoutSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _shoppayoutsessionpayoutmethoddetaildto = __webpack_require__(244);
 const _payoutmethoddto = __webpack_require__(88);
@@ -64155,7 +64275,7 @@ Object.defineProperty(exports, "ShopPayoutSessionPayoutMethodDetailDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _payoutmethoddto = __webpack_require__(88);
 const _shoptransactiondto = __webpack_require__(245);
@@ -64197,7 +64317,7 @@ Object.defineProperty(exports, "ShopTransactionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _shopdto = __webpack_require__(246);
 const _savedpaymentmethoddto = __webpack_require__(99);
@@ -64335,7 +64455,7 @@ Object.defineProperty(exports, "ShopDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _mediadto = __webpack_require__(75);
 const _database = __webpack_require__(18);
 const _shopitempresetdto = __webpack_require__(247);
@@ -64522,7 +64642,7 @@ Object.defineProperty(exports, "ShopItemPresetDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _itemcategorydto = __webpack_require__(248);
 const _itemdto = __webpack_require__(249);
 const _database = __webpack_require__(18);
@@ -64572,7 +64692,7 @@ Object.defineProperty(exports, "ItemCategoryDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _itemdto = __webpack_require__(249);
 const _shopitempresetdto = __webpack_require__(247);
 let ItemCategoryDTO = class ItemCategoryDTO {
@@ -64615,7 +64735,7 @@ Object.defineProperty(exports, "ItemDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _mediadto = __webpack_require__(75);
 const _itemvariantdto = __webpack_require__(250);
 const _itemoptiondto = __webpack_require__(251);
@@ -64711,7 +64831,7 @@ Object.defineProperty(exports, "ItemVariantDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _itemdto = __webpack_require__(249);
 let ItemVariantDTO = class ItemVariantDTO {
 };
@@ -64760,7 +64880,7 @@ Object.defineProperty(exports, "ItemOptionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let ItemOptionDTO = class ItemOptionDTO {
 };
 _ts_decorate._([
@@ -64807,7 +64927,7 @@ Object.defineProperty(exports, "ShopFeedbackDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _shopfeedbackparameterdto = __webpack_require__(253);
 const _shopordercartdto = __webpack_require__(254);
@@ -64871,7 +64991,7 @@ Object.defineProperty(exports, "ShopFeedbackParameterDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let ShopFeedbackParameterDTO = class ShopFeedbackParameterDTO {
 };
 _ts_decorate._([
@@ -64912,7 +65032,7 @@ Object.defineProperty(exports, "ShopOrderCartDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _shopdto = __webpack_require__(246);
 const _shoporderdto = __webpack_require__(255);
 const _shoptransactiondto = __webpack_require__(245);
@@ -64995,7 +65115,7 @@ Object.defineProperty(exports, "ShopOrderDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _shopordercartdto = __webpack_require__(254);
 const _database = __webpack_require__(18);
 const _paymentgatewaydto = __webpack_require__(90);
@@ -65127,7 +65247,7 @@ Object.defineProperty(exports, "ShopOrderStatusHistoryDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _shopordercartdto = __webpack_require__(254);
 let ShopOrderStatusHistoryDTO = class ShopOrderStatusHistoryDTO {
@@ -65181,7 +65301,7 @@ Object.defineProperty(exports, "ShopOrderCartItemDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _itemvariantdto = __webpack_require__(250);
 const _itemoptiondto = __webpack_require__(251);
 const _itemdto = __webpack_require__(249);
@@ -65232,7 +65352,7 @@ Object.defineProperty(exports, "ShopCategoryDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _mediadto = __webpack_require__(75);
 const _shopdto = __webpack_require__(246);
@@ -65341,7 +65461,7 @@ Object.defineProperty(exports, "ShopSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let ShopSessionDTO = class ShopSessionDTO {
 };
@@ -65415,7 +65535,7 @@ Object.defineProperty(exports, "ShopWalletDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _shopdto = __webpack_require__(246);
 let ShopWalletDTO = class ShopWalletDTO {
 };
@@ -65576,7 +65696,7 @@ const _database = __webpack_require__(18);
 const _parkingpayoutservice = __webpack_require__(265);
 const _parkingpayoutresolver = __webpack_require__(266);
 const _operatormodule = __webpack_require__(137);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _jwtauthguard = __webpack_require__(39);
 const _parkingpayoutsessionpayoutmethoddetaildto = __webpack_require__(268);
 const _parkingpayoutsessiondto = __webpack_require__(267);
@@ -65680,9 +65800,9 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _json2csv = __webpack_require__(44);
-const _promises = __webpack_require__(30);
+const _promises = __webpack_require__(31);
 const _path = __webpack_require__(10);
-const _stripe = /*#__PURE__*/ _interop_require_default._(__webpack_require__(27));
+const _stripe = /*#__PURE__*/ _interop_require_default._(__webpack_require__(28));
 const _apollo = __webpack_require__(3);
 let ParkingPayoutService = class ParkingPayoutService {
     constructor(payoutSessionRepository, payoutSessionPayoutMethodDetailRepository, parkingTransactionRepository, parkingWalletRepository){
@@ -65968,7 +66088,7 @@ Object.defineProperty(exports, "ParkingPayoutSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _parkingpayoutsessionpayoutmethoddetaildto = __webpack_require__(268);
 const _payoutmethoddto = __webpack_require__(88);
@@ -66038,7 +66158,7 @@ Object.defineProperty(exports, "ParkingPayoutSessionPayoutMethodDetailDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _payoutmethoddto = __webpack_require__(88);
 const _parkingtransactiondto = __webpack_require__(269);
@@ -66080,7 +66200,7 @@ Object.defineProperty(exports, "ParkingTransactionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _customerdto = __webpack_require__(93);
 const _savedpaymentmethoddto = __webpack_require__(99);
@@ -66216,7 +66336,7 @@ Object.defineProperty(exports, "RegionModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -66317,7 +66437,7 @@ Object.defineProperty(exports, "CreateRegionInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let CreateRegionInput = class CreateRegionInput {
 };
@@ -66440,7 +66560,7 @@ Object.defineProperty(exports, "CustomerModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -66989,7 +67109,7 @@ Object.defineProperty(exports, "CustomerNoteDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _customerdto = __webpack_require__(93);
 const _operatordto = __webpack_require__(72);
 let CustomerNoteDTO = class CustomerNoteDTO {
@@ -67084,7 +67204,7 @@ Object.defineProperty(exports, "CustomerSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _sessioninfodto = __webpack_require__(77);
 let CustomerSessionDTO = class CustomerSessionDTO {
 };
@@ -67135,7 +67255,7 @@ const _exportresolver = __webpack_require__(54);
 const _customerdto = __webpack_require__(93);
 const _nestjsquerycore = __webpack_require__(56);
 const _database = __webpack_require__(18);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _ridertransactiondto = __webpack_require__(92);
 let CustomerExportResolver = class CustomerExportResolver extends (0, _exportresolver.ExportResolver)(_customerdto.CustomerDTO, {
     pagingStrategy: _nestjsquerygraphql.PagingStrategies.NONE
@@ -67184,7 +67304,7 @@ Object.defineProperty(exports, "ServiceModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -67320,7 +67440,7 @@ Object.defineProperty(exports, "ServiceCategoryDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _serviceauthorizer = __webpack_require__(84);
 const _servicedto = __webpack_require__(79);
@@ -67492,7 +67612,7 @@ const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
 const _nestjsquerycore = __webpack_require__(56);
 const _database = __webpack_require__(18);
-const _promises = __webpack_require__(30);
+const _promises = __webpack_require__(31);
 const _path = __webpack_require__(10);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
@@ -67631,7 +67751,7 @@ Object.defineProperty(exports, "ServiceInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let ServiceInput = class ServiceInput {
 };
@@ -67952,7 +68072,7 @@ Object.defineProperty(exports, "UploadModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -68028,7 +68148,7 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _express = __webpack_require__(9);
-const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(20));
+const _properurljoin = /*#__PURE__*/ _interop_require_default._(__webpack_require__(21));
 const _restjwtauthguard = __webpack_require__(117);
 let AdminUploadController = class AdminUploadController {
     constructor(mediaRepository, driverRepository, driverDocumentRepository){
@@ -68108,7 +68228,7 @@ Object.defineProperty(exports, "SOSModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -68286,7 +68406,7 @@ Object.defineProperty(exports, "SOSActivityDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _operatordto = __webpack_require__(72);
@@ -68340,7 +68460,7 @@ Object.defineProperty(exports, "SOSDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 const _orderdto = __webpack_require__(69);
@@ -68413,7 +68533,7 @@ Object.defineProperty(exports, "SOSReasonDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _sosdto = __webpack_require__(296);
 let SOSReasonDTO = class SOSReasonDTO {
 };
@@ -68659,7 +68779,7 @@ Object.defineProperty(exports, "RewardModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -68720,7 +68840,7 @@ Object.defineProperty(exports, "RewardDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 let RewardDTO = class RewardDTO {
@@ -68818,7 +68938,7 @@ Object.defineProperty(exports, "GiftCardModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _giftbatchdto = __webpack_require__(306);
 const _giftcodedto = __webpack_require__(307);
@@ -68915,7 +69035,7 @@ Object.defineProperty(exports, "GiftBatchDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _giftcodedto = __webpack_require__(307);
 const _giftbatchauthorizer = __webpack_require__(309);
 let GiftBatchDTO = class GiftBatchDTO {
@@ -68977,7 +69097,7 @@ Object.defineProperty(exports, "GiftCodeDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _ridertransactiondto = __webpack_require__(92);
 const _drivertransactiondto = __webpack_require__(86);
 const _giftcodeauthorizer = __webpack_require__(308);
@@ -69134,7 +69254,7 @@ const _typeorm = __webpack_require__(16);
 const _database = __webpack_require__(18);
 const _typeorm1 = __webpack_require__(19);
 const _json2csv = __webpack_require__(44);
-const _promises = __webpack_require__(30);
+const _promises = __webpack_require__(31);
 const _path = __webpack_require__(10);
 const _operatorservice = __webpack_require__(139);
 let GiftCardService = class GiftCardService {
@@ -69347,7 +69467,7 @@ Object.defineProperty(exports, "SMSProviderModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _smsproviderdto = __webpack_require__(314);
 const _nestjsquerytypeorm = __webpack_require__(36);
@@ -69467,7 +69587,7 @@ Object.defineProperty(exports, "SMSProviderDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _smsproviderauthorizer = __webpack_require__(315);
 const _smsdto = __webpack_require__(316);
@@ -69611,7 +69731,7 @@ Object.defineProperty(exports, "SMSDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let SMSDTO = class SMSDTO {
 };
@@ -69916,7 +70036,7 @@ Object.defineProperty(exports, "EmailProviderModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _emailproviderdto = __webpack_require__(322);
 const _emailtemplatedto = __webpack_require__(325);
@@ -70064,7 +70184,7 @@ Object.defineProperty(exports, "EmailProviderDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _emailproviderauthorizer = __webpack_require__(323);
 const _emaildto = __webpack_require__(324);
@@ -70192,7 +70312,7 @@ Object.defineProperty(exports, "EmailDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let EmailDTO = class EmailDTO {
 };
@@ -70280,7 +70400,7 @@ Object.defineProperty(exports, "EmailTemplateDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _emailtemplateauthorizer = __webpack_require__(326);
 let EmailTemplateDTO = class EmailTemplateDTO {
@@ -70737,7 +70857,7 @@ Object.defineProperty(exports, "ShopModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _shopcategorydto = __webpack_require__(258);
@@ -72167,7 +72287,7 @@ Object.defineProperty(exports, "ShopSupportRequestModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _jwtauthguard = __webpack_require__(39);
@@ -72259,7 +72379,7 @@ Object.defineProperty(exports, "ShopSupportRequestDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _shoporderdto = __webpack_require__(255);
 const _operatordto = __webpack_require__(72);
 const _database = __webpack_require__(18);
@@ -72338,7 +72458,7 @@ Object.defineProperty(exports, "ShopSupportRequestActivityDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _operatordto = __webpack_require__(72);
 let ShopSupportRequestActivityDTO = class ShopSupportRequestActivityDTO {
@@ -72768,7 +72888,7 @@ Object.defineProperty(exports, "ShopOrderNoteDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _shoporderdto = __webpack_require__(255);
 const _notedto = __webpack_require__(356);
 const _operatordto = __webpack_require__(72);
@@ -72816,7 +72936,7 @@ Object.defineProperty(exports, "NoteDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _operatordto = __webpack_require__(72);
 let NoteDTO = class NoteDTO {
 };
@@ -72860,7 +72980,7 @@ Object.defineProperty(exports, "CreateShopOrderNoteInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let CreateShopOrderNoteInput = class CreateShopOrderNoteInput {
 };
 _ts_decorate._([
@@ -72977,7 +73097,7 @@ Object.defineProperty(exports, "ShopFeedbackModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _jwtauthguard = __webpack_require__(39);
 const _database = __webpack_require__(18);
 const _shopfeedbackdto = __webpack_require__(252);
@@ -73326,7 +73446,7 @@ Object.defineProperty(exports, "ShopNoteDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _notedto = __webpack_require__(356);
 const _shopdto = __webpack_require__(246);
 const _operatordto = __webpack_require__(72);
@@ -73374,7 +73494,7 @@ Object.defineProperty(exports, "CreateShopNoteInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let CreateShopNoteInput = class CreateShopNoteInput {
 };
 _ts_decorate._([
@@ -73415,7 +73535,7 @@ Object.defineProperty(exports, "ShopLoginSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _sessioninfodto = __webpack_require__(77);
 let ShopLoginSessionDTO = class ShopLoginSessionDTO {
 };
@@ -73453,7 +73573,7 @@ Object.defineProperty(exports, "ShopDeliveryZoneDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let ShopDeliveryZoneDTO = class ShopDeliveryZoneDTO {
 };
@@ -73804,7 +73924,7 @@ Object.defineProperty(exports, "ShopDocumentModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _shopdocumentdto = __webpack_require__(374);
@@ -73910,7 +74030,7 @@ Object.defineProperty(exports, "ShopDocumentDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _shopdocumentretentionpolicydto = __webpack_require__(375);
 let ShopDocumentDTO = class ShopDocumentDTO {
 };
@@ -73969,7 +74089,7 @@ Object.defineProperty(exports, "ShopDocumentRetentionPolicyDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let ShopDocumentRetentionPolicyDTO = class ShopDocumentRetentionPolicyDTO {
 };
 _ts_decorate._([
@@ -74098,7 +74218,7 @@ Object.defineProperty(exports, "ShopToShopDocumentDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _shopdocumentdto = __webpack_require__(374);
 const _shopdocumentretentionpolicydto = __webpack_require__(375);
 const _mediadto = __webpack_require__(75);
@@ -74213,7 +74333,7 @@ _export(exports, {
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _exportresolver = __webpack_require__(54);
 const _nestjsquerycore = __webpack_require__(56);
 const _database = __webpack_require__(18);
@@ -74268,7 +74388,7 @@ Object.defineProperty(exports, "ParkingModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _parkspotdto = __webpack_require__(382);
@@ -74543,7 +74663,7 @@ Object.defineProperty(exports, "ParkSpotDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _mediadto = __webpack_require__(75);
 const _parkorderdto = __webpack_require__(383);
@@ -74749,7 +74869,7 @@ Object.defineProperty(exports, "ParkOrderDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _parkspotdto = __webpack_require__(382);
 const _customerdto = __webpack_require__(93);
@@ -74863,7 +74983,7 @@ Object.defineProperty(exports, "ParkOrderNoteDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _operatordto = __webpack_require__(72);
 const _parkorderdto = __webpack_require__(383);
 let ParkOrderNoteDTO = class ParkOrderNoteDTO {
@@ -74912,7 +75032,7 @@ Object.defineProperty(exports, "ParkOrderActivityDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let ParkOrderActivityDTO = class ParkOrderActivityDTO {
 };
@@ -74960,7 +75080,7 @@ Object.defineProperty(exports, "ParkingFeedbackDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _parkingfeedbackparameterdto = __webpack_require__(387);
 const _parkorderdto = __webpack_require__(383);
@@ -75024,7 +75144,7 @@ Object.defineProperty(exports, "ParkingFeedbackParameterDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let ParkingFeedbackParameterDTO = class ParkingFeedbackParameterDTO {
 };
 _ts_decorate._([
@@ -75399,7 +75519,7 @@ Object.defineProperty(exports, "CreateParkSpotInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let CreateParkSpotInput = class CreateParkSpotInput {
 };
@@ -75661,7 +75781,7 @@ Object.defineProperty(exports, "ParkSpotNoteDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _parkspotdto = __webpack_require__(382);
 const _operatordto = __webpack_require__(72);
 let ParkSpotNoteDTO = class ParkSpotNoteDTO {
@@ -75710,7 +75830,7 @@ Object.defineProperty(exports, "CreateParkSpotNoteInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let CreateParkSpotNoteInput = class CreateParkSpotNoteInput {
 };
 _ts_decorate._([
@@ -75753,7 +75873,7 @@ Object.defineProperty(exports, "CreateParkOrderNoteInput", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let CreateParkOrderNoteInput = class CreateParkOrderNoteInput {
 };
 _ts_decorate._([
@@ -75872,7 +75992,7 @@ Object.defineProperty(exports, "ParkingFeedbackModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _jwtauthguard = __webpack_require__(39);
 const _database = __webpack_require__(18);
 const _parkingfeedbackdto = __webpack_require__(386);
@@ -76096,7 +76216,7 @@ Object.defineProperty(exports, "ParkingSupportRequestModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _jwtauthguard = __webpack_require__(39);
@@ -76188,7 +76308,7 @@ Object.defineProperty(exports, "ParkingSupportRequestDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _operatordto = __webpack_require__(72);
 const _parkorderdto = __webpack_require__(383);
@@ -76257,7 +76377,7 @@ Object.defineProperty(exports, "ParkingSupportRequestActivityDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _operatordto = __webpack_require__(72);
 let ParkingSupportRequestActivityDTO = class ParkingSupportRequestActivityDTO {
@@ -76726,7 +76846,7 @@ Object.defineProperty(exports, "ParkingLoginSessionDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _sessioninfodto = __webpack_require__(77);
 let ParkingLoginSessionDTO = class ParkingLoginSessionDTO {
 };
@@ -76772,7 +76892,7 @@ _export(exports, {
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _exportresolver = __webpack_require__(54);
 const _nestjsquerycore = __webpack_require__(56);
 const _database = __webpack_require__(18);
@@ -77432,7 +77552,7 @@ Object.defineProperty(exports, "LeaderboardItemDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 let LeaderboardItemDTO = class LeaderboardItemDTO {
 };
 _ts_decorate._([
@@ -79371,7 +79491,7 @@ Object.defineProperty(exports, "ZonePriceModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _jwtauthguard = __webpack_require__(39);
@@ -79522,7 +79642,7 @@ Object.defineProperty(exports, "ZonePriceCategoryDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _zonepricedto = __webpack_require__(104);
 const _graphql = __webpack_require__(15);
 let ZonePriceCategoryDTO = class ZonePriceCategoryDTO {
@@ -79588,7 +79708,7 @@ Object.defineProperty(exports, "SurgeModule", ({
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
 const _typeorm = __webpack_require__(16);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _jwtauthguard = __webpack_require__(39);
@@ -80572,7 +80692,7 @@ Object.defineProperty(exports, "SurgeZoneDTO", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 const _database = __webpack_require__(18);
 let SurgeZoneDTO = class SurgeZoneDTO {
@@ -80799,7 +80919,7 @@ _export(exports, {
 });
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _graphql = __webpack_require__(15);
 let SurgeSettingDTO = class SurgeSettingDTO {
 };
@@ -81023,7 +81143,7 @@ Object.defineProperty(exports, "DriverDocumentModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _driverdocumentdto = __webpack_require__(110);
@@ -81268,7 +81388,7 @@ Object.defineProperty(exports, "DriverShiftRuleModule", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _common = __webpack_require__(7);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _database = __webpack_require__(18);
 const _drivershiftruledto = __webpack_require__(483);
@@ -81325,7 +81445,7 @@ Object.defineProperty(exports, "DriverShiftRuleDTO", ({
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 let DriverShiftRuleDTO = class DriverShiftRuleDTO {
 };
@@ -81412,7 +81532,7 @@ Object.defineProperty(exports, "ComplaintModule", ({
     }
 }));
 const _ts_decorate = __webpack_require__(12);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _nestjsquerytypeorm = __webpack_require__(36);
 const _common = __webpack_require__(7);
 const _database = __webpack_require__(18);
@@ -81951,7 +82071,7 @@ _export(exports, {
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
 const _graphql = __webpack_require__(15);
-const _nestjsquerygraphql = __webpack_require__(22);
+const _nestjsquerygraphql = __webpack_require__(23);
 const _database = __webpack_require__(18);
 const _taxisupportrequestdto = __webpack_require__(70);
 const _shopsupportrequestdto = __webpack_require__(346);
@@ -83608,8 +83728,8 @@ const _ts_metadata = __webpack_require__(13);
 const _ts_param = __webpack_require__(38);
 const _common = __webpack_require__(7);
 const _typeorm = __webpack_require__(16);
-const _bullmq = __webpack_require__(28);
-const _bullmq1 = __webpack_require__(29);
+const _bullmq = __webpack_require__(29);
+const _bullmq1 = __webpack_require__(30);
 const _database = __webpack_require__(18);
 const _kycexpirationservice = __webpack_require__(515);
 const _kycexpirationprocessor = __webpack_require__(516);
@@ -83867,7 +83987,7 @@ Object.defineProperty(exports, "KycExpirationProcessor", ({
 }));
 const _ts_decorate = __webpack_require__(12);
 const _ts_metadata = __webpack_require__(13);
-const _bullmq = __webpack_require__(28);
+const _bullmq = __webpack_require__(29);
 const _common = __webpack_require__(7);
 const _kycexpirationservice = __webpack_require__(515);
 let KycExpirationProcessor = class KycExpirationProcessor extends _bullmq.WorkerHost {
@@ -83979,9 +84099,9 @@ const _core = __webpack_require__(8);
 const _express = /*#__PURE__*/ _interop_require_wildcard._(__webpack_require__(9));
 const _path = __webpack_require__(10);
 const _adminapimodule = __webpack_require__(11);
-const _licenseverify = __webpack_require__(21);
+const _licenseverify = __webpack_require__(22);
 const _app = __webpack_require__(118);
-const _firebaseadmin = __webpack_require__(26);
+const _firebaseadmin = __webpack_require__(27);
 const _database = __webpack_require__(18);
 async function bootstrap() {
     await (0, _database.loadSecrets)();
