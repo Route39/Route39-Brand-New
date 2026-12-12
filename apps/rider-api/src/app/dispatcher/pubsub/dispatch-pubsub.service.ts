@@ -112,6 +112,22 @@ export class DispatchPubSubService {
     // Then fetch the updated payload to send to drivers
     const order = await this.buildOrderPayload(orderId);
     const pushData = this.buildPushNotificationData(order);
+    // Ask Google for the road distance only for the 5 nearest drivers in this
+    // wave; the rest keep the straight-line estimate already in the push.
+    const wavePickup = order.waypoints?.[0]?.location;
+    const roadCallDriverIds = new Set<number>(
+      wavePickup
+        ? Array.from(availableDrivers.entries())
+            .filter(([, d]) => !!d?.location)
+            .sort(
+              ([, x], [, y]) =>
+                calculateHaversineDistance(x.location!, wavePickup) -
+                calculateHaversineDistance(y.location!, wavePickup),
+            )
+            .slice(0, 5)
+            .map(([id]) => id)
+        : [],
+    );
     const riderFullName = order.passenger
       ? [order.passenger.firstName, order.passenger.lastName]
           .filter(Boolean)
@@ -120,7 +136,9 @@ export class DispatchPubSubService {
 
     await Promise.all(
       Array.from(availableDrivers.entries()).map(async ([driverId, driver]) => {
-        const roadFields = await this.roadPickupFields(driver.location, order);
+        const roadFields = roadCallDriverIds.has(driverId)
+          ? await this.roadPickupFields(driver.location, order)
+          : {};
         Promise.resolve(
           this.driverNotificationService.requests(
             driver.fcmTokens || [],

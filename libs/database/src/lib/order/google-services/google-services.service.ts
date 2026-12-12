@@ -11,6 +11,36 @@ import { google } from '@googlemaps/routing/build/protos/protos';
 export class GoogleServicesService {
   constructor(private configurationService: SharedConfigurationService) {}
 
+  // One shared Google Routes client, re-created only when the API key changes.
+  // The key is re-checked at most once a minute instead of reading the config file on every call.
+  private routesClient?: RoutesClient;
+  private routesClientKey?: string;
+  private routesKeyCheckedAt = 0;
+
+  private async getRoutesClient(): Promise<RoutesClient> {
+    if (this.routesClient && Date.now() - this.routesKeyCheckedAt < 60_000) {
+      return this.routesClient;
+    }
+    const config = await this.configurationService.getConfiguration();
+    const apiKey = config?.backendMapsAPIKey;
+    this.routesKeyCheckedAt = Date.now();
+    if (!this.routesClient || apiKey !== this.routesClientKey) {
+      const previous = this.routesClient;
+      this.routesClient = new RoutesClient({
+        apiKey,
+        retryOptions: {
+          maxRetries: 3,
+          initialRetryDelayMillis: 1000,
+          retryDelayMultiplier: 2,
+          maxRetryDelayMillis: 10000,
+        },
+      });
+      this.routesClientKey = apiKey;
+      if (previous) previous.close().catch(() => undefined);
+    }
+    return this.routesClient;
+  }
+
   async getSumDistanceAndDuration(points: Point[]): Promise<{
     distance: number;
     duration: number;
@@ -23,17 +53,7 @@ export class GoogleServicesService {
         directions: points,
       };
     }
-    const config = await this.configurationService.getConfiguration();
-
-    let client = new RoutesClient({
-      apiKey: config?.backendMapsAPIKey,
-      retryOptions: {
-        maxRetries: 3,
-        initialRetryDelayMillis: 1000,
-        retryDelayMultiplier: 2,
-        maxRetryDelayMillis: 10000,
-      },
-    });
+    const client = await this.getRoutesClient();
 
     const waypoints = points.map((point) => ({
       location: {
@@ -51,7 +71,7 @@ export class GoogleServicesService {
           destination: waypoints[waypoints.length - 1],
           intermediates: waypoints.length > 2 ? waypoints.slice(1, -1) : [],
           travelMode: 'DRIVE',
-          routingPreference: 'TRAFFIC_AWARE_OPTIMAL',
+          routingPreference: 'TRAFFIC_UNAWARE',
           computeAlternativeRoutes: false,
           polylineQuality: 'OVERVIEW',
           routeModifiers: {
@@ -100,17 +120,7 @@ export class GoogleServicesService {
     shops: ShopEntity[];
     legs: google.maps.routing.v2.IRouteLeg[];
   }> {
-    const config = await this.configurationService.getConfiguration();
-
-    let client = new RoutesClient({
-      apiKey: config?.backendMapsAPIKey,
-      retryOptions: {
-        maxRetries: 3,
-        initialRetryDelayMillis: 1000,
-        retryDelayMultiplier: 2,
-        maxRetryDelayMillis: 10000,
-      },
-    });
+    const client = await this.getRoutesClient();
     // find the farthest shop from the delivery address based on the distance
     // between the delivery address and the shop locations
     const farthestShop = shops.reduce((a, b) => {

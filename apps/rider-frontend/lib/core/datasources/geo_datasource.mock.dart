@@ -71,4 +71,19 @@ class GeoDatasourceImpl implements GeoDatasource {
       Place(LatLng(37.3541, -121.9552), "San Jose", ""),
     ]);
   }
+
+  @override
+  Future<ApiResponse<List<Place>>> searchPlaces({
+    required String query,
+    required LatLng? latLng,
+    required String language,
+    required String sessionToken,
+  }) async => ApiResponse.loaded(<Place>[]);
+
+  @override
+  Future<ApiResponse<Place>> getPlaceDetails({
+    required String placeId,
+    required String language,
+    required String sessionToken,
+  }) async => ApiResponse.loaded(Place(LatLng(0, 0), '', ''));
 }

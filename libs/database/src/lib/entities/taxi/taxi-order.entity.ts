@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinTable,
   ManyToMany,
   ManyToOne,
@@ -60,6 +61,7 @@ export class TaxiOrderEntity {
   @PrimaryGeneratedColumn()
   id!: number;
 
+  @Index('IDX_request_createdOn')
   @CreateDateColumn({ name: 'requestTimestamp' })
   createdOn!: Date;
 
@@ -75,6 +77,7 @@ export class TaxiOrderEntity {
   @Column({ nullable: true })
   finishTimestamp?: Date;
 
+  @Index('IDX_request_status')
   @Column('enum', {
     enum: OrderStatus,
     default: OrderStatus.Requested,

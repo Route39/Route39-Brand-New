@@ -9,6 +9,8 @@ import 'package:ridy/core/graphql/schema.gql.dart';
 import 'package:ridy/core/repositories/order_repository.dart';
 import 'package:ridy/gen/assets.gen.dart';
 
+import 'package:ridy/core/datasources/suggestion_place.dart';
+
 import 'place_result_item.dart';
 
 class PlaceLookupStateView extends StatelessWidget {
@@ -29,7 +31,7 @@ class PlaceLookupStateView extends StatelessWidget {
     Place destination,
     BuildContext context,
   ) async {
-    if (routeOrigin == null) {
+    if (routeOrigin == null || destination is SuggestionPlace) {
       return null;
     }
 
@@ -50,6 +52,19 @@ class PlaceLookupStateView extends StatelessWidget {
         response.data!.getRouteDistance.distance.toInt();
 
     return distanceMeters.toFormattedDistance(context);
+  }
+
+  Future<void> _select(BuildContext context, Place place) async {
+    final resolved = await locator<PlaceLookupBloc>().resolvePlace(place);
+    if (resolved == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not get location. Please try again.')),
+        );
+      }
+      return;
+    }
+    onItemSelected(resolved);
   }
 
   @override
@@ -78,7 +93,7 @@ class PlaceLookupStateView extends StatelessWidget {
                     future: _getRouteDistance(place, context),
                     builder: (context, snapshot) {
                       return PlaceResultItem(
-                        onPressed: () => onItemSelected(place),
+                        onPressed: () => _select(context, place),
                         title: place.title,
                         subtitle: place.address,
                         trailing: snapshot.data,

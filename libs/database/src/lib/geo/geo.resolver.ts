@@ -1,6 +1,7 @@
 import { Args, Int, Query, Resolver } from '@nestjs/graphql';
 import { PlaceDTO } from '@ridy/database';
 import { GeoProvider } from './dto/geo-provider.enum';
+import { PlaceSuggestionDTO } from './dto/place-suggestion.dto';
 import { GoogleGeoService } from './google-geo.service';
 import { NominitamGeoService } from './nominitam-geo.service';
 import { Point } from '../interfaces/point';
@@ -57,6 +58,25 @@ export class GeoResolver {
         language,
       });
     }
+  }
+
+  @Query(() => [PlaceSuggestionDTO])
+  async searchPlaces(
+    @Args('keyword') keyword: string,
+    @Args('location', { nullable: true }) location?: Point,
+    @Args('language', { nullable: true }) language?: string,
+    @Args('sessionToken', { nullable: true }) sessionToken?: string,
+  ): Promise<PlaceSuggestionDTO[]> {
+    return this.googleGeoService.searchPlaces({ keyword, location, language, sessionToken });
+  }
+
+  @Query(() => PlaceDTO)
+  async getPlaceDetails(
+    @Args('placeId') placeId: string,
+    @Args('language', { nullable: true }) language?: string,
+    @Args('sessionToken', { nullable: true }) sessionToken?: string,
+  ): Promise<PlaceDTO> {
+    return this.googleGeoService.getPlaceDetails({ placeId, language, sessionToken });
   }
 
   @Query(() => PlaceDTO)

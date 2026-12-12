@@ -4,6 +4,7 @@ import { PlaceDTO } from '../interfaces';
 import { REDIS } from '../redis';
 import { RedisClientType } from 'redis';
 import { latLngToCell } from 'h3-js';
+import { PlaceSuggestionDTO } from './dto/place-suggestion.dto';
 import { AddressType, Client } from '@googlemaps/google-maps-services-js';
 
 @Injectable()
@@ -205,6 +206,74 @@ export class GoogleGeoService {
     }
 
     return results;
+  }
+
+  // Rapido-style search: suggestions only (no coordinates), billed as one session with getPlaceDetails
+  async searchPlaces(input: {
+    keyword: string;
+    location?: { lat: number; lng: number };
+    language?: string;
+    sessionToken?: string;
+  }): Promise<PlaceSuggestionDTO[]> {
+    const keyword = input.keyword.trim();
+    if (keyword.length < 3) return [];
+    const cacheKey = input.location
+      ? `geo:suggest:${(input.language ?? 'any').toLowerCase()}:${keyword.toLowerCase()}:city:${this.cityCell(input.location.lat, input.location.lng)}:v1`
+      : null;
+    if (cacheKey) {
+      const cached = await this.redis.get(cacheKey).catch(() => null);
+      if (cached) return JSON.parse(cached);
+    }
+    const config = await this.configurationService.getConfiguration();
+    const client = new Client({});
+    const resp = await client
+      .placeAutocomplete({
+        params: {
+          input: keyword,
+          key: config.backendMapsAPIKey!,
+          language: input.language,
+          location: input.location ? `${input.location.lat},${input.location.lng}` : undefined,
+          radius: input.location ? 50000 : undefined,
+          components: ['country:in'],
+          sessiontoken: input.sessionToken,
+        },
+      })
+      .catch(() => null);
+    const results: PlaceSuggestionDTO[] = (resp?.data?.predictions ?? []).map((p) => ({
+      placeId: p.place_id,
+      title: p.structured_formatting?.main_text || p.description,
+      address: p.structured_formatting?.secondary_text || '',
+    }));
+    if (cacheKey && results.length) {
+      await this.redis.setEx(cacheKey, this.TTL_PLACES_SEC, JSON.stringify(results)).catch(() => {});
+    }
+    return results;
+  }
+
+  // Called only when the rider taps a suggestion (same sessionToken closes the session)
+  async getPlaceDetails(input: {
+    placeId: string;
+    language?: string;
+    sessionToken?: string;
+  }): Promise<PlaceDTO> {
+    const config = await this.configurationService.getConfiguration();
+    const client = new Client({});
+    const resp = await client.placeDetails({
+      params: {
+        place_id: input.placeId,
+        key: config.backendMapsAPIKey!,
+        fields: ['geometry', 'name', 'formatted_address'],
+        language: input.language as any,
+        sessiontoken: input.sessionToken,
+      },
+    });
+    const r = resp.data.result;
+    if (!r?.geometry?.location) throw new Error('PLACE_NOT_FOUND');
+    return {
+      point: { lat: r.geometry.location.lat, lng: r.geometry.location.lng },
+      title: r.name || '',
+      address: r.formatted_address || '',
+    };
   }
 
   async reverseGeocode(input: {

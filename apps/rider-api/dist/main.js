@@ -17361,6 +17361,7 @@ taxi_order_entity_ts_decorate([
     taxi_order_entity_ts_metadata("design:type", Number)
 ], TaxiOrderEntity.prototype, "id", void 0);
 taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Index)('IDX_request_createdOn'),
     (0,external_typeorm_.CreateDateColumn)({
         name: 'requestTimestamp'
     }),
@@ -17386,6 +17387,7 @@ taxi_order_entity_ts_decorate([
     taxi_order_entity_ts_metadata("design:type", typeof Date === "undefined" ? Object : Date)
 ], TaxiOrderEntity.prototype, "finishTimestamp", void 0);
 taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Index)('IDX_request_status'),
     (0,external_typeorm_.Column)('enum', {
         enum: OrderStatus,
         default: OrderStatus.Requested
@@ -21753,6 +21755,42 @@ var GeoProvider = /*#__PURE__*/ function(GeoProvider) {
 
 // EXTERNAL MODULE: external "@nestjs/axios"
 var axios_ = __webpack_require__(17);
+;// ../../libs/database/src/lib/geo/dto/place-suggestion.dto.ts
+function place_suggestion_dto_ts_decorate(decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for(var i = decorators.length - 1; i >= 0; i--)if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+function place_suggestion_dto_ts_metadata(k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+}
+
+var PlaceSuggestionDTO = function PlaceSuggestionDTO() {
+    "use strict";
+};
+place_suggestion_dto_ts_decorate([
+    (0,graphql_.Field)(function() {
+        return String;
+    }),
+    place_suggestion_dto_ts_metadata("design:type", String)
+], PlaceSuggestionDTO.prototype, "placeId", void 0);
+place_suggestion_dto_ts_decorate([
+    (0,graphql_.Field)(function() {
+        return String;
+    }),
+    place_suggestion_dto_ts_metadata("design:type", String)
+], PlaceSuggestionDTO.prototype, "title", void 0);
+place_suggestion_dto_ts_decorate([
+    (0,graphql_.Field)(function() {
+        return String;
+    }),
+    place_suggestion_dto_ts_metadata("design:type", String)
+], PlaceSuggestionDTO.prototype, "address", void 0);
+PlaceSuggestionDTO = place_suggestion_dto_ts_decorate([
+    (0,graphql_.ObjectType)('PlaceSuggestion')
+], PlaceSuggestionDTO);
+
 ;// external "fs"
 const external_fs_namespaceObject = require("fs");
 ;// ../../libs/database/src/lib/config/shared-configuration.service.ts
@@ -28525,6 +28563,141 @@ var GoogleGeoService = /*#__PURE__*/ function() {
             });
         }).call(this);
     };
+    // Rapido-style search: suggestions only (no coordinates), billed as one session with getPlaceDetails
+    _proto.searchPlaces = function searchPlaces(input) {
+        return google_geo_service_async_to_generator(function() {
+            var _resp_data, keyword, _input_language, cacheKey, cached, config, client, resp, _resp_data_predictions, results;
+            return google_geo_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        keyword = input.keyword.trim();
+                        if (keyword.length < 3) return [
+                            2,
+                            []
+                        ];
+                        cacheKey = input.location ? "geo:suggest:" + ((_input_language = input.language) != null ? _input_language : 'any').toLowerCase() + ":" + keyword.toLowerCase() + ":city:" + this.cityCell(input.location.lat, input.location.lng) + ":v1" : null;
+                        if (!cacheKey) return [
+                            3,
+                            2
+                        ];
+                        return [
+                            4,
+                            this.redis.get(cacheKey).catch(function() {
+                                return null;
+                            })
+                        ];
+                    case 1:
+                        cached = _state.sent();
+                        if (cached) return [
+                            2,
+                            JSON.parse(cached)
+                        ];
+                        _state.label = 2;
+                    case 2:
+                        return [
+                            4,
+                            this.configurationService.getConfiguration()
+                        ];
+                    case 3:
+                        config = _state.sent();
+                        client = new google_maps_services_js_namespaceObject.Client({});
+                        return [
+                            4,
+                            client.placeAutocomplete({
+                                params: {
+                                    input: keyword,
+                                    key: config.backendMapsAPIKey,
+                                    language: input.language,
+                                    location: input.location ? input.location.lat + "," + input.location.lng : undefined,
+                                    radius: input.location ? 50000 : undefined,
+                                    components: [
+                                        'country:in'
+                                    ],
+                                    sessiontoken: input.sessionToken
+                                }
+                            }).catch(function() {
+                                return null;
+                            })
+                        ];
+                    case 4:
+                        resp = _state.sent();
+                        results = ((_resp_data_predictions = resp == null ? void 0 : (_resp_data = resp.data) == null ? void 0 : _resp_data.predictions) != null ? _resp_data_predictions : []).map(function(p) {
+                            var _p_structured_formatting, _p_structured_formatting1;
+                            return {
+                                placeId: p.place_id,
+                                title: ((_p_structured_formatting = p.structured_formatting) == null ? void 0 : _p_structured_formatting.main_text) || p.description,
+                                address: ((_p_structured_formatting1 = p.structured_formatting) == null ? void 0 : _p_structured_formatting1.secondary_text) || ''
+                            };
+                        });
+                        if (!(cacheKey && results.length)) return [
+                            3,
+                            6
+                        ];
+                        return [
+                            4,
+                            this.redis.setEx(cacheKey, this.TTL_PLACES_SEC, JSON.stringify(results)).catch(function() {})
+                        ];
+                    case 5:
+                        _state.sent();
+                        _state.label = 6;
+                    case 6:
+                        return [
+                            2,
+                            results
+                        ];
+                }
+            });
+        }).call(this);
+    };
+    // Called only when the rider taps a suggestion (same sessionToken closes the session)
+    _proto.getPlaceDetails = function getPlaceDetails(input) {
+        return google_geo_service_async_to_generator(function() {
+            var _r_geometry, config, client, resp, r;
+            return google_geo_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        return [
+                            4,
+                            this.configurationService.getConfiguration()
+                        ];
+                    case 1:
+                        config = _state.sent();
+                        client = new google_maps_services_js_namespaceObject.Client({});
+                        return [
+                            4,
+                            client.placeDetails({
+                                params: {
+                                    place_id: input.placeId,
+                                    key: config.backendMapsAPIKey,
+                                    fields: [
+                                        'geometry',
+                                        'name',
+                                        'formatted_address'
+                                    ],
+                                    language: input.language,
+                                    sessiontoken: input.sessionToken
+                                }
+                            })
+                        ];
+                    case 2:
+                        resp = _state.sent();
+                        r = resp.data.result;
+                        if (!(r == null ? void 0 : (_r_geometry = r.geometry) == null ? void 0 : _r_geometry.location)) throw new Error('PLACE_NOT_FOUND');
+                        return [
+                            2,
+                            {
+                                point: {
+                                    lat: r.geometry.location.lat,
+                                    lng: r.geometry.location.lng
+                                },
+                                title: r.name || '',
+                                address: r.formatted_address || ''
+                            }
+                        ];
+                }
+            });
+        }).call(this);
+    };
     _proto.reverseGeocode = function reverseGeocode(input) {
         return google_geo_service_async_to_generator(function() {
             var geoKey, hits, _hits__member, memberId, h, config, client, response, place, dto, memberId1, _dto_city;
@@ -29069,6 +29242,7 @@ function geo_resolver_ts_param(paramIndex, decorator) {
 
 
 
+
 var GeoResolver = /*#__PURE__*/ function() {
     "use strict";
     function GeoResolver(googleGeoService, nominitamGeoService, configService) {
@@ -29125,6 +29299,35 @@ var GeoResolver = /*#__PURE__*/ function() {
                         // removed by dead control flow
 {}
                 }
+            });
+        }).call(this);
+    };
+    _proto.searchPlaces = function searchPlaces(keyword, location, language, sessionToken) {
+        return geo_resolver_async_to_generator(function() {
+            return geo_resolver_ts_generator(this, function(_state) {
+                return [
+                    2,
+                    this.googleGeoService.searchPlaces({
+                        keyword: keyword,
+                        location: location,
+                        language: language,
+                        sessionToken: sessionToken
+                    })
+                ];
+            });
+        }).call(this);
+    };
+    _proto.getPlaceDetails = function getPlaceDetails(placeId, language, sessionToken) {
+        return geo_resolver_async_to_generator(function() {
+            return geo_resolver_ts_generator(this, function(_state) {
+                return [
+                    2,
+                    this.googleGeoService.getPlaceDetails({
+                        placeId: placeId,
+                        language: language,
+                        sessionToken: sessionToken
+                    })
+                ];
             });
         }).call(this);
     };
@@ -29220,6 +29423,50 @@ geo_resolver_ts_decorate([
     ]),
     geo_resolver_ts_metadata("design:returntype", Promise)
 ], GeoResolver.prototype, "getPlaces", null);
+geo_resolver_ts_decorate([
+    (0,graphql_.Query)(function() {
+        return [
+            PlaceSuggestionDTO
+        ];
+    }),
+    geo_resolver_ts_param(0, (0,graphql_.Args)('keyword')),
+    geo_resolver_ts_param(1, (0,graphql_.Args)('location', {
+        nullable: true
+    })),
+    geo_resolver_ts_param(2, (0,graphql_.Args)('language', {
+        nullable: true
+    })),
+    geo_resolver_ts_param(3, (0,graphql_.Args)('sessionToken', {
+        nullable: true
+    })),
+    geo_resolver_ts_metadata("design:type", Function),
+    geo_resolver_ts_metadata("design:paramtypes", [
+        String,
+        typeof Point === "undefined" ? Object : Point,
+        String,
+        String
+    ]),
+    geo_resolver_ts_metadata("design:returntype", Promise)
+], GeoResolver.prototype, "searchPlaces", null);
+geo_resolver_ts_decorate([
+    (0,graphql_.Query)(function() {
+        return PlaceDTO;
+    }),
+    geo_resolver_ts_param(0, (0,graphql_.Args)('placeId')),
+    geo_resolver_ts_param(1, (0,graphql_.Args)('language', {
+        nullable: true
+    })),
+    geo_resolver_ts_param(2, (0,graphql_.Args)('sessionToken', {
+        nullable: true
+    })),
+    geo_resolver_ts_metadata("design:type", Function),
+    geo_resolver_ts_metadata("design:paramtypes", [
+        String,
+        String,
+        String
+    ]),
+    geo_resolver_ts_metadata("design:returntype", Promise)
+], GeoResolver.prototype, "getPlaceDetails", null);
 geo_resolver_ts_decorate([
     (0,graphql_.Query)(function() {
         return PlaceDTO;
@@ -30488,11 +30735,56 @@ var GoogleServicesService = /*#__PURE__*/ function() {
     "use strict";
     function GoogleServicesService(configurationService) {
         this.configurationService = configurationService;
+        this.routesKeyCheckedAt = 0;
     }
     var _proto = GoogleServicesService.prototype;
+    _proto.getRoutesClient = function getRoutesClient() {
+        return google_services_service_async_to_generator(function() {
+            var config, apiKey, previous;
+            return google_services_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        if (this.routesClient && Date.now() - this.routesKeyCheckedAt < 60000) {
+                            return [
+                                2,
+                                this.routesClient
+                            ];
+                        }
+                        return [
+                            4,
+                            this.configurationService.getConfiguration()
+                        ];
+                    case 1:
+                        config = _state.sent();
+                        apiKey = config == null ? void 0 : config.backendMapsAPIKey;
+                        this.routesKeyCheckedAt = Date.now();
+                        if (!this.routesClient || apiKey !== this.routesClientKey) {
+                            previous = this.routesClient;
+                            this.routesClient = new routing_namespaceObject.RoutesClient({
+                                apiKey: apiKey,
+                                retryOptions: {
+                                    maxRetries: 3,
+                                    initialRetryDelayMillis: 1000,
+                                    retryDelayMultiplier: 2,
+                                    maxRetryDelayMillis: 10000
+                                }
+                            });
+                            this.routesClientKey = apiKey;
+                            if (previous) previous.close().catch(function() {
+                                return undefined;
+                            });
+                        }
+                        return [
+                            2,
+                            this.routesClient
+                        ];
+                }
+            });
+        }).call(this);
+    };
     _proto.getSumDistanceAndDuration = function getSumDistanceAndDuration(points) {
         return google_services_service_async_to_generator(function() {
-            var config, client, waypoints, _routesResponse__routes, _routesResponse_, _route_duration_seconds, _route_duration, _route_polyline_encodedPolyline, _route_polyline, routesResponse, route, distance, duration, directions, exception;
+            var client, waypoints, _routesResponse__routes, _routesResponse_, _route_duration_seconds, _route_duration, _route_polyline_encodedPolyline, _route_polyline, routesResponse, route, distance, duration, directions, exception;
             return google_services_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
@@ -30508,19 +30800,10 @@ var GoogleServicesService = /*#__PURE__*/ function() {
                         }
                         return [
                             4,
-                            this.configurationService.getConfiguration()
+                            this.getRoutesClient()
                         ];
                     case 1:
-                        config = _state.sent();
-                        client = new routing_namespaceObject.RoutesClient({
-                            apiKey: config == null ? void 0 : config.backendMapsAPIKey,
-                            retryOptions: {
-                                maxRetries: 3,
-                                initialRetryDelayMillis: 1000,
-                                retryDelayMultiplier: 2,
-                                maxRetryDelayMillis: 10000
-                            }
-                        });
+                        client = _state.sent();
                         waypoints = points.map(function(point) {
                             return {
                                 location: {
@@ -30546,7 +30829,7 @@ var GoogleServicesService = /*#__PURE__*/ function() {
                                 destination: waypoints[waypoints.length - 1],
                                 intermediates: waypoints.length > 2 ? waypoints.slice(1, -1) : [],
                                 travelMode: 'DRIVE',
-                                routingPreference: 'TRAFFIC_AWARE_OPTIMAL',
+                                routingPreference: 'TRAFFIC_UNAWARE',
                                 computeAlternativeRoutes: false,
                                 polylineQuality: 'OVERVIEW',
                                 routeModifiers: {
@@ -30594,26 +30877,17 @@ var GoogleServicesService = /*#__PURE__*/ function() {
     };
     _proto.findTheBestRoute = function findTheBestRoute(shops, deliveryAddress) {
         return google_services_service_async_to_generator(function() {
-            var _this, _route__routes, config, client, farthestShop, route;
+            var _this, _route__routes, client, farthestShop, route;
             return google_services_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
                         _this = this;
                         return [
                             4,
-                            this.configurationService.getConfiguration()
+                            this.getRoutesClient()
                         ];
                     case 1:
-                        config = _state.sent();
-                        client = new routing_namespaceObject.RoutesClient({
-                            apiKey: config == null ? void 0 : config.backendMapsAPIKey,
-                            retryOptions: {
-                                maxRetries: 3,
-                                initialRetryDelayMillis: 1000,
-                                retryDelayMultiplier: 2,
-                                maxRetryDelayMillis: 10000
-                            }
-                        });
+                        client = _state.sent();
                         // find the farthest shop from the delivery address based on the distance
                         // between the delivery address and the shop locations
                         farthestShop = shops.reduce(function(a, b) {
@@ -37934,8 +38208,8 @@ var SMSService = /*#__PURE__*/ function() {
                         ]);
                         https = __webpack_require__(23);
                         postData = JSON.stringify({
-                            api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
-                            api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+                            api_id: process.env.SMS_API_ID,
+                            api_password: process.env.SMS_API_PASSWORD,
                             sms_type: 'OTP',
                             sms_encoding: 1,
                             sender: process.env.SMS_SENDER_ID || 'ROUTEX',
@@ -38018,8 +38292,8 @@ var SMSService = /*#__PURE__*/ function() {
                         message = pickupTemplateId ? "Your Route39 ride pickup OTP is " + otp + ". Share this with your driver only." : "Your Route39 app verification OTP is " + otp + ". Keep it confidential for your security.";
                         https = __webpack_require__(23);
                         postData = JSON.stringify({
-                            api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
-                            api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+                            api_id: process.env.SMS_API_ID,
+                            api_password: process.env.SMS_API_PASSWORD,
                             sms_type: 'OTP',
                             sms_encoding: 1,
                             sender: process.env.SMS_SENDER_ID || 'ROUTEX',
@@ -50362,12 +50636,16 @@ let DispatchPubSubService = class DispatchPubSubService {
         // Then fetch the updated payload to send to drivers
         const order = await this.buildOrderPayload(orderId);
         const pushData = this.buildPushNotificationData(order);
+        // Ask Google for the road distance only for the 5 nearest drivers in this
+        // wave; the rest keep the straight-line estimate already in the push.
+        const wavePickup = order.waypoints?.[0]?.location;
+        const roadCallDriverIds = new Set(wavePickup ? Array.from(availableDrivers.entries()).filter(([, d])=>!!d?.location).sort(([, x], [, y])=>(0, _driverprofileservice.calculateHaversineDistance)(x.location, wavePickup) - (0, _driverprofileservice.calculateHaversineDistance)(y.location, wavePickup)).slice(0, 5).map(([id])=>id) : []);
         const riderFullName = order.passenger ? [
             order.passenger.firstName,
             order.passenger.lastName
         ].filter(Boolean).join(' ') || null : null;
         await Promise.all(Array.from(availableDrivers.entries()).map(async ([driverId, driver])=>{
-            const roadFields = await this.roadPickupFields(driver.location, order);
+            const roadFields = roadCallDriverIds.has(driverId) ? await this.roadPickupFields(driver.location, order) : {};
             Promise.resolve(this.driverNotificationService.requests(driver.fcmTokens || [], orderId, {
                 ...pushData,
                 ...this.buildPickupLegData(order, driver.location),

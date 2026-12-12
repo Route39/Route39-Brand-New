@@ -11,6 +11,7 @@ import 'package:rxdart/rxdart.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'geo_datasource.dart';
+import 'suggestion_place.dart';
 import 'graphql_datasource.dart';
 import 'location_datasource.dart';
 
@@ -94,5 +95,51 @@ class GeoDatasourceImpl implements GeoDatasource {
       final places = r.getPlaces;
       return places.map((e) => Place(LatLng(e.point.lat, e.point.lng), e.address, e.title)).toList();
     });
+  }
+
+  @override
+  Future<ApiResponse<List<Place>>> searchPlaces({
+    required String query,
+    required LatLng? latLng,
+    required String language,
+    required String sessionToken,
+  }) async {
+    final queryResult = await graphqlDatasource.query(
+      Options$Query$SearchPlaces(
+        fetchPolicy: FetchPolicy.networkOnly,
+        variables: Variables$Query$SearchPlaces(
+          query: query,
+          location: latLng?.toPointInput,
+          language: language,
+          sessionToken: sessionToken,
+        ),
+      ),
+    );
+    return queryResult.mapData((r) => r.searchPlaces
+        .map<Place>((e) => SuggestionPlace(placeId: e.placeId, title: e.title, address: e.address))
+        .toList());
+  }
+
+  @override
+  Future<ApiResponse<Place>> getPlaceDetails({
+    required String placeId,
+    required String language,
+    required String sessionToken,
+  }) async {
+    final queryResult = await graphqlDatasource.query(
+      Options$Query$GetPlaceDetails(
+        fetchPolicy: FetchPolicy.networkOnly,
+        variables: Variables$Query$GetPlaceDetails(
+          placeId: placeId,
+          language: language,
+          sessionToken: sessionToken,
+        ),
+      ),
+    );
+    return queryResult.mapData((r) => Place(
+          LatLng(r.getPlaceDetails.point.lat, r.getPlaceDetails.point.lng),
+          r.getPlaceDetails.address,
+          r.getPlaceDetails.title,
+        ));
   }
 }

@@ -984,6 +984,8 @@ type Query {
     apiKey: String
   ): [PlaceDTO!]!
   reverseGeocode(location: PointInput!, language: String, provider: GeoProvider, apiKey: String): PlaceDTO!
+  searchPlaces(keyword: String!, location: PointInput, language: String, sessionToken: String): [PlaceSuggestion!]!
+  getPlaceDetails(placeId: String!, language: String, sessionToken: String): PlaceDTO!
   getComplaints: [Complaint!]!
   paymentMethods: [PaymentMethodBase!]!
   riderWallets: [RiderWallet!]!
@@ -1223,4 +1225,10 @@ input CompletePasskeyAuthenticationInput {
 
 type Subscription {
   activeOrderUpdated: RiderActiveOrderUpdate!
+}
+
+type PlaceSuggestion {
+  placeId: String!
+  title: String!
+  address: String!
 }

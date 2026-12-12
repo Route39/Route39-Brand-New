@@ -17338,6 +17338,7 @@ taxi_order_entity_ts_decorate([
     taxi_order_entity_ts_metadata("design:type", Number)
 ], TaxiOrderEntity.prototype, "id", void 0);
 taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Index)('IDX_request_createdOn'),
     (0,external_typeorm_.CreateDateColumn)({
         name: 'requestTimestamp'
     }),
@@ -17363,6 +17364,7 @@ taxi_order_entity_ts_decorate([
     taxi_order_entity_ts_metadata("design:type", typeof Date === "undefined" ? Object : Date)
 ], TaxiOrderEntity.prototype, "finishTimestamp", void 0);
 taxi_order_entity_ts_decorate([
+    (0,external_typeorm_.Index)('IDX_request_status'),
     (0,external_typeorm_.Column)('enum', {
         enum: OrderStatus,
         default: OrderStatus.Requested
@@ -30465,11 +30467,56 @@ var GoogleServicesService = /*#__PURE__*/ function() {
     "use strict";
     function GoogleServicesService(configurationService) {
         this.configurationService = configurationService;
+        this.routesKeyCheckedAt = 0;
     }
     var _proto = GoogleServicesService.prototype;
+    _proto.getRoutesClient = function getRoutesClient() {
+        return google_services_service_async_to_generator(function() {
+            var config, apiKey, previous;
+            return google_services_service_ts_generator(this, function(_state) {
+                switch(_state.label){
+                    case 0:
+                        if (this.routesClient && Date.now() - this.routesKeyCheckedAt < 60000) {
+                            return [
+                                2,
+                                this.routesClient
+                            ];
+                        }
+                        return [
+                            4,
+                            this.configurationService.getConfiguration()
+                        ];
+                    case 1:
+                        config = _state.sent();
+                        apiKey = config == null ? void 0 : config.backendMapsAPIKey;
+                        this.routesKeyCheckedAt = Date.now();
+                        if (!this.routesClient || apiKey !== this.routesClientKey) {
+                            previous = this.routesClient;
+                            this.routesClient = new routing_namespaceObject.RoutesClient({
+                                apiKey: apiKey,
+                                retryOptions: {
+                                    maxRetries: 3,
+                                    initialRetryDelayMillis: 1000,
+                                    retryDelayMultiplier: 2,
+                                    maxRetryDelayMillis: 10000
+                                }
+                            });
+                            this.routesClientKey = apiKey;
+                            if (previous) previous.close().catch(function() {
+                                return undefined;
+                            });
+                        }
+                        return [
+                            2,
+                            this.routesClient
+                        ];
+                }
+            });
+        }).call(this);
+    };
     _proto.getSumDistanceAndDuration = function getSumDistanceAndDuration(points) {
         return google_services_service_async_to_generator(function() {
-            var config, client, waypoints, _routesResponse__routes, _routesResponse_, _route_duration_seconds, _route_duration, _route_polyline_encodedPolyline, _route_polyline, routesResponse, route, distance, duration, directions, exception;
+            var client, waypoints, _routesResponse__routes, _routesResponse_, _route_duration_seconds, _route_duration, _route_polyline_encodedPolyline, _route_polyline, routesResponse, route, distance, duration, directions, exception;
             return google_services_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
@@ -30485,19 +30532,10 @@ var GoogleServicesService = /*#__PURE__*/ function() {
                         }
                         return [
                             4,
-                            this.configurationService.getConfiguration()
+                            this.getRoutesClient()
                         ];
                     case 1:
-                        config = _state.sent();
-                        client = new routing_namespaceObject.RoutesClient({
-                            apiKey: config == null ? void 0 : config.backendMapsAPIKey,
-                            retryOptions: {
-                                maxRetries: 3,
-                                initialRetryDelayMillis: 1000,
-                                retryDelayMultiplier: 2,
-                                maxRetryDelayMillis: 10000
-                            }
-                        });
+                        client = _state.sent();
                         waypoints = points.map(function(point) {
                             return {
                                 location: {
@@ -30571,26 +30609,17 @@ var GoogleServicesService = /*#__PURE__*/ function() {
     };
     _proto.findTheBestRoute = function findTheBestRoute(shops, deliveryAddress) {
         return google_services_service_async_to_generator(function() {
-            var _this, _route__routes, config, client, farthestShop, route;
+            var _this, _route__routes, client, farthestShop, route;
             return google_services_service_ts_generator(this, function(_state) {
                 switch(_state.label){
                     case 0:
                         _this = this;
                         return [
                             4,
-                            this.configurationService.getConfiguration()
+                            this.getRoutesClient()
                         ];
                     case 1:
-                        config = _state.sent();
-                        client = new routing_namespaceObject.RoutesClient({
-                            apiKey: config == null ? void 0 : config.backendMapsAPIKey,
-                            retryOptions: {
-                                maxRetries: 3,
-                                initialRetryDelayMillis: 1000,
-                                retryDelayMultiplier: 2,
-                                maxRetryDelayMillis: 10000
-                            }
-                        });
+                        client = _state.sent();
                         // find the farthest shop from the delivery address based on the distance
                         // between the delivery address and the shop locations
                         farthestShop = shops.reduce(function(a, b) {
@@ -37911,8 +37940,8 @@ var SMSService = /*#__PURE__*/ function() {
                         ]);
                         https = __webpack_require__(24);
                         postData = JSON.stringify({
-                            api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
-                            api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+                            api_id: process.env.SMS_API_ID,
+                            api_password: process.env.SMS_API_PASSWORD,
                             sms_type: 'OTP',
                             sms_encoding: 1,
                             sender: process.env.SMS_SENDER_ID || 'ROUTEX',
@@ -37995,8 +38024,8 @@ var SMSService = /*#__PURE__*/ function() {
                         message = pickupTemplateId ? "Your Route39 ride pickup OTP is " + otp + ". Share this with your driver only." : "Your Route39 app verification OTP is " + otp + ". Keep it confidential for your security.";
                         https = __webpack_require__(24);
                         postData = JSON.stringify({
-                            api_id: process.env.SMS_API_ID || 'APIuep8QlcP149188',
-                            api_password: process.env.SMS_API_PASSWORD || 'y6IzcYhq',
+                            api_id: process.env.SMS_API_ID,
+                            api_password: process.env.SMS_API_PASSWORD,
                             sms_type: 'OTP',
                             sms_encoding: 1,
                             sender: process.env.SMS_SENDER_ID || 'ROUTEX',
@@ -47074,6 +47103,11 @@ let DriverService = class DriverService {
         this.rideOfferRedisService = rideOfferRedisService;
         this.googleServices = googleServices;
         this.driverToDriverDocumentRepository = driverToDriverDocumentRepository;
+        /**
+   * Calculate the distance between two points using the Haversine formula
+   * @returns Distance in meters
+   */ // Last time the pickup route was recomputed for each order (per server process).
+        this.pickupRouteRecalc = new Map();
     }
     async findWithDeleted(input) {
         return this.driverRepository.findOne({
@@ -47463,7 +47497,7 @@ let DriverService = class DriverService {
             if ([
                 _database.OrderStatus.DriverAccepted,
                 _database.OrderStatus.Arrived
-            ].includes(order.status) && order.waypoints?.length) {
+            ].includes(order.status) && order.waypoints?.length && this.shouldRecomputePickupRoute(order.id, point)) {
                 try {
                     const pickupPoint = order.waypoints[0].location;
                     const driverTravel = await this.googleServices.getSumDistanceAndDuration([
@@ -47502,10 +47536,27 @@ let DriverService = class DriverService {
             }
         }
     }
-    /**
-   * Calculate the distance between two points using the Haversine formula
-   * @returns Distance in meters
-   */ calculateHaversineDistance(p1, p2) {
+    // Recompute the pickup route with Google only every 45 s or after 300 m of
+    // movement, instead of on every location update (about every 20 m).
+    shouldRecomputePickupRoute(orderId, point) {
+        const key = String(orderId);
+        const now = Date.now();
+        const last = this.pickupRouteRecalc.get(key);
+        if (last && now - last.at < 45_000 && this.calculateHaversineDistance(last.point, point) < 300) {
+            return false;
+        }
+        this.pickupRouteRecalc.set(key, {
+            at: now,
+            point
+        });
+        if (this.pickupRouteRecalc.size > 2000) {
+            for (const [k, v] of this.pickupRouteRecalc){
+                if (now - v.at > 15 * 60_000) this.pickupRouteRecalc.delete(k);
+            }
+        }
+        return true;
+    }
+    calculateHaversineDistance(p1, p2) {
         const R = 6371e3; // Earth's radius in meters
         const phi1 = p1.lat * Math.PI / 180;
         const phi2 = p2.lat * Math.PI / 180;

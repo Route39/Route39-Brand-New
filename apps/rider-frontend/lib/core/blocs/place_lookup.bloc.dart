@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ridy/core/datasources/suggestion_place.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:generic_map/generic_map.dart';
 import 'package:injectable/injectable.dart';
@@ -14,6 +17,29 @@ part 'place_lookup.bloc.freezed.dart';
 @lazySingleton
 class PlaceLookupBloc extends Bloc<PlaceLookupEvent, PlaceLookupState> {
   final GeoDatasource geoDatasource;
+
+  // Google Places session: one token per search, closed when a place is picked
+  String _sessionToken = _newSessionToken();
+  String _language = 'en';
+
+  static String _newSessionToken() {
+    final r = Random.secure();
+    return List.generate(32, (_) => r.nextInt(16).toRadixString(16)).join();
+  }
+
+  /// Suggestions have no location yet; fetch it only when the rider taps one.
+  Future<Place?> resolvePlace(Place place) async {
+    if (place is! SuggestionPlace) return place;
+    final res = await geoDatasource.getPlaceDetails(
+      placeId: place.placeId,
+      language: _language,
+      sessionToken: _sessionToken,
+    );
+    _sessionToken = _newSessionToken();
+    final details = res.data;
+    if (details == null) return null;
+    return Place(details.latLng, place.address.isNotEmpty ? place.address : details.address, place.title);
+  }
 
   PlaceLookupBloc(this.geoDatasource) : super(const PlaceLookupState.initial()) {
     on<PlaceLookupEvent>(
@@ -42,13 +68,23 @@ class PlaceLookupBloc extends Bloc<PlaceLookupEvent, PlaceLookupState> {
 
             emit(const PlaceLookupState.loading());
 
-            final result = await geoDatasource.getNearbyPlaces(
+            _language = language;
+            // Popular Places (Bus Stand / Railway) keep the old search; typed searches use suggestions
+            final isPopular = RegExp(r'^(bus stand|railway station)\b', caseSensitive: false).hasMatch(query.trim());
+            final result = isPopular
+                ? await geoDatasource.getNearbyPlaces(
               query: query,
               latLng: latLng,
               radius: radius,
               language: language,
               mapProvider: mapProvider,
-            );
+            )
+                : await geoDatasource.searchPlaces(
+                    query: query,
+                    latLng: latLng,
+                    language: language,
+                    sessionToken: _sessionToken,
+                  );
 
             if (result is ApiResponseError) {
               emit(PlaceLookupState.error((result as ApiResponseError).message));

@@ -476,7 +476,8 @@ export class DriverService {
         [OrderStatus.DriverAccepted, OrderStatus.Arrived].includes(
           order.status,
         ) &&
-        order.waypoints?.length
+        order.waypoints?.length &&
+        this.shouldRecomputePickupRoute(order.id, point)
       ) {
         try {
           const pickupPoint = order.waypoints[0].location;
@@ -531,6 +532,31 @@ export class DriverService {
    * Calculate the distance between two points using the Haversine formula
    * @returns Distance in meters
    */
+  // Last time the pickup route was recomputed for each order (per server process).
+  private pickupRouteRecalc = new Map<string, { at: number; point: Point }>();
+
+  // Recompute the pickup route with Google only every 45 s or after 300 m of
+  // movement, instead of on every location update (about every 20 m).
+  private shouldRecomputePickupRoute(orderId: string | number, point: Point): boolean {
+    const key = String(orderId);
+    const now = Date.now();
+    const last = this.pickupRouteRecalc.get(key);
+    if (
+      last &&
+      now - last.at < 45_000 &&
+      this.calculateHaversineDistance(last.point, point) < 300
+    ) {
+      return false;
+    }
+    this.pickupRouteRecalc.set(key, { at: now, point });
+    if (this.pickupRouteRecalc.size > 2000) {
+      for (const [k, v] of this.pickupRouteRecalc) {
+        if (now - v.at > 15 * 60_000) this.pickupRouteRecalc.delete(k);
+      }
+    }
+    return true;
+  }
+
   private calculateHaversineDistance(p1: Point, p2: Point): number {
     const R = 6371e3; // Earth's radius in meters
     const phi1 = (p1.lat * Math.PI) / 180;

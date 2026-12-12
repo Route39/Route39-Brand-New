@@ -12,6 +12,17 @@ abstract class GeoDatasource {
     required String language,
     required MapProviderEnum mapProvider,
   });
+  Future<ApiResponse<List<Place>>> searchPlaces({
+    required String query,
+    required LatLng? latLng,
+    required String language,
+    required String sessionToken,
+  });
+  Future<ApiResponse<Place>> getPlaceDetails({
+    required String placeId,
+    required String language,
+    required String sessionToken,
+  });
   Future<ApiResponse<Place>> getAddressForLocation({
     required LatLng latLng,
     required String language,

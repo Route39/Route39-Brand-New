@@ -39,3 +39,40 @@ query GetPlaces(
     }
   }
 }
+
+query SearchPlaces(
+  $query: String!
+  $location: PointInput
+  $language: String!
+  $sessionToken: String!
+) {
+  searchPlaces(
+    keyword: $query
+    location: $location
+    language: $language
+    sessionToken: $sessionToken
+  ) {
+    placeId
+    title
+    address
+  }
+}
+
+query GetPlaceDetails(
+  $placeId: String!
+  $language: String!
+  $sessionToken: String!
+) {
+  getPlaceDetails(
+    placeId: $placeId
+    language: $language
+    sessionToken: $sessionToken
+  ) {
+    address
+    title
+    point {
+      lat
+      lng
+    }
+  }
+}
